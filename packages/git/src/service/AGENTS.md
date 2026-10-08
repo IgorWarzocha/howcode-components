@@ -1,0 +1,3 @@
+- Git owns repository operations, diff streams, file writes, action policy and keyed mutation locks. Host callbacks own directory metadata, persisted session identity, diff-preference storage and model completion; working directories owns worktree registration/teardown policy.
+- Stop admission and drain operations before closing diff streams and keyed locks. The host must drain working-directory work before disposing this service.
+- Diff output must use canonical a/b prefixes regardless of user Git configuration. Reads/writes must validate traversal and symlink containment against an actual outside file; writes require the captured revision and preserve newer edits.

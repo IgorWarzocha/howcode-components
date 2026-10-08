@@ -1,0 +1,2 @@
+- TypeScript owns JavaScript and declaration emission, including imported automatic React JSX runtime bindings. When changing the compiler pipeline, execute JSX from the packed installed package; successful imports or a consuming Vite build do not prove render-time linkage.
+- Use explicit `.js` relative module/lazy-import and worker URL specifiers in source for stock Node output. Copy CSS assets unchanged and preserve Vite raw/worker queries; do not repair emitted helper bindings with string injection.

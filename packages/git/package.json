@@ -1,0 +1,49 @@
+{
+  "name": "@howaboua/howcode-git",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./host": {
+      "types": "./dist/host/index.d.ts",
+      "default": "./dist/host/index.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
+    },
+    "./service": {
+      "types": "./dist/service/index.d.ts",
+      "default": "./dist/service/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "@howaboua/howcode-sdk": "workspace:*",
+    "@howaboua/pi-durable-git": "0.1.0",
+    "@howaboua/pi-durable-ui": "0.1.0",
+    "@pierre/diffs": "1.4.3",
+    "@pierre/trees": "1.0.0-beta.6",
+    "@tanstack/react-query": "5.103.1",
+    "lucide-react": "1.47.0",
+    "effect": "4.0.1"
+  },
+  "peerDependencies": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "howcode": {
+    "renderer": "./renderer",
+    "host": "./host-contribution",
+    "service": "./service-contribution",
+    "durable": [
+      "@howaboua/pi-durable-git",
+      "@howaboua/pi-durable-ui"
+    ]
+  }
+}

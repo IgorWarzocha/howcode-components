@@ -1,0 +1,5 @@
+- This workspace owns Howcode-specific plugins and actual shared host primitives. Portable Durable capabilities belong in `../pi-durable-components`; no imports from Howcode's private source or source aliases.
+- Build and pack with Bun; published service code must run under stock Node, renderer code under Vite. React is a host peer, never a bundled second renderer.
+- Package metadata's `howcode` public exports distinguish renderer, host and service contributions. Optional `durable` names reference ordinary dependencies; npm owns identities and versions. Standalone plugins need no Durable dependency.
+- Keep feature state, operations, UI, contracts and cleanup inside the feature. Accept explicit host callbacks for host-owned persistence, session identity, model completion and shell integration. Do not extract dictation or create a service locator.
+- Keep deterministic tests for security, persistence, concurrency, parsing and lifecycle contracts; do not test rendered UI or add bug-specific regressions. Exercise UI through the consuming app.

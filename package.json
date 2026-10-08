@@ -1,0 +1,27 @@
+{
+  "name": "howcode-components",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "overrides": {
+    "@howaboua/pi-durable-ui": "file:../pi-durable-components/dist/howaboua-pi-durable-ui-0.1.0-7f88e772.tgz",
+    "@howaboua/pi-durable-git": "file:../pi-durable-components/dist/howaboua-pi-durable-git-0.1.0-33d23824.tgz"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "check": "tsc --noEmit && tsc -p packages/git/tsconfig.json --noEmit",
+    "pack": "bun scripts/pack.ts",
+    "test": "vitest run",
+    "lint": "biome check --error-on-warnings ."
+  },
+  "devDependencies": {
+    "vitest": "5.0.1",
+    "@types/node": "26.6.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "^7.0.2",
+    "@biomejs/biome": "2.5.14"
+  },
+  "license": "MIT"
+}

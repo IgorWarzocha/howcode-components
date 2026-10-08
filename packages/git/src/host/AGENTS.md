@@ -1,0 +1,1 @@
+- Validate every public Git request before calling the service, including directory identity, nullable sides, baselines, stream IDs and optional primitives. Missing directory IDs must never become the service process's cwd. File containment and revision checks remain in the service, not this protocol adapter.

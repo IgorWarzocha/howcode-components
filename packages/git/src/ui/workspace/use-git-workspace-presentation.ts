@@ -1,0 +1,81 @@
+import { useCallback, useState } from 'react'
+import type { DirectoryDiffBaseline, GitActionInvoker, GitWorkspaceInput } from '../contracts.js'
+import { useGitCommand } from '../renderer-host.js'
+import { useGitOpsReviewController } from './useGitOpsReviewController.js'
+import { useGitWorkspacePreferences } from './workspace-preferences.js'
+
+export function useGitWorkspacePresentation({
+  detailOpen,
+  composerDirectoryId,
+  terminalConversationId,
+  shellState,
+  diffBaseline,
+  handleAction,
+  handleOpenWorktreeDiffFile,
+}: {
+  detailOpen: boolean
+  composerDirectoryId: string
+  terminalConversationId: string | null
+  shellState: GitWorkspaceInput | null
+  diffBaseline: DirectoryDiffBaseline | null
+  handleAction: GitActionInvoker
+  handleOpenWorktreeDiffFile: (filePath: string) => void
+}) {
+  const {
+    gitOpsFileTreeVisibilityByChat,
+    setGitOpsFileTreeVisibilityByChat,
+    includeUntrackedDiffFilesByChat,
+    setIncludeUntrackedDiffFilesByChat,
+  } = useGitWorkspacePreferences()
+  const gitOpsFileTreeStateKey = `${composerDirectoryId}:${terminalConversationId ?? 'workspace'}`
+  const gitOpsFileTreeVisible =
+    gitOpsFileTreeVisibilityByChat[gitOpsFileTreeStateKey] ??
+    shellState?.appSettings.gitDiffFileTreeDefaultVisible ??
+    true
+
+  const gitDiffIncludeUntrackedDefault =
+    shellState?.appSettings.gitDiffIncludeUntrackedDefault ?? false
+  const parentBranchName =
+    shellState?.directories.find((directory) => directory.id === composerDirectoryId)?.worktree
+      ?.parentBranchName ?? null
+  const includeUntrackedDiffFiles =
+    includeUntrackedDiffFilesByChat[gitOpsFileTreeStateKey] ?? gitDiffIncludeUntrackedDefault
+  const toggleGitOpsFileTree = useCallback(() => {
+    setGitOpsFileTreeVisibilityByChat((current) => ({
+      ...current,
+      [gitOpsFileTreeStateKey]: !(current[gitOpsFileTreeStateKey] ?? gitOpsFileTreeVisible),
+    }))
+  }, [gitOpsFileTreeStateKey, gitOpsFileTreeVisible, setGitOpsFileTreeVisibilityByChat])
+  const toggleIncludeUntrackedDiffFiles = useCallback(() => {
+    setIncludeUntrackedDiffFilesByChat((current) => ({
+      ...current,
+      [gitOpsFileTreeStateKey]: !(
+        current[gitOpsFileTreeStateKey] ?? gitDiffIncludeUntrackedDefault
+      ),
+    }))
+  }, [gitDiffIncludeUntrackedDefault, gitOpsFileTreeStateKey, setIncludeUntrackedDiffFilesByChat])
+  useGitCommand('gitops.toggleChangedFiles', (event) => {
+    if (!detailOpen) return
+    event.preventDefault()
+    toggleGitOpsFileTree()
+  })
+  const [diffLoadError, setDiffLoadError] = useState<string | null>(null)
+  const gitOpsReview = useGitOpsReviewController({
+    baseline: diffBaseline,
+    composerDirectoryId,
+    handleAction,
+    handleOpenWorktreeDiffFile,
+    shellState,
+    includeUntracked: includeUntrackedDiffFiles,
+  })
+  return {
+    gitOpsFileTreeVisible,
+    parentBranchName,
+    includeUntrackedDiffFiles,
+    toggleGitOpsFileTree,
+    toggleIncludeUntrackedDiffFiles,
+    diffLoadError,
+    setDiffLoadError,
+    gitOpsReview,
+  }
+}
