@@ -33,7 +33,10 @@ function createSurfaces() {
   let frontOrder: string[] = []
   let portalPlane: HTMLDivElement | null = null
   let draggingId: string | null = null
-  let dragActivation: ReturnType<typeof setTimeout> | null = null
+  let gestureId: string | null = null
+  let dragStart: ((id: string, event: React.PointerEvent<HTMLElement>) => void) | null = null
+  let cancelDrag: (() => void) | null = null
+  let preview: { id: string; anchor: HTMLElement } | null = null
   const publish = () => {
     snapshot = [...surfaces.values()]
     for (const listener of listeners) listener()
@@ -67,6 +70,7 @@ function createSurfaces() {
       publish()
     },
     layer(id: string, placement: SurfacePlacement, offset = 0) {
+      if (draggingId === id) return 31 + 3 * (frontOrder.length + 1) + offset
       if (placement !== 'floating') return (placement === 'inline' ? 10 : 20) + offset
       const index = frontOrder.indexOf(id)
       return 31 + 3 * (index + 1) + offset
@@ -81,19 +85,26 @@ function createSurfaces() {
       publish()
     },
     draggingId: () => draggingId,
-    beginDrag(id: string) {
-      if (dragActivation !== null) clearTimeout(dragActivation)
+    setDragStart(start: typeof dragStart, cancel: (() => void) | null = null) {
+      cancelDrag = cancel
+      dragStart = start
+    },
+    startDrag(id: string, event: React.PointerEvent<HTMLElement>) {
+      if (event.button !== 0 || !event.isPrimary) return
+      cancelDrag?.()
+      gestureId = id
+      dragStart?.(id, event)
+    },
+    previewAnchor: (id: string) => (preview?.id === id ? preview.anchor : null),
+    beginDrag(id: string, anchor: HTMLElement) {
       draggingId = id
-      // Capture the native source before an overlay covers it.
-      dragActivation = setTimeout(() => {
-        dragActivation = null
-        publish()
-      }, 0)
+      preview = { id, anchor }
+      publish()
     },
     endDrag() {
-      if (dragActivation !== null) clearTimeout(dragActivation)
-      dragActivation = null
+      gestureId = null
       draggingId = null
+      preview = null
       publish()
     },
     dockAnchor: (id: string) => anchors.get(id) ?? null,
@@ -111,10 +122,10 @@ function createSurfaces() {
         frontOrder = frontOrder.filter((id) => id !== surface.id)
         mainOrder = mainOrder.filter((id) => id !== surface.id)
         if (activeMain === surface.id) activeMain = 'chat'
-        if (draggingId === surface.id) {
-          if (dragActivation !== null) clearTimeout(dragActivation)
-          dragActivation = null
+        if (gestureId === surface.id) {
+          cancelDrag?.()
           draggingId = null
+          preview = null
         }
         publish()
       }
@@ -225,7 +236,10 @@ export function RetainedWorkspaceSurface({
       {registered && portalPlane
         ? createPortal(
             <RetainedSurfaceLayer
-              anchor={registered.placement === 'inline' ? registered.anchor : host.dockAnchor(id)}
+              anchor={
+                host.previewAnchor(id) ??
+                (registered.placement === 'inline' ? registered.anchor : host.dockAnchor(id))
+              }
               zIndex={host.layer(id, registered.placement, 1)}
               onActivate={() => {
                 if (registered.placement === 'floating') host.bringToFront(id)
@@ -282,15 +296,10 @@ export function WorkspaceSurfaceHeader({
     >
       <button
         type="button"
-        draggable
         aria-label={`Move ${title}`}
         title="Drag to place. Alt + arrows: left, right, main, floating. Escape: undock."
-        onDragStart={(event) => {
-          event.dataTransfer.setData('application/x-howcode-surface', id)
-          event.dataTransfer.effectAllowed = 'move'
-          host.beginDrag(id)
-        }}
-        onDragEnd={() => host.endDrag()}
+        onPointerDown={(event) => host.startDrag(id, event)}
+        style={{ flex: 1, textAlign: 'left', cursor: 'grab', touchAction: 'none' }}
         onKeyDown={(event) => {
           const placements: Record<string, SurfacePlacement> = {
             ArrowLeft: 'left',
@@ -309,7 +318,6 @@ export function WorkspaceSurfaceHeader({
             move('inline')
           }
         }}
-        style={{ flex: 1, textAlign: 'left', cursor: 'grab' }}
       >
         {title}
       </button>

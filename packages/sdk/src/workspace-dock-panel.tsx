@@ -39,7 +39,6 @@ function resizeAxis(
 
 function floatingResize(
   element: HTMLElement,
-  footerInset: number,
   corner: Corner,
   commit: (patch: Partial<DockLayout>) => void,
 ): ResizeGesture | null {
@@ -67,7 +66,7 @@ function floatingResize(
         bounds.top - parent.top,
         bounds.height,
         y,
-        parent.height - footerInset,
+        parent.height,
         240,
         1000,
         corner.includes('n'),
@@ -90,10 +89,7 @@ function floatingResize(
           floatingWidth: width,
           floatingHeight: height,
           floatingX: parent.width > width ? (left / (parent.width - width)) * 100 : 0,
-          floatingY:
-            parent.height - footerInset > height
-              ? (top / (parent.height - footerInset - height)) * 100
-              : 0,
+          floatingY: parent.height > height ? (top / (parent.height - height)) * 100 : 0,
         })
     },
   }
@@ -154,7 +150,6 @@ function panelStyle(
   siblings: DockPanel[],
   narrowSiblings: DockPanel[],
   selected: string,
-  footerInset: number,
 ): CSSProperties & {
   '--workspace-panel-top'?: string
   '--workspace-panel-height'?: string
@@ -166,9 +161,9 @@ function panelStyle(
   if (layout.placement === 'floating')
     return {
       left: `calc((100% - min(${layout.floatingWidth}px, 100%)) * ${layout.floatingX / 100})`,
-      top: `calc((100% - ${footerInset}px - min(${layout.floatingHeight}px, calc(100% - ${footerInset}px))) * ${layout.floatingY / 100})`,
+      top: `calc((100% - min(${layout.floatingHeight}px, 100%)) * ${layout.floatingY / 100})`,
       width: `min(${layout.floatingWidth}px, 100%)`,
-      height: `min(${layout.floatingHeight}px, calc(100% - ${footerInset}px))`,
+      height: `min(${layout.floatingHeight}px, 100%)`,
     }
   const wide = stackBounds(panel, siblings)
   const narrow = stackBounds(panel, narrowSiblings)
@@ -185,7 +180,6 @@ export function WorkspaceDockPanel({
   siblings,
   narrowSiblings,
   selected,
-  footerInset,
   resize,
   setWeight,
   zIndex,
@@ -196,14 +190,13 @@ export function WorkspaceDockPanel({
   siblings: DockPanel[]
   narrowSiblings: DockPanel[]
   selected: string
-  footerInset: number
   resize: (panel: DockPanel, patch: Partial<DockLayout>) => void
   setWeight: (panel: DockPanel, weight: number) => void
   zIndex: number
   controlsLayer: number
   onActivate: () => void
 }) {
-  const { portalPlane } = useWorkspaceSurfaceHost()
+  const { host, portalPlane } = useWorkspaceSurfaceHost()
   const [frame, setFrame] = useState<HTMLElement | null>(null)
   const placement = panel.layout.placement
   const sidebar = placement === 'left' || placement === 'right'
@@ -213,11 +206,13 @@ export function WorkspaceDockPanel({
       onPointerDownCapture={onActivate}
       aria-label={panel.title}
       data-panel-id={panel.id}
+      data-floating-width={panel.layout.floatingWidth}
+      data-floating-height={panel.layout.floatingHeight}
       data-placement={placement}
       className="workspace-detail-host workspace-detail-anchor"
       style={
         {
-          ...panelStyle(panel, siblings, narrowSiblings, selected, footerInset),
+          ...panelStyle(panel, siblings, narrowSiblings, selected),
           '--workspace-wide-split-space':
             sidebar && siblings.indexOf(panel) < siblings.length - 1 ? 1 : 0,
           '--workspace-narrow-split-space':
@@ -227,7 +222,11 @@ export function WorkspaceDockPanel({
     >
       {portalPlane
         ? createPortal(
-            <RetainedSurfaceLayer anchor={frame} zIndex={zIndex} onActivate={onActivate}>
+            <RetainedSurfaceLayer
+              anchor={host.previewAnchor(panel.id) ?? frame}
+              zIndex={zIndex}
+              onActivate={onActivate}
+            >
               <section className="workspace-panel-visual" data-placement={placement}>
                 <div
                   className="workspace-panel-content"
@@ -243,7 +242,7 @@ export function WorkspaceDockPanel({
       {placement === 'floating' && portalPlane
         ? createPortal(
             <RetainedSurfaceLayer
-              anchor={frame}
+              anchor={host.previewAnchor(panel.id) ?? frame}
               zIndex={controlsLayer}
               controls
               onActivate={onActivate}
@@ -254,9 +253,7 @@ export function WorkspaceDockPanel({
                   label={`Resize ${panel.title} ${cornerNames[corner]} corner`}
                   className={`workspace-resize-corner workspace-resize-corner-${corner}`}
                   begin={() =>
-                    frame
-                      ? floatingResize(frame, footerInset, corner, (patch) => resize(panel, patch))
-                      : null
+                    frame ? floatingResize(frame, corner, (patch) => resize(panel, patch)) : null
                   }
                 />
               ))}

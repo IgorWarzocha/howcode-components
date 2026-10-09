@@ -163,14 +163,9 @@ export function WorkspaceDock({
               type="button"
               role="tab"
               data-workspace-tab={panel.id}
-              draggable={panel.id !== 'chat'}
-              onDragStart={(event) => {
-                if (panel.id === 'chat') return
-                event.dataTransfer.setData('application/x-howcode-surface', panel.id)
-                event.dataTransfer.effectAllowed = 'move'
-                host.beginDrag(panel.id)
+              onPointerDown={(event) => {
+                if (panel.id !== 'chat') host.startDrag(panel.id, event)
               }}
-              onDragEnd={() => host.endDrag()}
               aria-selected={selected === panel.id}
               tabIndex={selected === panel.id ? 0 : -1}
               onClick={() => host.selectMain(panel.id)}
@@ -196,7 +191,6 @@ export function WorkspaceDock({
             siblings={panel.layout.placement === 'left' ? left : right}
             narrowSiblings={[...left, ...right]}
             selected={selected}
-            footerInset={footerInset}
             resize={resizeDockPanel}
             setWeight={setWeight}
             zIndex={host.layer(panel.id, panel.layout.placement)}

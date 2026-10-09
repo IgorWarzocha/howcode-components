@@ -5,7 +5,7 @@ export type ResizeGesture = {
   finish: (commit: boolean) => void
 }
 
-function captureResizeInput(
+export function captureWorkspaceInput(
   element: HTMLElement,
   pointerId: number,
   move: (pointer: PointerEvent) => void,
@@ -105,7 +105,7 @@ export function WorkspaceResizeHandle({
           operation,
           x: event.clientX,
           y: event.clientY,
-          cleanup: captureResizeInput(event.currentTarget, pointerId, move, finish),
+          cleanup: captureWorkspaceInput(event.currentTarget, pointerId, move, finish),
         }
       }}
       onKeyDown={(event) => {

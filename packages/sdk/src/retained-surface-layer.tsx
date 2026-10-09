@@ -57,9 +57,11 @@ export function RetainedSurfaceLayer({
       element.style.width = `${bounds.width}px`
       element.style.height = `${bounds.height}px`
       element.style.clipPath = `inset(${Math.max(0, top - bounds.top)}px ${Math.max(0, bounds.right - right)}px ${Math.max(0, bounds.bottom - bottom)}px ${Math.max(0, left - bounds.left)}px)`
-      element.style.visibility =
-        bottom <= top || right <= left || !anchor.isConnected ? 'hidden' : 'visible'
       const anchorStyle = getComputedStyle(anchor)
+      element.style.visibility =
+        bottom <= top || right <= left || !anchor.isConnected || anchorStyle.visibility === 'hidden'
+          ? 'hidden'
+          : 'visible'
       for (const property of [
         '--workspace-tab-height',
         '--workspace-footer-inset',
