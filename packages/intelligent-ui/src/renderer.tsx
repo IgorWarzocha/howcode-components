@@ -3,8 +3,17 @@ import {
   RetainedWorkspaceSurface,
   WorkspaceSurfaceHeader,
 } from '@howaboua/howcode-sdk/workspace-surfaces'
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { Document } from './contracts.js'
+import { CopyReferenceButton } from './copy-reference-button.js'
 import { decodeDocument, decodeTheme } from './document-codec.js'
 import { previewHtml, protectedPreviewHtml } from './preview.js'
 
@@ -25,6 +34,7 @@ function Preview({
   const [document, setDocument] = useState<Document | null>(null)
   const [error, setError] = useState('')
   const frame = useRef<HTMLIFrameElement>(null)
+  const actions = useMemo(() => <CopyReferenceButton key={id} reference={id} />, [id])
   useEffect(() => {
     let alive = true
     const refresh = () => {
@@ -67,6 +77,7 @@ function Preview({
     <RetainedWorkspaceSurface
       id={surfaceId}
       title={document?.name ?? 'View'}
+      actions={actions}
       content={
         <section
           style={{
@@ -80,26 +91,16 @@ function Preview({
             overflow: 'hidden',
           }}
         >
-          <WorkspaceSurfaceHeader id={surfaceId} title={document?.name ?? 'View'} />
-          <div style={{ display: 'flex', gap: 8, padding: '4px 8px', fontSize: 12 }}>
-            <button
-              type="button"
-              onClick={() => {
-                void navigator.clipboard
-                  .writeText(id)
-                  .catch((failure: unknown) => setError(String(failure)))
-              }}
-            >
-              Copy ID
-            </button>
-            {document?.working && document.working.revision !== document.revision ? (
-              <span role="status">Stale: showing last working revision</span>
-            ) : null}
-            {document && !document.working ? (
-              <span role="status">No working preview. Repair the source.</span>
-            ) : null}
-            {document?.frozen ? <span>Historical attachment</span> : null}
-          </div>
+          <WorkspaceSurfaceHeader id={surfaceId} title={document?.name ?? 'View'}>
+            {actions}
+          </WorkspaceSurfaceHeader>
+          {document && (!document.working || document.working.revision !== document.revision) ? (
+            <div role="status" style={{ padding: '4px 8px', fontSize: 12 }}>
+              {document.working
+                ? 'Stale: showing last working revision'
+                : 'No working preview. Repair the source.'}
+            </div>
+          ) : null}
           {error ? <p role="alert">{error}</p> : null}
           {document?.diagnostics.some((diagnostic) => diagnostic.level === 'error') ? (
             <details style={{ padding: '4px 8px' }}>

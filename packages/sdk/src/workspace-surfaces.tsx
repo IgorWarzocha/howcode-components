@@ -14,6 +14,7 @@ export type SurfacePlacement = 'inline' | 'main' | 'left' | 'right' | 'floating'
 export type WorkspaceSurface = {
   id: string
   title: string
+  actions?: ReactNode
   anchor: HTMLElement
   placement: SurfacePlacement
   floatingX: number
@@ -130,10 +131,10 @@ function createSurfaces() {
         publish()
       }
     },
-    rename(id: string, title: string) {
+    updateMetadata(id: string, title: string, actions: ReactNode) {
       const surface = surfaces.get(id)
-      if (!surface || surface.title === title) return
-      surfaces.set(id, { ...surface, title })
+      if (!surface || (surface.title === title && surface.actions === actions)) return
+      surfaces.set(id, { ...surface, title, actions })
       publish()
     },
     resize(
@@ -206,10 +207,12 @@ export function useWorkspaceSurfaceHost() {
 export function RetainedWorkspaceSurface({
   id,
   title,
+  actions,
   content,
 }: {
   id: string
   title: string
+  actions?: ReactNode
   content: ReactNode
 }) {
   const { host, surfaces, portalPlane } = useWorkspaceSurfaceHost()
@@ -229,7 +232,7 @@ export function RetainedWorkspaceSurface({
       weight: 1,
     })
   }, [host, id])
-  useEffect(() => host.rename(id, title), [host, id, title])
+  useEffect(() => host.updateMetadata(id, title, actions), [host, id, title, actions])
   return (
     <>
       <div ref={anchor} style={{ height: 360, minWidth: 0 }} data-retained-surface={id} />

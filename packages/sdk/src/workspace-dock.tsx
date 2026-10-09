@@ -23,8 +23,9 @@ export type DockLayout = {
 }
 
 function navigateTab(event: KeyboardEvent<HTMLButtonElement>) {
-  const controls =
-    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+  const controls = event.currentTarget
+    .closest('[role="tablist"]')
+    ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
   if (!controls) return
   let next = [...controls].indexOf(event.currentTarget)
   switch (event.key) {
@@ -158,28 +159,30 @@ export function WorkspaceDock({
       {tabs ? (
         <div className="workspace-main-tabs" role="tablist" aria-label="Main panels">
           {[{ id: 'chat', title: 'Chat' }, ...main].map((panel) => (
-            <button
-              key={panel.id}
-              type="button"
-              role="tab"
-              data-workspace-tab={panel.id}
-              onPointerDown={(event) => {
-                if (panel.id !== 'chat') host.startDrag(panel.id, event)
-              }}
-              aria-selected={selected === panel.id}
-              tabIndex={selected === panel.id ? 0 : -1}
-              onClick={() => host.selectMain(panel.id)}
-              onKeyDown={(event) => {
-                const placement = keyboardPlacement(event)
-                if (panel.id === 'chat' || !placement) return navigateTab(event)
-                event.preventDefault()
-                event.stopPropagation()
-                if (panel.id === WORKSPACE_DETAIL_ID) moveDetail(placement, { x: 0.5, y: 0.3 })
-                else host.move(panel.id, placement)
-              }}
-            >
-              {panel.title}
-            </button>
+            <div key={panel.id} className="workspace-main-tab" role="presentation">
+              <button
+                type="button"
+                role="tab"
+                data-workspace-tab={panel.id}
+                onPointerDown={(event) => {
+                  if (panel.id !== 'chat') host.startDrag(panel.id, event)
+                }}
+                aria-selected={selected === panel.id}
+                tabIndex={selected === panel.id ? 0 : -1}
+                onClick={() => host.selectMain(panel.id)}
+                onKeyDown={(event) => {
+                  const placement = keyboardPlacement(event)
+                  if (panel.id === 'chat' || !placement) return navigateTab(event)
+                  event.preventDefault()
+                  event.stopPropagation()
+                  if (panel.id === WORKSPACE_DETAIL_ID) moveDetail(placement, { x: 0.5, y: 0.3 })
+                  else host.move(panel.id, placement)
+                }}
+              >
+                {panel.title}
+              </button>
+              {surfaces.find((surface) => surface.id === panel.id)?.actions}
+            </div>
           ))}
         </div>
       ) : null}
