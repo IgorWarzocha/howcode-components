@@ -1,6 +1,9 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { type CSSProperties, type ReactNode, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { RetainedSurfaceLayer } from './retained-surface-layer.js'
 import type { DockLayout } from './workspace-dock.js'
 import { type ResizeGesture, WorkspaceResizeHandle } from './workspace-resize-handle.js'
+import { useWorkspaceSurfaceHost } from './workspace-surfaces.js'
 
 export type DockPanel = {
   id: string
@@ -185,6 +188,9 @@ export function WorkspaceDockPanel({
   footerInset,
   resize,
   setWeight,
+  zIndex,
+  controlsLayer,
+  onActivate,
 }: {
   panel: DockPanel
   siblings: DockPanel[]
@@ -193,45 +199,91 @@ export function WorkspaceDockPanel({
   footerInset: number
   resize: (panel: DockPanel, patch: Partial<DockLayout>) => void
   setWeight: (panel: DockPanel, weight: number) => void
+  zIndex: number
+  controlsLayer: number
+  onActivate: () => void
 }) {
+  const { portalPlane } = useWorkspaceSurfaceHost()
+  const [frame, setFrame] = useState<HTMLElement | null>(null)
   const placement = panel.layout.placement
   const sidebar = placement === 'left' || placement === 'right'
   return (
     <section
+      ref={setFrame}
+      onPointerDownCapture={onActivate}
       aria-label={panel.title}
       data-panel-id={panel.id}
       data-placement={placement}
-      className="workspace-detail-host"
-      style={panelStyle(panel, siblings, narrowSiblings, selected, footerInset)}
+      className="workspace-detail-host workspace-detail-anchor"
+      style={
+        {
+          ...panelStyle(panel, siblings, narrowSiblings, selected, footerInset),
+          '--workspace-wide-split-space':
+            sidebar && siblings.indexOf(panel) < siblings.length - 1 ? 1 : 0,
+          '--workspace-narrow-split-space':
+            sidebar && narrowSiblings.indexOf(panel) < narrowSiblings.length - 1 ? 1 : 0,
+        } as CSSProperties
+      }
     >
-      {panel.content}
-      {placement === 'floating'
-        ? corners.map((corner) => (
-            <WorkspaceResizeHandle
-              key={corner}
-              label={`Resize ${panel.title} ${cornerNames[corner]} corner`}
-              className={`workspace-resize-corner workspace-resize-corner-${corner}`}
-              begin={(element) =>
-                floatingResize(element, footerInset, corner, (patch) => resize(panel, patch))
-              }
-            />
-          ))
+      {portalPlane
+        ? createPortal(
+            <RetainedSurfaceLayer anchor={frame} zIndex={zIndex} onActivate={onActivate}>
+              <section className="workspace-panel-visual" data-placement={placement}>
+                <div
+                  className="workspace-panel-content"
+                  style={{ marginBottom: 'calc(8px * var(--workspace-panel-split-space, 0))' }}
+                >
+                  {panel.content}
+                </div>
+              </section>
+            </RetainedSurfaceLayer>,
+            portalPlane,
+          )
         : null}
-      {sidebar
-        ? [
-            { collection: siblings, mode: 'wide' },
-            { collection: narrowSiblings, mode: 'narrow' },
-          ].map(({ collection, mode }) => {
-            const next = collection[collection.indexOf(panel) + 1]
-            return next ? (
-              <WorkspaceResizeHandle
-                key={mode}
-                label={`Resize between ${panel.title} and ${next.title}`}
-                className={`workspace-resize-split workspace-resize-split-${mode}`}
-                begin={(element) => splitResize(element, panel, next, setWeight)}
-              />
-            ) : null
-          })
+      {placement === 'floating' && portalPlane
+        ? createPortal(
+            <RetainedSurfaceLayer
+              anchor={frame}
+              zIndex={controlsLayer}
+              controls
+              onActivate={onActivate}
+            >
+              {corners.map((corner) => (
+                <WorkspaceResizeHandle
+                  key={corner}
+                  label={`Resize ${panel.title} ${cornerNames[corner]} corner`}
+                  className={`workspace-resize-corner workspace-resize-corner-${corner}`}
+                  begin={() =>
+                    frame
+                      ? floatingResize(frame, footerInset, corner, (patch) => resize(panel, patch))
+                      : null
+                  }
+                />
+              ))}
+            </RetainedSurfaceLayer>,
+            portalPlane,
+          )
+        : null}
+      {sidebar && portalPlane
+        ? createPortal(
+            <RetainedSurfaceLayer anchor={frame} zIndex={controlsLayer} controls>
+              {[
+                { collection: siblings, mode: 'wide' },
+                { collection: narrowSiblings, mode: 'narrow' },
+              ].map(({ collection, mode }) => {
+                const next = collection[collection.indexOf(panel) + 1]
+                return next ? (
+                  <WorkspaceResizeHandle
+                    key={mode}
+                    label={`Resize between ${panel.title} and ${next.title}`}
+                    className={`workspace-resize-split workspace-resize-split-${mode}`}
+                    begin={() => (frame ? splitResize(frame, panel, next, setWeight) : null)}
+                  />
+                ) : null
+              })}
+            </RetainedSurfaceLayer>,
+            portalPlane,
+          )
         : null}
     </section>
   )
@@ -246,33 +298,44 @@ export function WorkspaceSidebarResize({
   width: number
   commit: (width: number) => void
 }) {
+  const { portalPlane } = useWorkspaceSurfaceHost()
+  const [anchor, setAnchor] = useState<HTMLDivElement | null>(null)
   return (
-    <WorkspaceResizeHandle
-      label={`Resize ${side} sidebar`}
-      className={`workspace-resize-sidebar workspace-resize-${side}`}
-      begin={(element) => {
-        const dock = element.parentElement
-        if (!dock) return null
-        const bounds = dock.getBoundingClientRect()
-        const property = `--workspace-${side}-width`
-        const original = dock.style.getPropertyValue(property)
-        const start = Math.min(width, bounds.width * 0.45)
-        let next = start
-        return {
-          update: (x) => {
-            next = clamp(
-              start + (side === 'left' ? x : -x),
-              Math.min(280, bounds.width * 0.45),
-              Math.min(960, bounds.width * 0.45),
-            )
-            dock.style.setProperty(property, `${next}px`)
-          },
-          finish: (save) => {
-            dock.style.setProperty(property, original)
-            if (save) commit(next)
-          },
-        }
-      }}
-    />
+    <div ref={setAnchor} className="workspace-sidebar-resize-anchor">
+      {portalPlane
+        ? createPortal(
+            <RetainedSurfaceLayer anchor={anchor} zIndex={30} controls>
+              <WorkspaceResizeHandle
+                label={`Resize ${side} sidebar`}
+                className={`workspace-resize-sidebar workspace-resize-${side}`}
+                begin={() => {
+                  const dock = anchor?.parentElement
+                  if (!dock) return null
+                  const bounds = dock.getBoundingClientRect()
+                  const property = `--workspace-${side}-width`
+                  const original = dock.style.getPropertyValue(property)
+                  const start = Math.min(width, bounds.width * 0.45)
+                  let next = start
+                  return {
+                    update: (x) => {
+                      next = clamp(
+                        start + (side === 'left' ? x : -x),
+                        Math.min(280, bounds.width * 0.45),
+                        Math.min(960, bounds.width * 0.45),
+                      )
+                      dock.style.setProperty(property, `${next}px`)
+                    },
+                    finish: (save) => {
+                      dock.style.setProperty(property, original)
+                      if (save) commit(next)
+                    },
+                  }
+                }}
+              />
+            </RetainedSurfaceLayer>,
+            portalPlane,
+          )
+        : null}
+    </div>
   )
 }

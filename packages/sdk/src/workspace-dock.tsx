@@ -6,6 +6,7 @@ import {
 } from './workspace-dock-panel.js'
 import { WORKSPACE_DETAIL_ID, WorkspaceSurfaceDropTarget } from './workspace-drop-target.js'
 import {
+  PanelPlacementContext,
   type SurfacePlacement,
   useWorkspaceSurfaceHost,
   WorkspaceSurfaceAnchor,
@@ -47,6 +48,18 @@ function navigateTab(event: KeyboardEvent<HTMLButtonElement>) {
   controls[next]?.click()
 }
 
+function keyboardPlacement(event: KeyboardEvent<HTMLButtonElement>) {
+  if (event.key === 'Escape') return 'inline'
+  if (!event.altKey) return undefined
+  const placements: Record<string, SurfacePlacement> = {
+    ArrowLeft: 'left',
+    ArrowRight: 'right',
+    ArrowUp: 'main',
+    ArrowDown: 'floating',
+  }
+  return placements[event.key]
+}
+
 /** One geometry owner for installed surfaces and the workspace's built-in detail. */
 export function WorkspaceDock({
   children,
@@ -70,6 +83,11 @@ export function WorkspaceDock({
   const detailPlacement = layout.placement
   useEffect(() => {
     if (hasDetail && detailPlacement === 'main') host.selectMain(WORKSPACE_DETAIL_ID)
+  }, [host, hasDetail, detailPlacement])
+  useEffect(() => {
+    if (hasDetail && detailPlacement === 'floating') host.bringToFront(WORKSPACE_DETAIL_ID)
+    else host.forgetFloat(WORKSPACE_DETAIL_ID)
+    return () => host.forgetFloat(WORKSPACE_DETAIL_ID)
   }, [host, hasDetail, detailPlacement])
   const panels: DockPanel[] = [
     ...(detail
@@ -97,7 +115,13 @@ export function WorkspaceDock({
         content: <WorkspaceSurfaceAnchor id={surface.id} />,
       })),
   ]
-  const main = panels.filter((panel) => panel.layout.placement === 'main')
+  const order = host.mainOrder()
+  const main = panels
+    .filter((panel) => panel.layout.placement === 'main')
+    .sort((a, b) => {
+      const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length)
+      return rank(a.id) - rank(b.id)
+    })
   const selected = main.some((panel) => panel.id === activeMain) ? activeMain : 'chat'
   const left = panels.filter((panel) => panel.layout.placement === 'left')
   const right = panels.filter((panel) => panel.layout.placement === 'right')
@@ -112,6 +136,7 @@ export function WorkspaceDock({
     const next = placement === 'inline' ? 'floating' : placement
     onLayoutChange?.({ placement: next, floatingX: point.x * 100, floatingY: point.y * 100 })
     if (next === 'main') host.selectMain(WORKSPACE_DETAIL_ID)
+    if (next === 'floating') host.bringToFront(WORKSPACE_DETAIL_ID)
   }
   const resizeDockPanel = (panel: DockPanel, patch: Partial<DockLayout>) => {
     if (panel.id === WORKSPACE_DETAIL_ID) onLayoutChange?.(patch)
@@ -137,10 +162,26 @@ export function WorkspaceDock({
               key={panel.id}
               type="button"
               role="tab"
+              data-workspace-tab={panel.id}
+              draggable={panel.id !== 'chat'}
+              onDragStart={(event) => {
+                if (panel.id === 'chat') return
+                event.dataTransfer.setData('application/x-howcode-surface', panel.id)
+                event.dataTransfer.effectAllowed = 'move'
+                host.beginDrag(panel.id)
+              }}
+              onDragEnd={() => host.endDrag()}
               aria-selected={selected === panel.id}
               tabIndex={selected === panel.id ? 0 : -1}
               onClick={() => host.selectMain(panel.id)}
-              onKeyDown={navigateTab}
+              onKeyDown={(event) => {
+                const placement = keyboardPlacement(event)
+                if (panel.id === 'chat' || !placement) return navigateTab(event)
+                event.preventDefault()
+                event.stopPropagation()
+                if (panel.id === WORKSPACE_DETAIL_ID) moveDetail(placement, { x: 0.5, y: 0.3 })
+                else host.move(panel.id, placement)
+              }}
             >
               {panel.title}
             </button>
@@ -148,16 +189,23 @@ export function WorkspaceDock({
         </div>
       ) : null}
       {panels.map((panel) => (
-        <WorkspaceDockPanel
-          key={panel.id}
-          panel={panel}
-          siblings={panel.layout.placement === 'left' ? left : right}
-          narrowSiblings={[...left, ...right]}
-          selected={selected}
-          footerInset={footerInset}
-          resize={resizeDockPanel}
-          setWeight={setWeight}
-        />
+        <PanelPlacementContext key={panel.id} value={panel.layout.placement}>
+          <WorkspaceDockPanel
+            key={panel.id}
+            panel={panel}
+            siblings={panel.layout.placement === 'left' ? left : right}
+            narrowSiblings={[...left, ...right]}
+            selected={selected}
+            footerInset={footerInset}
+            resize={resizeDockPanel}
+            setWeight={setWeight}
+            zIndex={host.layer(panel.id, panel.layout.placement)}
+            controlsLayer={host.layer(panel.id, panel.layout.placement, 2)}
+            onActivate={() => {
+              if (panel.layout.placement === 'floating') host.bringToFront(panel.id)
+            }}
+          />
+        </PanelPlacementContext>
       ))}
       {(['left', 'right'] as const)
         .filter((side) => (side === 'left' ? left : right).length > 0)

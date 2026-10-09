@@ -1,35 +1,57 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useEffectEvent, useRef } from 'react'
+
+function clippedBounds(anchor: HTMLElement, bounds: DOMRect) {
+  let top = Math.max(0, bounds.top),
+    bottom = Math.min(window.innerHeight, bounds.bottom)
+  let left = Math.max(0, bounds.left),
+    right = Math.min(window.innerWidth, bounds.right)
+  for (let parent = anchor.parentElement; parent; parent = parent.parentElement) {
+    const style = getComputedStyle(parent)
+    const box = parent.getBoundingClientRect()
+    if (style.overflowY !== 'visible') {
+      top = Math.max(top, box.top)
+      bottom = Math.min(bottom, box.bottom)
+    }
+    if (style.overflowX !== 'visible') {
+      left = Math.max(left, box.left)
+      right = Math.min(right, box.right)
+    }
+  }
+  return { top, bottom, left, right }
+}
 
 // A stable fixed layer changes bounds, never reparents an iframe (DOM reparenting resets its browsing context).
 export function RetainedSurfaceLayer({
   anchor,
   children,
+  zIndex = 10,
+  onActivate,
+  controls = false,
 }: {
   anchor: HTMLElement | null
   children: ReactNode
+  zIndex?: number
+  onActivate?: () => void
+  controls?: boolean
 }) {
   const layer = useRef<HTMLDivElement>(null)
+  const activate = useEffectEvent(() => onActivate?.())
   useEffect(() => {
     const element = layer.current
-    if (!(anchor && element)) return
+    if (!element) return
+    if (!anchor) {
+      element.style.visibility = 'hidden'
+      return
+    }
+    let focused: Element | null = null
     const update = () => {
-      const bounds = anchor.getBoundingClientRect()
-      let top = Math.max(0, bounds.top),
-        bottom = Math.min(window.innerHeight, bounds.bottom)
-      let left = Math.max(0, bounds.left),
-        right = Math.min(window.innerWidth, bounds.right)
-      for (let parent = anchor.parentElement; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent)
-        const box = parent.getBoundingClientRect()
-        if (style.overflowY !== 'visible') {
-          top = Math.max(top, box.top)
-          bottom = Math.min(bottom, box.bottom)
-        }
-        if (style.overflowX !== 'visible') {
-          left = Math.max(left, box.left)
-          right = Math.min(right, box.right)
-        }
+      const nextFocus = document.activeElement
+      if (nextFocus !== focused) {
+        focused = nextFocus
+        if (nextFocus instanceof HTMLIFrameElement && element.contains(nextFocus)) activate()
       }
+      const bounds = anchor.getBoundingClientRect()
+      const { top, bottom, left, right } = clippedBounds(anchor, bounds)
       element.style.left = `${bounds.left}px`
       element.style.top = `${bounds.top}px`
       element.style.width = `${bounds.width}px`
@@ -37,6 +59,19 @@ export function RetainedSurfaceLayer({
       element.style.clipPath = `inset(${Math.max(0, top - bounds.top)}px ${Math.max(0, bounds.right - right)}px ${Math.max(0, bounds.bottom - bottom)}px ${Math.max(0, left - bounds.left)}px)`
       element.style.visibility =
         bottom <= top || right <= left || !anchor.isConnected ? 'hidden' : 'visible'
+      const anchorStyle = getComputedStyle(anchor)
+      for (const property of [
+        '--workspace-tab-height',
+        '--workspace-footer-inset',
+        '--workspace-left-width',
+        '--workspace-right-width',
+        '--workspace-split-wide-display',
+        '--workspace-split-narrow-display',
+        '--workspace-sidebar-display',
+        '--workspace-panel-split-space',
+      ]) {
+        element.style.setProperty(property, anchorStyle.getPropertyValue(property))
+      }
     }
     update()
     // Ancestor layout and docking gestures can move an anchor without resizing it.
@@ -53,7 +88,15 @@ export function RetainedSurfaceLayer({
   return (
     <div
       ref={layer}
-      style={{ position: 'fixed', zIndex: 25, visibility: 'hidden', overflow: 'hidden' }}
+      onPointerDownCapture={onActivate}
+      onFocusCapture={onActivate}
+      style={{
+        position: 'fixed',
+        zIndex,
+        visibility: 'hidden',
+        overflow: 'hidden',
+        pointerEvents: controls ? 'none' : 'auto',
+      }}
     >
       {children}
     </div>

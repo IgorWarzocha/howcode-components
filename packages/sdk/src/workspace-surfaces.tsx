@@ -29,6 +29,9 @@ function createSurfaces() {
   const listeners = new Set<() => void>()
   let snapshot: WorkspaceSurface[] = []
   let activeMain = 'chat'
+  let mainOrder: string[] = []
+  let frontOrder: string[] = []
+  let portalPlane: HTMLDivElement | null = null
   let draggingId: string | null = null
   let dragActivation: ReturnType<typeof setTimeout> | null = null
   const publish = () => {
@@ -43,7 +46,36 @@ function createSurfaces() {
       }
     },
     snapshot: () => snapshot,
+    portalPlane: () => portalPlane,
+    setPortalPlane(element: HTMLDivElement | null) {
+      if (portalPlane === element) return
+      portalPlane = element
+      publish()
+    },
+    forgetFloat(id: string) {
+      if (!frontOrder.includes(id)) return
+      frontOrder = frontOrder.filter((item) => item !== id)
+      publish()
+    },
     activeMain: () => activeMain,
+    mainOrder: () => mainOrder,
+    reorderMain(id: string, target: string, after: boolean, ids: string[]) {
+      const ordered = ids.filter((item) => item !== id)
+      const index = target === 'chat' ? 0 : ordered.indexOf(target) + Number(after)
+      ordered.splice(Math.max(0, index), 0, id)
+      mainOrder = ordered
+      publish()
+    },
+    layer(id: string, placement: SurfacePlacement, offset = 0) {
+      if (placement !== 'floating') return (placement === 'inline' ? 10 : 20) + offset
+      const index = frontOrder.indexOf(id)
+      return 31 + 3 * (index + 1) + offset
+    },
+    bringToFront(id: string) {
+      if (frontOrder.at(-1) === id) return
+      frontOrder = [...frontOrder.filter((item) => item !== id), id]
+      publish()
+    },
     selectMain(id: string) {
       activeMain = id
       publish()
@@ -76,6 +108,8 @@ function createSurfaces() {
       return () => {
         if (surfaces.get(surface.id)?.anchor !== surface.anchor) return
         surfaces.delete(surface.id)
+        frontOrder = frontOrder.filter((id) => id !== surface.id)
+        mainOrder = mainOrder.filter((id) => id !== surface.id)
         if (activeMain === surface.id) activeMain = 'chat'
         if (draggingId === surface.id) {
           if (dragActivation !== null) clearTimeout(dragActivation)
@@ -120,21 +154,42 @@ function createSurfaces() {
       })
       if (placement === 'main') activeMain = id
       else if (activeMain === id) activeMain = 'chat'
+      if (placement === 'floating') frontOrder = [...frontOrder.filter((item) => item !== id), id]
+      else frontOrder = frontOrder.filter((item) => item !== id)
       publish()
     },
   }
 }
 const SurfaceContext = createContext<ReturnType<typeof createSurfaces> | null>(null)
+export const PanelPlacementContext = createContext<SurfacePlacement>('inline')
 
 export function WorkspaceSurfacesProvider({ children }: { children: ReactNode }) {
   const surfaces = useMemo(createSurfaces, [])
-  return <SurfaceContext value={surfaces}>{children}</SurfaceContext>
+  return (
+    <SurfaceContext value={surfaces}>
+      {children}
+      {createPortal(
+        <div
+          ref={surfaces.setPortalPlane}
+          data-workspace-surface-plane
+          style={{ position: 'fixed', inset: 0, zIndex: 25, pointerEvents: 'none' }}
+        />,
+        document.body,
+      )}
+    </SurfaceContext>
+  )
 }
 export function useWorkspaceSurfaceHost() {
   const host = useContext(SurfaceContext)
   if (!host) throw new Error('Workspace surface host is unavailable.')
   const surfaces = useSyncExternalStore(host.subscribe, host.snapshot, host.snapshot)
-  return { host, surfaces, activeMain: host.activeMain(), draggingId: host.draggingId() }
+  return {
+    host,
+    surfaces,
+    activeMain: host.activeMain(),
+    draggingId: host.draggingId(),
+    portalPlane: host.portalPlane(),
+  }
 }
 
 export function RetainedWorkspaceSurface({
@@ -146,7 +201,7 @@ export function RetainedWorkspaceSurface({
   title: string
   content: ReactNode
 }) {
-  const { host, surfaces } = useWorkspaceSurfaceHost()
+  const { host, surfaces, portalPlane } = useWorkspaceSurfaceHost()
   const anchor = useRef<HTMLDivElement>(null)
   const registered = surfaces.find((surface) => surface.id === id)
   useEffect(() => {
@@ -167,14 +222,18 @@ export function RetainedWorkspaceSurface({
   return (
     <>
       <div ref={anchor} style={{ height: 360, minWidth: 0 }} data-retained-surface={id} />
-      {registered
+      {registered && portalPlane
         ? createPortal(
             <RetainedSurfaceLayer
               anchor={registered.placement === 'inline' ? registered.anchor : host.dockAnchor(id)}
+              zIndex={host.layer(id, registered.placement, 1)}
+              onActivate={() => {
+                if (registered.placement === 'floating') host.bringToFront(id)
+              }}
             >
               {content}
             </RetainedSurfaceLayer>,
-            document.body,
+            portalPlane,
           )
         : null}
     </>
@@ -202,15 +261,19 @@ export function WorkspaceSurfaceHeader({
   onMove?: ((placement: SurfacePlacement) => void) | undefined
   children?: ReactNode
 }) {
-  const { host } = useWorkspaceSurfaceHost()
+  const { host, surfaces } = useWorkspaceSurfaceHost()
+  const detailPlacement = useContext(PanelPlacementContext)
+  const currentPlacement =
+    surfaces.find((surface) => surface.id === id)?.placement ?? detailPlacement
   const move = (placement: SurfacePlacement) => {
     if (onMove) onMove(placement)
     else host.move(id, placement)
   }
   return (
     <header
+      hidden={currentPlacement === 'main'}
       style={{
-        display: 'flex',
+        display: currentPlacement === 'main' ? 'none' : 'flex',
         padding: 8,
         background: 'var(--panel)',
         color: 'var(--text)',
