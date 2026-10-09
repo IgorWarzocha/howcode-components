@@ -27,19 +27,25 @@ export function RetainedSurfaceLayer({
   zIndex = 10,
   onActivate,
   controls = false,
+  insetTop = 0,
+  owner,
+  hidden = false,
 }: {
   anchor: HTMLElement | null
   children: ReactNode
   zIndex?: number
   onActivate?: () => void
   controls?: boolean
+  insetTop?: number
+  owner?: string
+  hidden?: boolean
 }) {
   const layer = useRef<HTMLDivElement>(null)
   const activate = useEffectEvent(() => onActivate?.())
   useEffect(() => {
     const element = layer.current
     if (!element) return
-    if (!anchor) {
+    if (!anchor || hidden) {
       element.style.visibility = 'hidden'
       return
     }
@@ -50,7 +56,13 @@ export function RetainedSurfaceLayer({
         focused = nextFocus
         if (nextFocus instanceof HTMLIFrameElement && element.contains(nextFocus)) activate()
       }
-      const bounds = anchor.getBoundingClientRect()
+      const actual = anchor.getBoundingClientRect()
+      const bounds = new DOMRect(
+        actual.left,
+        actual.top + insetTop,
+        actual.width,
+        Math.max(0, actual.height - insetTop),
+      )
       const { top, bottom, left, right } = clippedBounds(anchor, bounds)
       element.style.left = `${bounds.left}px`
       element.style.top = `${bounds.top}px`
@@ -86,10 +98,11 @@ export function RetainedSurfaceLayer({
     return () => {
       cancelAnimationFrame(frame)
     }
-  }, [anchor])
+  }, [anchor, insetTop, hidden])
   return (
     <div
       ref={layer}
+      data-workspace-owner={owner}
       onPointerDownCapture={onActivate}
       onFocusCapture={onActivate}
       style={{

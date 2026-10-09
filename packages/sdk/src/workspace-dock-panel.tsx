@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { RetainedSurfaceLayer } from './retained-surface-layer.js'
 import type { DockLayout } from './workspace-dock.js'
@@ -175,6 +175,30 @@ function panelStyle(
   }
 }
 
+function frameStyle(
+  panel: DockPanel,
+  geometryPanel: DockPanel,
+  siblings: DockPanel[],
+  narrowSiblings: DockPanel[],
+  selected: string,
+  grouped: boolean,
+): CSSProperties {
+  const sidebar = panel.layout.placement === 'left' || panel.layout.placement === 'right'
+  return {
+    ...panelStyle(
+      geometryPanel,
+      siblings,
+      narrowSiblings,
+      grouped && selected === panel.id ? geometryPanel.id : selected,
+    ),
+    ...(grouped && selected !== panel.id ? { visibility: 'hidden' } : {}),
+    '--workspace-wide-split-space':
+      sidebar && siblings.indexOf(geometryPanel) < siblings.length - 1 ? 1 : 0,
+    '--workspace-narrow-split-space':
+      sidebar && narrowSiblings.indexOf(geometryPanel) < narrowSiblings.length - 1 ? 1 : 0,
+  } as CSSProperties
+}
+
 export function WorkspaceDockPanel({
   panel,
   siblings,
@@ -185,6 +209,9 @@ export function WorkspaceDockPanel({
   zIndex,
   controlsLayer,
   onActivate,
+  geometryPanel = panel,
+  grouped = false,
+  groupChrome = null,
 }: {
   panel: DockPanel
   siblings: DockPanel[]
@@ -195,11 +222,23 @@ export function WorkspaceDockPanel({
   zIndex: number
   controlsLayer: number
   onActivate: () => void
+  geometryPanel?: DockPanel
+  grouped?: boolean
+  groupChrome?: ReactNode
 }) {
   const { host, portalPlane } = useWorkspaceSurfaceHost()
   const [frame, setFrame] = useState<HTMLElement | null>(null)
   const placement = panel.layout.placement
-  const sidebar = placement === 'left' || placement === 'right'
+  const chrome = Boolean(groupChrome)
+  useEffect(() => {
+    if (!(chrome && frame)) return
+    host.setDockAnchor(panel.id, frame)
+    return () => host.setDockAnchor(panel.id, null)
+  }, [host, panel.id, frame, chrome])
+  // Group gestures mutate one geometry owner. Every selected content layer tracks
+  // that live frame; member frames retain identity, not a second geometry runtime.
+  const contentAnchor = grouped ? host.dockAnchor(geometryPanel.id) : frame
+  const previewAnchor = host.previewAnchor(panel.id)
   return (
     <section
       ref={setFrame}
@@ -208,23 +247,20 @@ export function WorkspaceDockPanel({
       data-panel-id={panel.id}
       data-floating-width={panel.layout.floatingWidth}
       data-floating-height={panel.layout.floatingHeight}
+      data-floating-x={panel.layout.floatingX}
+      data-floating-y={panel.layout.floatingY}
       data-placement={placement}
       className="workspace-detail-host workspace-detail-anchor"
-      style={
-        {
-          ...panelStyle(panel, siblings, narrowSiblings, selected),
-          '--workspace-wide-split-space':
-            sidebar && siblings.indexOf(panel) < siblings.length - 1 ? 1 : 0,
-          '--workspace-narrow-split-space':
-            sidebar && narrowSiblings.indexOf(panel) < narrowSiblings.length - 1 ? 1 : 0,
-        } as CSSProperties
-      }
+      style={frameStyle(panel, geometryPanel, siblings, narrowSiblings, selected, grouped)}
     >
-      {portalPlane
+      {portalPlane && !groupChrome
         ? createPortal(
             <RetainedSurfaceLayer
-              anchor={host.previewAnchor(panel.id) ?? frame}
+              owner={panel.id}
+              anchor={previewAnchor ?? contentAnchor}
+              hidden={grouped && selected !== panel.id && !previewAnchor}
               zIndex={zIndex}
+              insetTop={grouped && placement !== 'main' ? 36 : 0}
               onActivate={onActivate}
             >
               <section className="workspace-panel-visual" data-placement={placement}>
@@ -239,9 +275,63 @@ export function WorkspaceDockPanel({
             portalPlane,
           )
         : null}
+      {groupChrome && placement !== 'main' && portalPlane
+        ? createPortal(
+            <RetainedSurfaceLayer
+              owner={panel.id}
+              anchor={host.previewAnchor(panel.id) ?? frame}
+              zIndex={controlsLayer}
+              controls
+            >
+              {groupChrome}
+            </RetainedSurfaceLayer>,
+            portalPlane,
+          )
+        : null}
+      {grouped ? null : (
+        <WorkspacePanelResizeControls
+          panel={geometryPanel}
+          frame={frame}
+          siblings={siblings}
+          narrowSiblings={narrowSiblings}
+          resize={resize}
+          setWeight={setWeight}
+          controlsLayer={controlsLayer}
+          onActivate={onActivate}
+        />
+      )}
+    </section>
+  )
+}
+
+function WorkspacePanelResizeControls({
+  panel,
+  frame,
+  siblings,
+  narrowSiblings,
+  resize,
+  setWeight,
+  controlsLayer,
+  onActivate,
+}: {
+  panel: DockPanel
+  frame: HTMLElement | null
+  siblings: DockPanel[]
+  narrowSiblings: DockPanel[]
+  resize: (panel: DockPanel, patch: Partial<DockLayout>) => void
+  setWeight: (panel: DockPanel, weight: number) => void
+  controlsLayer: number
+  onActivate: () => void
+}) {
+  const { host, portalPlane } = useWorkspaceSurfaceHost()
+  const placement = panel.layout.placement
+  const sidebar = placement === 'left' || placement === 'right'
+  return (
+    <>
       {placement === 'floating' && portalPlane
         ? createPortal(
             <RetainedSurfaceLayer
+              owner={panel.id}
               anchor={host.previewAnchor(panel.id) ?? frame}
               zIndex={controlsLayer}
               controls
@@ -263,7 +353,7 @@ export function WorkspaceDockPanel({
         : null}
       {sidebar && portalPlane
         ? createPortal(
-            <RetainedSurfaceLayer anchor={frame} zIndex={controlsLayer} controls>
+            <RetainedSurfaceLayer owner={panel.id} anchor={frame} zIndex={controlsLayer} controls>
               {[
                 { collection: siblings, mode: 'wide' },
                 { collection: narrowSiblings, mode: 'narrow' },
@@ -282,7 +372,7 @@ export function WorkspaceDockPanel({
             portalPlane,
           )
         : null}
-    </section>
+    </>
   )
 }
 

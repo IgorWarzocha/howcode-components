@@ -1,5 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import type { DockLayout } from './workspace-dock.js'
+import { createGroupHover } from './workspace-group-hover.js'
 import { captureWorkspaceInput } from './workspace-resize-handle.js'
 import { type SurfacePlacement, useWorkspaceSurfaceHost } from './workspace-surfaces.js'
 
@@ -34,11 +36,27 @@ function dropPlacement(
   return 'floating'
 }
 
-function tabAt(viewport: HTMLElement, x: number, y: number) {
-  return [...viewport.querySelectorAll<HTMLElement>('[data-workspace-tab]')].find((tab) => {
-    const bounds = tab.getBoundingClientRect()
-    return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom
+function tabControls(viewport: HTMLElement, plane: HTMLElement | null) {
+  return [
+    ...viewport.querySelectorAll<HTMLElement>('[data-workspace-tab]'),
+    ...(plane?.querySelectorAll<HTMLElement>('[data-workspace-tab]') ?? []),
+  ]
+}
+function tabAt(
+  viewport: HTMLElement,
+  plane: HTMLElement | null,
+  x: number,
+  y: number,
+  ignoredOwners: ReadonlySet<string>,
+) {
+  // The shield owns input, not target geometry. Ignore the moving source, but respect
+  // real visual occlusion so a covered tab cannot arm grouping through another panel.
+  const hit = document.elementsFromPoint(x, y).find((element) => {
+    if (!(plane?.contains(element) || viewport.contains(element))) return false
+    const owner = element.closest<HTMLElement>('[data-workspace-owner]')?.dataset.workspaceOwner
+    return !(owner && ignoredOwners.has(owner))
   })
+  return hit?.closest<HTMLElement>('[data-workspace-tab]') ?? undefined
 }
 
 function finishClick(control: HTMLElement, save: boolean) {
@@ -66,9 +84,15 @@ function relativePosition(start: number, extent: number, size: number) {
 function returnBounds(element: HTMLElement, id: string) {
   return id === WORKSPACE_DETAIL_ID ? null : chatBounds(element)
 }
-function markTab(element: HTMLElement, x: number, y: number) {
-  const tab = tabAt(element, x, y)
-  for (const control of element.querySelectorAll<HTMLElement>('[data-workspace-tab]')) {
+function markTab(
+  element: HTMLElement,
+  plane: HTMLElement | null,
+  x: number,
+  y: number,
+  ignoredOwners: ReadonlySet<string>,
+) {
+  const tab = tabAt(element, plane, x, y, ignoredOwners)
+  for (const control of tabControls(element, plane)) {
     control.toggleAttribute(
       'data-drop-before',
       control === tab &&
@@ -81,47 +105,120 @@ function markTab(element: HTMLElement, x: number, y: number) {
     )
   }
 }
+function panelLayout(element: HTMLElement, id: string): DockLayout | null {
+  const panel = element.querySelector<HTMLElement>(`[data-panel-id="${CSS.escape(id)}"]`)
+  const placement = panel?.dataset.placement
+  if (
+    !(
+      panel &&
+      (placement === 'main' ||
+        placement === 'left' ||
+        placement === 'right' ||
+        placement === 'floating')
+    )
+  )
+    return null
+  return {
+    placement,
+    sidebarWidth: 480,
+    floatingWidth: Number(panel.dataset.floatingWidth),
+    floatingHeight: Number(panel.dataset.floatingHeight),
+    floatingX: Number(panel.dataset.floatingX),
+    floatingY: Number(panel.dataset.floatingY),
+  }
+}
+
+function tabPlacement(element: HTMLElement, tab: HTMLElement, id: string) {
+  if (tab.closest('.workspace-main-tabs')) return 'main'
+  return panelLayout(element, id)?.placement
+}
+function dragGrabBounds(
+  control: HTMLElement,
+  initial: DOMRect,
+  wholeGroup: boolean,
+  placement: string | undefined,
+) {
+  // Tabs detach from their strip. Floating/sidebar group handles carry the entire
+  // panel, preserving the pointer's offset in that panel rather than in the handle.
+  const tabGrab = control.getAttribute('role') === 'tab' || (wholeGroup && placement === 'main')
+  return tabGrab ? control.getBoundingClientRect() : initial
+}
+function insertAfter(tab: HTMLElement, x: number, y: number, placement: string) {
+  const bounds = tab.getBoundingClientRect()
+  return placement === 'main'
+    ? x > bounds.left + bounds.width / 2
+    : y > bounds.top + bounds.height / 2
+}
+
+function orderedPanelIds(
+  element: HTMLElement,
+  host: ReturnType<typeof useWorkspaceSurfaceHost>['host'],
+  placement: 'main' | 'left' | 'right',
+) {
+  const ids = [
+    ...element.querySelectorAll<HTMLElement>(`[data-panel-id][data-placement="${placement}"]`),
+  ]
+    .map((panel) => panel.dataset.panelId ?? '')
+    .map((id) => host.groups.find(id)?.id ?? id)
+  const order = host.order(placement)
+  const rank = new Map(order.map((id, index) => [id, index]))
+  return [...new Set(ids)].sort(
+    (a, b) => (rank.get(a) ?? order.length) - (rank.get(b) ?? order.length),
+  )
+}
+
+function draggedOwners(host: ReturnType<typeof useWorkspaceSurfaceHost>['host']) {
+  const id = host.draggingId()
+  if (!id) return new Set<string>()
+  const group = host.groups.find(id)
+  return new Set(group?.id === id ? [id, ...group.members] : [id])
+}
 
 export function WorkspaceSurfaceDropTarget({
   children,
   style,
-  onDetailMove,
+  onPanelMove,
 }: {
   children: ReactNode
   style: CSSProperties
-  onDetailMove: (placement: SurfacePlacement, point: { x: number; y: number }) => void
+  onPanelMove: (id: string, placement: SurfacePlacement, point: { x: number; y: number }) => void
 }) {
   const { host, draggingId } = useWorkspaceSurfaceHost()
   const viewport = useRef<HTMLDivElement>(null)
   const overlay = useRef<HTMLDivElement>(null)
   const dropTarget = useRef<SurfacePlacement>('floating')
-  const reorderDrop = useEffectEvent((element: HTMLElement, id: string, x: number, y: number) => {
-    const tab = tabAt(element, x, y)
-    const tabs = [...element.querySelectorAll<HTMLElement>('[data-workspace-tab]')]
-    for (const control of tabs) {
-      control.removeAttribute('data-drop-before')
-      control.removeAttribute('data-drop-after')
-    }
-    if (!(tab && tabs.some((control) => control.dataset.workspaceTab === id))) return false
-    const target = tab.dataset.workspaceTab
-    if (target && target !== id)
-      host.reorderMain(
-        id,
-        target,
-        x > tab.getBoundingClientRect().left + tab.offsetWidth / 2,
-        tabs.flatMap((control) =>
-          control.dataset.workspaceTab && control.dataset.workspaceTab !== 'chat'
-            ? [control.dataset.workspaceTab]
-            : [],
-        ),
-      )
-    return true
-  })
+  const panelMove = useEffectEvent(onPanelMove)
+  const reorderDrop = useEffectEvent(
+    (element: HTMLElement, id: string, x: number, y: number, point: { x: number; y: number }) => {
+      const tab = tabAt(element, host.portalPlane(), x, y, draggedOwners(host))
+      for (const control of tabControls(element, host.portalPlane())) {
+        control.removeAttribute('data-drop-before')
+        control.removeAttribute('data-drop-after')
+      }
+      const target = tab?.dataset.workspaceTab
+      if (!(tab && target)) return false
+      const horizontalAfter = x > tab.getBoundingClientRect().left + tab.offsetWidth / 2
+      if (host.groups.reorder(id, target, horizontalAfter)) return true
+      const targetPanel = host.groups.find(target)?.id ?? target
+      if (targetPanel === host.groups.find(id)?.id) return true
+      const placement = tabPlacement(element, tab, targetPanel)
+      if (!placement) return false
+      if (placement === 'floating') {
+        panelMove(id, placement, point)
+        return true
+      }
+      const after = insertAfter(tab, x, y, placement)
+      const ids = orderedPanelIds(element, host, placement)
+      panelMove(id, placement, point)
+      host.reorderPanels(placement, id, targetPanel, after, [...new Set([...ids, id])])
+      return true
+    },
+  )
   useEffect(() => {
     const element = overlay.current
     const anchor = viewport.current
     if (anchor && !draggingId) {
-      for (const tab of anchor.querySelectorAll('[data-workspace-tab]')) {
+      for (const tab of tabControls(anchor, host.portalPlane())) {
         tab.removeAttribute('data-drop-before')
         tab.removeAttribute('data-drop-after')
       }
@@ -150,11 +247,44 @@ export function WorkspaceSurfaceDropTarget({
             }
           : { display: 'none' },
       )
-  }, [draggingId])
-  const detailMove = useEffectEvent(onDetailMove)
+  }, [draggingId, host])
   useEffect(() => {
     const element = viewport.current
     if (!element) return
+    const targetLayout = (id: string): DockLayout | null => {
+      const group = host.groups.find(id)
+      if (group) return group.layout
+      const docked = panelLayout(element, id)
+      if (docked) return docked
+      const surface = host.snapshot().find((item) => item.id === id)
+      if (!surface) return null
+      return {
+        placement: surface.placement === 'inline' ? 'floating' : surface.placement,
+        sidebarWidth: 480,
+        floatingWidth: surface.floatingWidth,
+        floatingHeight: surface.floatingHeight,
+        floatingX: surface.floatingX,
+        floatingY: surface.floatingY,
+      }
+    }
+    host.setGroupNext((id) => {
+      const ids = [
+        ...new Set(tabControls(element, host.portalPlane()).map((tab) => tab.dataset.workspaceTab)),
+      ]
+      const index = ids.indexOf(id)
+      const target = [...ids.slice(index + 1), ...ids.slice(0, index)].find(
+        (candidate) =>
+          candidate &&
+          candidate !== 'chat' &&
+          candidate !== id &&
+          (!host.groups.find(id) || host.groups.find(candidate)?.id !== host.groups.find(id)?.id),
+      )
+      if (!target) return
+      const layout = targetLayout(target)
+      if (!layout) return
+      host.group(id, target, layout, false)
+      host.selectMain(id)
+    })
     let cancel: (() => void) | null = null
     host.setDragStart(
       (id, event) => {
@@ -166,8 +296,10 @@ export function WorkspaceSurfaceDropTarget({
         const pointerId = event.pointerId
         const startX = event.clientX,
           startY = event.clientY
+        const group = host.groups.find(id)
+        const wholeGroup = group?.id === id
         const source =
-          element.querySelector<HTMLElement>(`[data-panel-id="${CSS.escape(id)}"]`) ??
+          element.querySelector<HTMLElement>(`[data-panel-id="${CSS.escape(group?.id ?? id)}"]`) ??
           host.snapshot().find((item) => item.id === id)?.anchor
         if (!source) return
         const initial = source.getBoundingClientRect()
@@ -179,7 +311,9 @@ export function WorkspaceSurfaceDropTarget({
           previewSize(
             floating,
             initial.width,
-            surface?.floatingWidth ?? Number(source.dataset.floatingWidth),
+            group?.layout.floatingWidth ??
+              surface?.floatingWidth ??
+              Number(source.dataset.floatingWidth),
             700,
           ),
         )
@@ -188,13 +322,13 @@ export function WorkspaceSurfaceDropTarget({
           previewSize(
             floating,
             initial.height,
-            surface?.floatingHeight ?? Number(source.dataset.floatingHeight),
+            group?.layout.floatingHeight ??
+              surface?.floatingHeight ??
+              Number(source.dataset.floatingHeight),
             500,
           ),
         )
-        const grabBounds = control.hasAttribute('data-workspace-tab')
-          ? control.getBoundingClientRect()
-          : initial
+        const grabBounds = dragGrabBounds(control, initial, wholeGroup, source.dataset.placement)
         const grabX = Math.max(0, Math.min(width, startX - grabBounds.left))
         const grabY = Math.max(0, Math.min(height, startY - grabBounds.top))
         const preview = document.createElement('div')
@@ -210,15 +344,33 @@ export function WorkspaceSurfaceDropTarget({
           x = startX,
           y = startY
         let cleanupShield: (() => void) | null = null
+        const hover = createGroupHover((tab) => {
+          const target = tab.dataset.workspaceTab
+          return Boolean(
+            target &&
+              target !== 'chat' &&
+              target !== id &&
+              (!group || host.groups.find(target)?.id !== group.id),
+          )
+        })
+        const commitGroup = () => {
+          const target = hover.target()
+          if (!target) return false
+          const layout = targetLayout(target)
+          if (!layout) return false
+          host.group(id, target, layout, wholeGroup)
+          host.selectMain(wholeGroup && group ? group.selected : id)
+          return true
+        }
         const commitDrop = () => {
-          if (reorderDrop(element, id, x, y)) return
+          if (commitGroup()) return
           const placement = dropPlacement(bounds, returnBounds(element, id), x, y)
           const point = {
             x: relativePosition(left, bounds.width, width),
             y: relativePosition(top, bounds.height, height),
           }
-          if (id === WORKSPACE_DETAIL_ID) detailMove(placement, point)
-          else host.move(id, placement, point)
+          if (reorderDrop(element, id, x, y, point)) return
+          panelMove(id, placement, point)
         }
         let finished = false
         const finish = (save: boolean) => {
@@ -226,12 +378,18 @@ export function WorkspaceSurfaceDropTarget({
           finished = true
           cleanupShield?.()
           cancel = null
-          host.endDrag()
-          if (!started) return finishClick(control, save)
+          if (!started) {
+            hover.clear()
+            host.endDrag()
+            return finishClick(control, save)
+          }
+          if (save) {
+            suppressDragClick()
+            commitDrop()
+          }
+          hover.clear()
           preview.remove()
-          if (!save) return
-          suppressDragClick()
-          commitDrop()
+          host.endDrag()
         }
         const abort = () => finish(false)
         const activatePreview = () => {
@@ -256,7 +414,8 @@ export function WorkspaceSurfaceDropTarget({
           preview.style.top = `${bounds.top + top}px`
           dropTarget.current = dropPlacement(bounds, returnBounds(element, id), x, y)
           overlay.current?.setAttribute('data-target', dropTarget.current)
-          markTab(element, x, y)
+          markTab(element, host.portalPlane(), x, y, draggedOwners(host))
+          hover.update(tabAt(element, host.portalPlane(), x, y, draggedOwners(host)))
         }
         cleanupShield = captureWorkspaceInput(control, pointerId, move, finish)
         cancel = abort
@@ -266,6 +425,7 @@ export function WorkspaceSurfaceDropTarget({
     return () => {
       cancel?.()
       host.setDragStart(null)
+      host.setGroupNext(null)
     }
   }, [host])
   return (

@@ -9,6 +9,9 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { RetainedSurfaceLayer } from './retained-surface-layer.js'
+import type { DockLayout } from './workspace-dock.js'
+import { createWorkspaceGroups } from './workspace-groups.js'
+import { inheritFloatingGeometry } from './workspace-layout.js'
 
 export type SurfacePlacement = 'inline' | 'main' | 'left' | 'right' | 'floating'
 export type WorkspaceSurface = {
@@ -31,18 +34,82 @@ function createSurfaces() {
   let snapshot: WorkspaceSurface[] = []
   let activeMain = 'chat'
   let mainOrder: string[] = []
+  const sideOrder: Record<'left' | 'right', string[]> = { left: [], right: [] }
   let frontOrder: string[] = []
   let portalPlane: HTMLDivElement | null = null
   let draggingId: string | null = null
   let gestureId: string | null = null
   let dragStart: ((id: string, event: React.PointerEvent<HTMLElement>) => void) | null = null
   let cancelDrag: (() => void) | null = null
+  let groupNext: ((id: string) => void) | null = null
   let preview: { id: string; anchor: HTMLElement } | null = null
   const publish = () => {
     snapshot = [...surfaces.values()]
     for (const listener of listeners) listener()
   }
+  const groups = createWorkspaceGroups(publish)
+  const place = (id: string, placement: SurfacePlacement) => {
+    if (placement === 'main') {
+      activeMain = id
+      if (!mainOrder.includes(id)) mainOrder.push(id)
+    } else if (activeMain === id) activeMain = 'chat'
+    if ((placement === 'left' || placement === 'right') && !sideOrder[placement].includes(id))
+      sideOrder[placement].push(id)
+    frontOrder = frontOrder.filter((item) => item !== id)
+    if (placement === 'floating') frontOrder.push(id)
+    publish()
+  }
+  const moveGroup = (id: string, placement: SurfacePlacement, point?: { x: number; y: number }) => {
+    const next = placement === 'inline' ? 'floating' : placement
+    groups.resize(id, {
+      placement: next,
+      ...(point ? { floatingX: point.x * 100, floatingY: point.y * 100 } : {}),
+    })
+    place(id, next)
+  }
+  const forgetPanel = (id: string) => {
+    const group = groups.find(id)
+    if (gestureId === id || gestureId === group?.id) cancelDrag?.()
+    groups.remove(id)
+    const removed = new Set([id, ...(group && !groups.find(group.id) ? [group.id] : [])])
+    frontOrder = frontOrder.filter((item) => !removed.has(item))
+    mainOrder = mainOrder.filter((item) => !removed.has(item))
+    sideOrder.left = sideOrder.left.filter((item) => !removed.has(item))
+    sideOrder.right = sideOrder.right.filter((item) => !removed.has(item))
+    if (removed.has(activeMain)) activeMain = 'chat'
+    publish()
+  }
   return {
+    groups,
+    forgetPanel,
+    group(id: string, target: string, layout: DockLayout, whole: boolean) {
+      const targetId = groups.find(target)?.id ?? target
+      const sourceId = groups.find(id)?.id
+      const group = groups.join(id, target, layout, whole)
+      if (!group) return
+      const members = new Set(group.members)
+      if (whole && sourceId && sourceId !== group.id) members.add(sourceId)
+      mainOrder = mainOrder
+        .map((item) => (item === targetId ? group.id : item))
+        .filter((item) => !members.has(item))
+      for (const side of ['left', 'right'] as const)
+        sideOrder[side] = sideOrder[side]
+          .map((item) => (item === targetId ? group.id : item))
+          .filter((item) => !members.has(item))
+      if (layout.placement === 'main') activeMain = group.id
+      if (layout.placement === 'floating')
+        frontOrder = [
+          ...frontOrder.filter((item) => item !== group.id && !members.has(item)),
+          group.id,
+        ]
+      publish()
+    },
+    setGroupNext(join: typeof groupNext) {
+      groupNext = join
+    },
+    groupNext(id: string) {
+      groupNext?.(id)
+    },
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => {
@@ -62,27 +129,50 @@ function createSurfaces() {
       publish()
     },
     activeMain: () => activeMain,
-    mainOrder: () => mainOrder,
-    reorderMain(id: string, target: string, after: boolean, ids: string[]) {
+    order: (placement: SurfacePlacement) =>
+      placement === 'main'
+        ? mainOrder
+        : placement === 'left' || placement === 'right'
+          ? sideOrder[placement]
+          : [],
+    reorderPanels(
+      placement: 'main' | 'left' | 'right',
+      id: string,
+      target: string,
+      after: boolean,
+      ids: string[],
+    ) {
       const ordered = ids.filter((item) => item !== id)
       const index = target === 'chat' ? 0 : ordered.indexOf(target) + Number(after)
       ordered.splice(Math.max(0, index), 0, id)
-      mainOrder = ordered
+      if (placement === 'main') mainOrder = ordered
+      else sideOrder[placement] = ordered
       publish()
     },
     layer(id: string, placement: SurfacePlacement, offset = 0) {
-      if (draggingId === id) return 31 + 3 * (frontOrder.length + 1) + offset
+      const panelId = groups.find(id)?.id ?? id
+      if (draggingId === panelId || draggingId === id)
+        return 31 + 3 * (frontOrder.length + 1) + offset
       if (placement !== 'floating') return (placement === 'inline' ? 10 : 20) + offset
-      const index = frontOrder.indexOf(id)
+      const index = frontOrder.indexOf(panelId)
       return 31 + 3 * (index + 1) + offset
     },
     bringToFront(id: string) {
-      if (frontOrder.at(-1) === id) return
-      frontOrder = [...frontOrder.filter((item) => item !== id), id]
+      const panelId = groups.find(id)?.id ?? id
+      if (frontOrder.at(-1) === panelId) return
+      frontOrder = [...frontOrder.filter((item) => item !== panelId), panelId]
       publish()
     },
     selectMain(id: string) {
-      activeMain = id
+      groups.select(id)
+      const group = groups.find(id)
+      if (!group || group.layout.placement === 'main') {
+        activeMain = group?.id ?? id
+        if (id !== 'chat' && !mainOrder.includes(activeMain)) mainOrder.push(activeMain)
+      }
+      if (group?.layout.placement === 'floating') {
+        frontOrder = [...frontOrder.filter((item) => item !== group.id), group.id]
+      }
       publish()
     },
     draggingId: () => draggingId,
@@ -96,7 +186,11 @@ function createSurfaces() {
       gestureId = id
       dragStart?.(id, event)
     },
-    previewAnchor: (id: string) => (preview?.id === id ? preview.anchor : null),
+    previewAnchor: (id: string) =>
+      preview?.id === id ||
+      (preview && groups.find(id)?.id === preview.id && groups.find(id)?.selected === id)
+        ? (preview?.anchor ?? null)
+        : null,
     beginDrag(id: string, anchor: HTMLElement) {
       draggingId = id
       preview = { id, anchor }
@@ -120,15 +214,7 @@ function createSurfaces() {
       return () => {
         if (surfaces.get(surface.id)?.anchor !== surface.anchor) return
         surfaces.delete(surface.id)
-        frontOrder = frontOrder.filter((id) => id !== surface.id)
-        mainOrder = mainOrder.filter((id) => id !== surface.id)
-        if (activeMain === surface.id) activeMain = 'chat'
-        if (gestureId === surface.id) {
-          cancelDrag?.()
-          draggingId = null
-          preview = null
-        }
-        publish()
+        forgetPanel(surface.id)
       }
     },
     updateMetadata(id: string, title: string, actions: ReactNode) {
@@ -152,10 +238,16 @@ function createSurfaces() {
       publish()
     },
     move(id: string, placement: SurfacePlacement, point?: { x: number; y: number }) {
+      const group = groups.find(id)
+      if (group?.id === id) {
+        moveGroup(id, placement, point)
+        return
+      }
+      const previous = groups.detach(id)
       const surface = surfaces.get(id)
       if (!surface) return
       surfaces.set(id, {
-        ...surface,
+        ...inheritFloatingGeometry(surface, previous),
         placement,
         ...(point
           ? {
@@ -164,11 +256,7 @@ function createSurfaces() {
             }
           : {}),
       })
-      if (placement === 'main') activeMain = id
-      else if (activeMain === id) activeMain = 'chat'
-      if (placement === 'floating') frontOrder = [...frontOrder.filter((item) => item !== id), id]
-      else frontOrder = frontOrder.filter((item) => item !== id)
-      publish()
+      place(id, placement)
     },
   }
 }
@@ -239,13 +327,28 @@ export function RetainedWorkspaceSurface({
       {registered && portalPlane
         ? createPortal(
             <RetainedSurfaceLayer
+              owner={id}
               anchor={
                 host.previewAnchor(id) ??
-                (registered.placement === 'inline' ? registered.anchor : host.dockAnchor(id))
+                (registered.placement === 'inline' && !host.groups.find(id)
+                  ? registered.anchor
+                  : host.dockAnchor(id))
               }
-              zIndex={host.layer(id, registered.placement, 1)}
+              insetTop={
+                host.previewAnchor(id) &&
+                host.groups.find(id) &&
+                host.groups.find(id)?.layout.placement !== 'main'
+                  ? 36
+                  : 0
+              }
+              zIndex={host.layer(
+                id,
+                host.groups.find(id)?.layout.placement ?? registered.placement,
+                1,
+              )}
               onActivate={() => {
-                if (registered.placement === 'floating') host.bringToFront(id)
+                if ((host.groups.find(id)?.layout.placement ?? registered.placement) === 'floating')
+                  host.bringToFront(id)
               }}
             >
               {content}
@@ -283,14 +386,16 @@ export function WorkspaceSurfaceHeader({
   const currentPlacement =
     surfaces.find((surface) => surface.id === id)?.placement ?? detailPlacement
   const move = (placement: SurfacePlacement) => {
+    const group = host.groups.find(id)
+    if (group) host.groups.detach(id)
     if (onMove) onMove(placement)
     else host.move(id, placement)
   }
   return (
     <header
-      hidden={currentPlacement === 'main'}
+      hidden={currentPlacement === 'main' || Boolean(host.groups.find(id))}
       style={{
-        display: currentPlacement === 'main' ? 'none' : 'flex',
+        display: currentPlacement === 'main' || host.groups.find(id) ? 'none' : 'flex',
         padding: 8,
         background: 'var(--panel)',
         color: 'var(--text)',
@@ -299,11 +404,18 @@ export function WorkspaceSurfaceHeader({
     >
       <button
         type="button"
+        data-workspace-tab={id}
         aria-label={`Move ${title}`}
-        title="Drag to place. Alt + arrows: left, right, main, floating. Escape: undock."
+        title="Drag to place; hold over another header to group. Alt + G: group with next panel. Alt + arrows: place. Escape: undock."
         onPointerDown={(event) => host.startDrag(id, event)}
         style={{ flex: 1, textAlign: 'left', cursor: 'grab', touchAction: 'none' }}
         onKeyDown={(event) => {
+          if (event.altKey && event.key.toLowerCase() === 'g') {
+            event.preventDefault()
+            event.stopPropagation()
+            host.groupNext(id)
+            return
+          }
           const placements: Record<string, SurfacePlacement> = {
             ArrowLeft: 'left',
             ArrowRight: 'right',
