@@ -228,7 +228,6 @@
   position: fixed;
   z-index: 60;
   cursor: move;
-  background: color-mix(in srgb, var(--accent) 5%, transparent);
 }
 .workspace-drop-overlay > div {
   position: absolute;
@@ -236,7 +235,6 @@
   place-items: center;
   color: var(--text);
   border: 1px dashed var(--border);
-  background: color-mix(in srgb, var(--panel) 75%, transparent);
   pointer-events: none;
 }
 .workspace-drop-main {
@@ -262,7 +260,6 @@
 .workspace-drop-overlay[data-target="right"] .workspace-drop-right,
 .workspace-drop-overlay[data-target="inline"] .workspace-drop-inline {
   border: 2px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 20%, var(--panel));
 }
 .workspace-main-tabs [role="tab"][data-drop-before] {
   box-shadow: inset 2px 0 var(--accent);
