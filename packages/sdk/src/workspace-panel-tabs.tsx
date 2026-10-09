@@ -67,11 +67,25 @@ export function WorkspacePanelTabs({
         const group = groups.find(
           (candidate) => candidate.id === id || candidate.members.includes(id),
         )
-        const members = group?.id === id ? group.members : [id]
+        const folded = main && group?.id === id && selected !== id
+        const members = group?.id === id && !folded ? group.members : [id]
+        const label = (member: string) => {
+          if (member === 'chat') return 'Chat'
+          if (folded)
+            return `${panels.find((panel) => panel.id === group.selected)?.title ?? 'Group'} (${group.members.length})`
+          return panels.find((panel) => panel.id === member)?.title ?? member
+        }
+        const dragHint = folded
+          ? 'Select to expand. Drag to move the whole group. Alt + arrows: place group.'
+          : 'Drag out to detach; hold over another tab to group. Alt + G: group with next panel. Alt + arrows: detach and place.'
         return (
           <div key={id} className="workspace-tab-cluster" data-workspace-group={group?.id}>
             {members.map((member) => (
-              <div key={member} className="workspace-main-tab" role="presentation">
+              <div
+                key={folded ? group.selected : member}
+                className="workspace-main-tab"
+                role="presentation"
+              >
                 <button
                   type="button"
                   role="tab"
@@ -81,11 +95,7 @@ export function WorkspacePanelTabs({
                   }}
                   aria-selected={selected === id && (!group || group.selected === member)}
                   tabIndex={selected === id && (!group || group.selected === member) ? 0 : -1}
-                  title={
-                    member === 'chat'
-                      ? 'Chat is pinned outside groups.'
-                      : 'Drag out to detach; hold over another tab to group. Alt + G: group with next panel. Alt + arrows: detach and place.'
-                  }
+                  title={member === 'chat' ? 'Chat is pinned outside groups.' : dragHint}
                   onClick={() => host.selectMain(member)}
                   onKeyDown={(event) => {
                     if (member === 'chat') return navigate(event)
@@ -101,17 +111,15 @@ export function WorkspacePanelTabs({
                     move(member, placement)
                   }}
                 >
-                  {member === 'chat'
-                    ? 'Chat'
-                    : (panels.find((panel) => panel.id === member)?.title ?? member)}
+                  {label(member)}
                 </button>
                 {surfaces.find((surface) => surface.id === member)?.actions}
               </div>
             ))}
-            {group && group.id === id ? (
+            {group && group.id === id && !folded ? (
               <WorkspaceGroupArrange group={group} panels={panels} />
             ) : null}
-            {group && group.id === id ? (
+            {group && group.id === id && !folded ? (
               <button
                 type="button"
                 className="workspace-group-grab"

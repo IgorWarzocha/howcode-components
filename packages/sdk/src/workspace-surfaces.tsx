@@ -428,6 +428,7 @@ export function RetainedWorkspaceSurface({
   const { host, surfaces, portalPlane } = useWorkspaceSurfaceHost()
   const anchor = useRef<HTMLDivElement>(null)
   const registered = surfaces.find((surface) => surface.id === id)
+  const inline = (!registered || registered.placement === 'inline') && !host.groups.find(id)
   useEffect(() => {
     if (!anchor.current) return
     return host.register({
@@ -445,7 +446,11 @@ export function RetainedWorkspaceSurface({
   useEffect(() => host.updateMetadata(id, title, actions), [host, id, title, actions])
   return (
     <>
-      <div ref={anchor} style={{ height: 360, minWidth: 0 }} data-retained-surface={id} />
+      <div
+        ref={anchor}
+        style={{ height: inline ? 360 : 0, minWidth: 0 }}
+        data-retained-surface={id}
+      />
       {registered && portalPlane
         ? createPortal(
             <RetainedSurfaceLayer
