@@ -1,2 +1,5 @@
 - Retained workspace surfaces keep the running iframe in one stable fixed layer and move its anchor bounds. Reparenting an iframe resets its browsing context even if the DOM element is reused; do not use portal-container changes or keyed remounts for placement.
-- `WorkspaceDock` supplies the real grid and direct content/detail children. Gesture bounds and imperative dock previews depend on that parent relationship, not on a display-contents wrapper. Feature content owns source, state and cleanup.
+- `WorkspaceDock` owns panel geometry and stable direct content/detail children; plugins supply content and optional layout persistence, never resize runtimes. Main tab selection hides anchors without unmounting feature content.
+- Defer native drag overlays until the next macrotask so Chromium captures the drag source. Cancel activation on drag end or source unregister; each retained surface keeps its original inline anchor and independent dock anchor.
+- When sidebars collapse to full width, calculate bounds and split neighbors from the combined left/right collection; independent per-side stacks overlap.
+- Resize gestures shield opaque cross-process iframes with a temporary host input overlay; pointer capture alone does not keep their event stream in the host. Own overlay/listener cleanup on release, cancellation, blur and unmount.
