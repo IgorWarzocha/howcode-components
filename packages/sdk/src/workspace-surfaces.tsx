@@ -191,9 +191,9 @@ function createSurfaces() {
       (preview && groups.find(id)?.id === preview.id && groups.find(id)?.selected === id)
         ? (preview?.anchor ?? null)
         : null,
-    beginDrag(id: string, anchor: HTMLElement) {
+    beginDrag(id: string, anchor: HTMLElement | null) {
       draggingId = id
-      preview = { id, anchor }
+      preview = anchor ? { id, anchor } : null
       publish()
     },
     endDrag() {

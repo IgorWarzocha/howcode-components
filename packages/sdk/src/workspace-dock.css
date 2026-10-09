@@ -149,6 +149,19 @@
   color: var(--text);
   pointer-events: none;
 }
+.workspace-tab-drag-preview {
+  z-index: 61;
+  display: flex;
+  align-items: center;
+  padding: 4px 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: var(--text);
+  opacity: 0.8;
+}
 .workspace-main-tabs [role="tab"] {
   height: 100%;
   padding: 4px 12px;

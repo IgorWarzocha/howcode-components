@@ -81,6 +81,37 @@ function previewSize(
 function relativePosition(start: number, extent: number, size: number) {
   return extent > size ? start / (extent - size) : 0
 }
+
+function createDragPreview(
+  control: HTMLElement,
+  tabBounds: DOMRect,
+  width: number,
+  height: number,
+) {
+  const tabDrag = control.getAttribute('role') === 'tab'
+  const element = document.createElement('div')
+  if (tabDrag) {
+    element.className = 'workspace-tab-drag-preview'
+    element.textContent = control.textContent
+    element.setAttribute('aria-hidden', 'true')
+  }
+  Object.assign(element.style, {
+    position: 'fixed',
+    pointerEvents: 'none',
+    width: `${tabDrag ? tabBounds.width : width}px`,
+    height: `${tabDrag ? tabBounds.height : height}px`,
+  })
+  return {
+    element,
+    // Tabs carry only their labels; panel/group handles carry live retained content.
+    contentAnchor: tabDrag ? null : element,
+    move(tab: { x: number; y: number }, panel: { x: number; y: number }) {
+      const point = tabDrag ? tab : panel
+      element.style.left = `${point.x}px`
+      element.style.top = `${point.y}px`
+    },
+  }
+}
 function returnBounds(element: HTMLElement, id: string) {
   return id === WORKSPACE_DETAIL_ID ? null : chatBounds(element)
 }
@@ -331,13 +362,7 @@ export function WorkspaceSurfaceDropTarget({
         const grabBounds = dragGrabBounds(control, initial, wholeGroup, source.dataset.placement)
         const grabX = Math.max(0, Math.min(width, startX - grabBounds.left))
         const grabY = Math.max(0, Math.min(height, startY - grabBounds.top))
-        const preview = document.createElement('div')
-        Object.assign(preview.style, {
-          position: 'fixed',
-          pointerEvents: 'none',
-          width: `${width}px`,
-          height: `${height}px`,
-        })
+        const preview = createDragPreview(control, grabBounds, width, height)
         let started = false,
           left = 0,
           top = 0,
@@ -388,15 +413,15 @@ export function WorkspaceSurfaceDropTarget({
             commitDrop()
           }
           hover.clear()
-          preview.remove()
+          preview.element.remove()
           host.endDrag()
         }
         const abort = () => finish(false)
         const activatePreview = () => {
           if (started) return
           started = true
-          document.body.append(preview)
-          host.beginDrag(id, preview)
+          document.body.append(preview.element)
+          host.beginDrag(id, preview.contentAnchor)
         }
         const move = (pointer: PointerEvent) => {
           if (pointer.pointerId !== pointerId || finished) return
@@ -410,8 +435,10 @@ export function WorkspaceSurfaceDropTarget({
           activatePreview()
           left = Math.max(0, Math.min(bounds.width - width, x - bounds.left - grabX))
           top = Math.max(0, Math.min(bounds.height - height, y - bounds.top - grabY))
-          preview.style.left = `${bounds.left + left}px`
-          preview.style.top = `${bounds.top + top}px`
+          preview.move(
+            { x: x - grabX, y: y - grabY },
+            { x: bounds.left + left, y: bounds.top + top },
+          )
           dropTarget.current = dropPlacement(bounds, returnBounds(element, id), x, y)
           overlay.current?.setAttribute('data-target', dropTarget.current)
           markTab(element, host.portalPlane(), x, y, draggedOwners(host))
