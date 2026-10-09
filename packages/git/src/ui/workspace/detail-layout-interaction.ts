@@ -114,7 +114,7 @@ export function useGitFrameInteraction({
       height: bounds.height,
     }
     const main = parent.querySelector<HTMLElement>('main')
-    const content = parent.querySelector<HTMLElement>(':scope > .domain-workspace-content-column')
+    const content = parent.querySelector<HTMLElement>(':scope > .workspace-content-column')
     gesture.current = {
       operation,
       frame,

@@ -1,0 +1,27 @@
+{
+  "name": "@howaboua/howcode-intelligent-ui",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "@howaboua/howcode-sdk": "workspace:*",
+    "playwright-core": "1.63.0"
+  },
+  "peerDependencies": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "howcode": {
+    "renderer": "./renderer",
+    "host": "./host",
+    "service": "./service"
+  }
+}

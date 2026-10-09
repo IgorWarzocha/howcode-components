@@ -1,0 +1,34 @@
+.workspace-dock {
+  container-type: inline-size;
+}
+.workspace-detail-host {
+  position: relative;
+  grid-column: 1;
+}
+.workspace-content-column {
+  grid-column: 1;
+}
+.workspace-dock[data-placement="left"] .workspace-content-column {
+  grid-column: 2;
+}
+.workspace-dock[data-placement="right"] .workspace-detail-host {
+  grid-column: 2;
+}
+@container (max-width: 600px) {
+  .workspace-dock[data-placement="left"] .workspace-content-column,
+  .workspace-dock[data-placement="right"] .workspace-content-column {
+    grid-column: 1 / -1;
+  }
+  .workspace-dock[data-placement="left"] .workspace-content-column main,
+  .workspace-dock[data-placement="right"] .workspace-content-column main {
+    display: none;
+  }
+  .workspace-dock[data-placement="left"] .workspace-detail-host,
+  .workspace-dock[data-placement="right"] .workspace-detail-host {
+    grid-column: 1 / -1;
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    bottom: var(--workspace-footer-inset);
+  }
+}

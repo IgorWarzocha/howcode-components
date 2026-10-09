@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "bun scripts/build.ts",
-    "check": "tsc --noEmit && tsc -p packages/git/tsconfig.json --noEmit",
+    "check": "tsc --noEmit && tsc -p packages/git/tsconfig.json --noEmit && tsc -p packages/intelligent-ui/tsconfig.json --noEmit",
     "pack": "bun scripts/pack.ts",
     "test": "vitest run",
     "lint": "biome check --error-on-warnings ."

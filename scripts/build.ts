@@ -12,7 +12,7 @@ async function cssAssets(directory: string): Promise<string[]> {
   return files.flat()
 }
 
-for (const name of ['sdk', 'git']) {
+for (const name of ['sdk', 'git', 'intelligent-ui']) {
   await rm(`packages/${name}/dist`, { recursive: true, force: true })
   // TypeScript owns both ESM/automatic JSX runtime emission and declarations.
   const compiler = Bun.spawn(

@@ -9,6 +9,7 @@ export type PluginRendererHost = {
   subscribeCommand: (command: string, listener: (event: Event) => void) => () => void
 }
 export type PluginRendererContribution = {
+  TurnAttachments?: ComponentType<{ conversationId: string; turnId: string }>
   component?: {
     id: string
     views: readonly string[]
@@ -27,8 +28,28 @@ export type PluginRendererContribution = {
   }
   Provider?: ComponentType<{ host: PluginRendererHost; children: ReactNode }>
 }
-export type PluginServiceHost = { publishEvent: (event: unknown) => void }
+export type PluginTheme = {
+  name: string
+  colors: Record<string, string>
+  cssVars: Record<string, string>
+  colorScheme: 'dark' | 'light'
+}
+export type PluginToolContext = { conversationId: string; turnId: string; signal?: AbortSignal }
+export type PluginAgentTool = {
+  name: string
+  description: string
+  execute: (
+    input: string,
+    context: PluginToolContext,
+  ) => Promise<{ text: string; details?: { [key: string]: string }; isError?: boolean }>
+}
+export type PluginServiceHost = {
+  publishEvent: (event: unknown) => void
+  agent?: { dataDirectory: string; theme: (conversationId: string) => Promise<PluginTheme> }
+}
 export type PluginServiceInstance = {
+  tools?: readonly PluginAgentTool[]
+  freezeTurn?: (conversationId: string) => Promise<void>
   requests: object
   dispose: () => Promise<void> | void
 }

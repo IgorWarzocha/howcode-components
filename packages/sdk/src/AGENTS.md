@@ -1,0 +1,2 @@
+- Retained workspace surfaces keep the running iframe in one stable fixed layer and move its anchor bounds. Reparenting an iframe resets its browsing context even if the DOM element is reused; do not use portal-container changes or keyed remounts for placement.
+- `WorkspaceDock` supplies the real grid and direct content/detail children. Gesture bounds and imperative dock previews depend on that parent relationship, not on a display-contents wrapper. Feature content owns source, state and cleanup.

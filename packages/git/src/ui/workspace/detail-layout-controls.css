@@ -103,8 +103,8 @@
   cursor: nesw-resize;
 }
 @container (max-width: 600px) {
-  .git-workspace-layout[data-git-placement="left"] .git-detail-resize,
-  .git-workspace-layout[data-git-placement="right"] .git-detail-resize {
+  .workspace-dock[data-placement="left"] .git-detail-resize,
+  .workspace-dock[data-placement="right"] .git-detail-resize {
     display: none;
   }
 }
