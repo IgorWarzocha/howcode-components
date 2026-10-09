@@ -1,5 +1,14 @@
 import type { DockLayout } from './workspace-dock.js'
 import { projectDockLayout } from './workspace-layout.js'
+import {
+  arrangeSplits,
+  insertSplit,
+  removeSplitMember,
+  type SplitAxis,
+  updateSplit,
+  visibleSplitTree,
+  type WorkspaceSplit,
+} from './workspace-splits.js'
 
 export type WorkspaceGroup = {
   id: string
@@ -7,6 +16,21 @@ export type WorkspaceGroup = {
   selected: string
   layout: DockLayout
   weight: number
+  tree: WorkspaceSplit
+}
+export function visibleWorkspaceGroup(
+  group: WorkspaceGroup,
+  visible: ReadonlySet<string>,
+): WorkspaceGroup | undefined {
+  const tree = visibleSplitTree(group.tree, visible)
+  if (!tree) return undefined
+  const members = group.members.filter((id) => visible.has(id))
+  return {
+    ...group,
+    members,
+    tree,
+    selected: visible.has(group.selected) ? group.selected : (members[0] ?? ''),
+  }
 }
 function canJoin(
   id: string,
@@ -24,15 +48,19 @@ function canJoin(
 export function createWorkspaceGroups(publish: () => void) {
   let groups: WorkspaceGroup[] = []
   let sequence = 0
+  let splitSequence = 0
+  const nextSplit = () => `workspace-split-${++splitSequence}`
   const find = (id: string) => groups.find((group) => group.id === id || group.members.includes(id))
   const remove = (id: string) => {
     groups = groups.flatMap((group) => {
       const members = group.members.filter((member) => member !== id)
-      if (members.length === 0) return []
+      const tree = removeSplitMember(group.tree, id)
+      if (!tree) return []
       return [
         {
           ...group,
           members,
+          tree,
           selected: members.includes(group.selected) ? group.selected : (members[0] ?? ''),
         },
       ]
@@ -41,12 +69,64 @@ export function createWorkspaceGroups(publish: () => void) {
   return {
     all: () => groups,
     find,
+    restore(next: WorkspaceGroup[]) {
+      groups = structuredClone(next)
+      sequence = Math.max(
+        sequence,
+        ...next.map((group) => Number(group.id.replace('workspace-group-', '')) || 0),
+      )
+      const ids = (tree: WorkspaceSplit): number[] =>
+        tree.kind === 'leaf'
+          ? []
+          : [
+              Number(tree.id.replace('workspace-split-', '')) || 0,
+              ...ids(tree.first),
+              ...ids(tree.second),
+            ]
+      splitSequence = Math.max(splitSequence, ...next.flatMap((group) => ids(group.tree)))
+      publish()
+    },
+    arrange(id: string, axis: SplitAxis = 'horizontal') {
+      groups = groups.map((group) =>
+        group.id === id ? { ...group, tree: arrangeSplits(group.members, nextSplit, axis) } : group,
+      )
+      publish()
+    },
+    split(id: string, splitId: string, patch: { axis?: SplitAxis; ratio?: number }) {
+      groups = groups.map((group) =>
+        group.id === id ? { ...group, tree: updateSplit(group.tree, splitId, patch) } : group,
+      )
+      publish()
+    },
+    reorganize(id: string, target: string, axis: SplitAxis, before: boolean) {
+      const group = find(id)
+      if (!group || id === target || !group.members.includes(id) || !group.members.includes(target))
+        return false
+      const remaining = removeSplitMember(group.tree, id)
+      if (!remaining) return false
+      const tree = insertSplit(
+        remaining,
+        target,
+        { kind: 'leaf', member: id },
+        axis,
+        before,
+        nextSplit(),
+      )
+      groups = groups.map((item) => (item.id === group.id ? { ...item, tree } : item))
+      publish()
+      return true
+    },
     join(id: string, target: string, layout: DockLayout, whole: boolean) {
       const source = find(id)
       const destination = find(target)
       if (!canJoin(id, target, source, destination, whole)) return undefined
-      const members = whole && source ? source.members : [id]
-      const selected = whole && source ? source.selected : id
+      const incomingGroup = whole ? source : undefined
+      const members = incomingGroup?.members ?? [id]
+      const selected = incomingGroup?.selected ?? id
+      const incoming: WorkspaceSplit = incomingGroup?.tree ?? { kind: 'leaf', member: id }
+      const destinationMember = destination?.members.includes(target)
+        ? target
+        : (destination?.selected ?? target)
       for (const member of members) remove(member)
       if (destination) {
         groups = groups.map((group) =>
@@ -55,6 +135,14 @@ export function createWorkspaceGroups(publish: () => void) {
                 ...group,
                 members: [...group.members, ...members],
                 selected,
+                tree: insertSplit(
+                  group.tree,
+                  destinationMember,
+                  incoming,
+                  'horizontal',
+                  false,
+                  nextSplit(),
+                ),
               }
             : group,
         )
@@ -67,6 +155,14 @@ export function createWorkspaceGroups(publish: () => void) {
             selected,
             layout: projectDockLayout(layout),
             weight: 1,
+            tree: insertSplit(
+              { kind: 'leaf', member: target },
+              target,
+              incoming,
+              'horizontal',
+              false,
+              nextSplit(),
+            ),
           },
         ]
       }

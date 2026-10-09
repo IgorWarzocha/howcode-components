@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useEffectEvent, useRef } from 'react'
+import { fullSplitBounds, type SplitBounds } from './workspace-splits.js'
 
 function clippedBounds(anchor: HTMLElement, bounds: DOMRect) {
   let top = Math.max(0, bounds.top),
@@ -30,6 +31,8 @@ export function RetainedSurfaceLayer({
   insetTop = 0,
   owner,
   hidden = false,
+  region = fullSplitBounds,
+  getRegion,
 }: {
   anchor: HTMLElement | null
   children: ReactNode
@@ -39,9 +42,12 @@ export function RetainedSurfaceLayer({
   insetTop?: number
   owner?: string
   hidden?: boolean
+  region?: SplitBounds | undefined
+  getRegion?: () => SplitBounds | undefined
 }) {
   const layer = useRef<HTMLDivElement>(null)
   const activate = useEffectEvent(() => onActivate?.())
+  const currentRegion = useEffectEvent(() => getRegion?.() ?? region)
   useEffect(() => {
     const element = layer.current
     if (!element) return
@@ -57,11 +63,12 @@ export function RetainedSurfaceLayer({
         if (nextFocus instanceof HTMLIFrameElement && element.contains(nextFocus)) activate()
       }
       const actual = anchor.getBoundingClientRect()
+      const area = currentRegion()
       const bounds = new DOMRect(
-        actual.left,
-        actual.top + insetTop,
-        actual.width,
-        Math.max(0, actual.height - insetTop),
+        actual.left + actual.width * area.x,
+        actual.top + insetTop + Math.max(0, actual.height - insetTop) * area.y,
+        actual.width * area.width,
+        Math.max(0, actual.height - insetTop) * area.height,
       )
       const { top, bottom, left, right } = clippedBounds(anchor, bounds)
       element.style.left = `${bounds.left}px`

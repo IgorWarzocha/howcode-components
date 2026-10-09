@@ -1,5 +1,7 @@
-import type { KeyboardEvent } from 'react'
+import { type KeyboardEvent, type ReactNode, useId, useState } from 'react'
 import type { DockPanel } from './workspace-dock-panel.js'
+import type { WorkspaceGroup } from './workspace-groups.js'
+import { projectSplits, type SplitAxis } from './workspace-splits.js'
 import type { SurfacePlacement } from './workspace-surfaces.js'
 import { useWorkspaceSurfaceHost } from './workspace-surfaces.js'
 
@@ -43,12 +45,16 @@ export function WorkspacePanelTabs({
   selected,
   move,
   main = false,
+  toolbar,
+  groups,
 }: {
   ids: string[]
   panels: DockPanel[]
   selected: string
   move: (id: string, placement: SurfacePlacement) => void
   main?: boolean
+  toolbar?: ReactNode
+  groups: WorkspaceGroup[]
 }) {
   const { host, surfaces } = useWorkspaceSurfaceHost()
   return (
@@ -58,7 +64,9 @@ export function WorkspacePanelTabs({
       aria-label={main ? 'Main panels' : 'Grouped panels'}
     >
       {ids.map((id) => {
-        const group = host.groups.find(id)
+        const group = groups.find(
+          (candidate) => candidate.id === id || candidate.members.includes(id),
+        )
         const members = group?.id === id ? group.members : [id]
         return (
           <div key={id} className="workspace-tab-cluster" data-workspace-group={group?.id}>
@@ -101,6 +109,9 @@ export function WorkspacePanelTabs({
               </div>
             ))}
             {group && group.id === id ? (
+              <WorkspaceGroupArrange group={group} panels={panels} />
+            ) : null}
+            {group && group.id === id ? (
               <button
                 type="button"
                 className="workspace-group-grab"
@@ -121,6 +132,125 @@ export function WorkspacePanelTabs({
           </div>
         )
       })}
+      {toolbar}
+    </div>
+  )
+}
+
+function WorkspaceGroupArrange({ group, panels }: { group: WorkspaceGroup; panels: DockPanel[] }) {
+  const { host } = useWorkspaceSurfaceHost()
+  const [member, setMember] = useState(group.selected)
+  const [target, setTarget] = useState(group.members.find((id) => id !== group.selected) ?? '')
+  const [axis, setAxis] = useState<SplitAxis>('horizontal')
+  const [before, setBefore] = useState(false)
+  const menuId = useId()
+  const [position, setPosition] = useState({ left: 0, top: 0 })
+  const visibleMember = group.members.includes(member) ? member : group.selected
+  const visibleTarget = group.members.includes(target)
+    ? target
+    : (group.members.find((id) => id !== visibleMember) ?? visibleMember)
+  const label = (id: string) => panels.find((panel) => panel.id === id)?.title ?? id
+  return (
+    <div className="workspace-group-arrange">
+      <button
+        type="button"
+        popoverTarget={menuId}
+        aria-label="Arrange grouped panels"
+        onClick={(event) => {
+          const bounds = event.currentTarget.getBoundingClientRect()
+          setPosition({
+            left: Math.max(8, Math.min(bounds.left, window.innerWidth - 328)),
+            top: Math.max(8, Math.min(bounds.bottom + 8, window.innerHeight - 408)),
+          })
+        }}
+      >
+        Arrange
+      </button>
+      <div id={menuId} popover="auto" className="workspace-group-arrange-menu" style={position}>
+        <button
+          type="button"
+          onClick={() => host.dispatchLayout({ type: 'auto-arrange', groupId: group.id })}
+        >
+          Auto-arrange
+        </button>
+        {projectSplits(group.tree).splits.map(({ node }, index) => (
+          <label key={node.id}>
+            Split {index + 1}
+            <select
+              aria-label={`Axis for split ${index + 1}`}
+              value={node.axis}
+              onChange={(event) =>
+                host.dispatchLayout({
+                  type: 'split-axis',
+                  groupId: group.id,
+                  splitId: node.id,
+                  axis: event.target.value === 'horizontal' ? 'horizontal' : 'vertical',
+                })
+              }
+            >
+              <option value="horizontal">Side by side</option>
+              <option value="vertical">Stacked</option>
+            </select>
+          </label>
+        ))}
+        <label>
+          Panel
+          <select value={visibleMember} onChange={(event) => setMember(event.target.value)}>
+            {group.members.map((id) => (
+              <option key={id} value={id}>
+                {label(id)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Beside
+          <select value={visibleTarget} onChange={(event) => setTarget(event.target.value)}>
+            {group.members.map((id) => (
+              <option key={id} value={id}>
+                {label(id)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Direction
+          <select
+            value={axis}
+            onChange={(event) =>
+              setAxis(event.target.value === 'horizontal' ? 'horizontal' : 'vertical')
+            }
+          >
+            <option value="horizontal">Side by side</option>
+            <option value="vertical">Stacked</option>
+          </select>
+        </label>
+        <label>
+          Position
+          <select
+            value={before ? 'before' : 'after'}
+            onChange={(event) => setBefore(event.target.value === 'before')}
+          >
+            <option value="before">Before</option>
+            <option value="after">After</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={visibleMember === visibleTarget}
+          onClick={() =>
+            host.dispatchLayout({
+              type: 'reorganize',
+              id: visibleMember,
+              target: visibleTarget,
+              axis,
+              before,
+            })
+          }
+        >
+          Reorganize
+        </button>
+      </div>
     </div>
   )
 }

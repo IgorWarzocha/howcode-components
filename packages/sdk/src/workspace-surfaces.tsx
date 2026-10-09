@@ -11,7 +11,15 @@ import { createPortal } from 'react-dom'
 import { RetainedSurfaceLayer } from './retained-surface-layer.js'
 import type { DockLayout } from './workspace-dock.js'
 import { createWorkspaceGroups } from './workspace-groups.js'
-import { inheritFloatingGeometry } from './workspace-layout.js'
+import {
+  applyWorkspaceLayoutOperation,
+  createWorkspaceLayoutSnapshot,
+  parseWorkspaceLayoutSnapshot,
+  type WorkspaceLayoutOperation,
+  type WorkspaceLayoutSnapshot,
+  type WorkspacePanelLayout,
+} from './workspace-layout-state.js'
+import { projectSplits, updateSplit, visibleSplitTree } from './workspace-splits.js'
 
 export type SurfacePlacement = 'inline' | 'main' | 'left' | 'right' | 'floating'
 export type WorkspaceSurface = {
@@ -27,10 +35,16 @@ export type WorkspaceSurface = {
   weight: number
 }
 
-function createSurfaces() {
+export function createWorkspaceSurfaceHost() {
   const surfaces = new Map<string, WorkspaceSurface>()
   const anchors = new Map<string, HTMLElement>()
+  const visiblePanels = new Set<string>()
   const listeners = new Set<() => void>()
+  const layoutListeners = new Set<(snapshot: WorkspaceLayoutSnapshot) => void>()
+  const savedPanels = new Map<string, WorkspaceLayoutSnapshot['panels'][number]>()
+  let sidebarWidths = { left: 480, right: 480 }
+  let lastLayout = ''
+  let layoutQueued = false
   let snapshot: WorkspaceSurface[] = []
   let activeMain = 'chat'
   let mainOrder: string[] = []
@@ -43,30 +57,88 @@ function createSurfaces() {
   let cancelDrag: (() => void) | null = null
   let groupNext: ((id: string) => void) | null = null
   let preview: { id: string; anchor: HTMLElement } | null = null
+  let splitPreview: { group: string; split: string; ratio: number } | null = null
   const publish = () => {
     snapshot = [...surfaces.values()]
     for (const listener of listeners) listener()
+    if (layoutQueued) return
+    layoutQueued = true
+    queueMicrotask(() => {
+      layoutQueued = false
+      const layout = exportLayout()
+      const encoded = JSON.stringify(layout)
+      if (encoded === lastLayout) return
+      lastLayout = encoded
+      for (const listener of layoutListeners) listener(layout)
+    })
   }
   const groups = createWorkspaceGroups(publish)
-  const place = (id: string, placement: SurfacePlacement) => {
-    if (placement === 'main') {
-      activeMain = id
-      if (!mainOrder.includes(id)) mainOrder.push(id)
-    } else if (activeMain === id) activeMain = 'chat'
-    if ((placement === 'left' || placement === 'right') && !sideOrder[placement].includes(id))
-      sideOrder[placement].push(id)
-    frontOrder = frontOrder.filter((item) => item !== id)
-    if (placement === 'floating') frontOrder.push(id)
+  const exportLayout = (): WorkspaceLayoutSnapshot => {
+    for (const surface of surfaces.values())
+      savedPanels.set(surface.id, {
+        id: surface.id,
+        title: surface.title,
+        weight: surface.weight,
+        layout: {
+          placement: surface.placement,
+          sidebarWidth: 480,
+          floatingWidth: surface.floatingWidth,
+          floatingHeight: surface.floatingHeight,
+          floatingX: surface.floatingX,
+          floatingY: surface.floatingY,
+        },
+      })
+    const outer = new Set([...savedPanels.keys()].filter((id) => !groups.find(id)))
+    for (const group of groups.all()) outer.add(group.id)
+    return parseWorkspaceLayoutSnapshot({
+      version: 1,
+      panels: [...savedPanels.values()],
+      groups: groups.all(),
+      activeMain: activeMain === 'chat' || outer.has(activeMain) ? activeMain : 'chat',
+      orders: {
+        main: mainOrder.filter((id) => outer.has(id)),
+        left: sideOrder.left.filter((id) => outer.has(id)),
+        right: sideOrder.right.filter((id) => outer.has(id)),
+        floating: frontOrder.filter((id) => outer.has(id)),
+      },
+      sidebarWidths,
+    })
+  }
+  const applyLayout = (value: unknown, commit: boolean) => {
+    const next = parseWorkspaceLayoutSnapshot(value)
+    cancelDrag?.()
+    savedPanels.clear()
+    for (const panel of next.panels) savedPanels.set(panel.id, panel)
+    for (const [id, surface] of surfaces) {
+      const panel = savedPanels.get(id)
+      surfaces.set(id, {
+        ...surface,
+        ...(panel
+          ? { ...panel.layout, weight: panel.weight }
+          : {
+              placement: 'inline',
+              floatingX: 50,
+              floatingY: 30,
+              floatingWidth: 700,
+              floatingHeight: 500,
+              weight: 1,
+            }),
+      })
+    }
+    activeMain = next.activeMain
+    mainOrder = next.orders.main
+    sideOrder.left = next.orders.left
+    sideOrder.right = next.orders.right
+    frontOrder = next.orders.floating
+    sidebarWidths = next.sidebarWidths
+    groups.restore(next.groups)
+    // Hydration is not a user commit; no subscription echo or intermediate snapshots.
+    if (!commit) lastLayout = JSON.stringify(exportLayout())
     publish()
   }
-  const moveGroup = (id: string, placement: SurfacePlacement, point?: { x: number; y: number }) => {
-    const next = placement === 'inline' ? 'floating' : placement
-    groups.resize(id, {
-      placement: next,
-      ...(point ? { floatingX: point.x * 100, floatingY: point.y * 100 } : {}),
-    })
-    place(id, next)
-  }
+  const restoreLayout = (value: unknown) => applyLayout(value, false)
+  const dispatchLayout = (operation: WorkspaceLayoutOperation) =>
+    applyLayout(applyWorkspaceLayoutOperation(exportLayout(), operation), true)
   const forgetPanel = (id: string) => {
     const group = groups.find(id)
     if (gestureId === id || gestureId === group?.id) cancelDrag?.()
@@ -79,8 +151,71 @@ function createSurfaces() {
     if (removed.has(activeMain)) activeMain = 'chat'
     publish()
   }
+  const splitProjection = (
+    id: string,
+    visible: ReadonlySet<string> = new Set([...surfaces.keys(), ...visiblePanels]),
+  ) => {
+    const group = groups.find(id)
+    if (!group) return undefined
+    const tree =
+      splitPreview?.group === group.id
+        ? updateSplit(group.tree, splitPreview.split, { ratio: splitPreview.ratio })
+        : group.tree
+    const projected = visibleSplitTree(tree, visible)
+    return projected ? projectSplits(projected) : undefined
+  }
   return {
     groups,
+    exportLayout,
+    restoreLayout,
+    resetLayout() {
+      restoreLayout(createWorkspaceLayoutSnapshot())
+    },
+    subscribeLayout(listener: (snapshot: WorkspaceLayoutSnapshot) => void) {
+      layoutListeners.add(listener)
+      return () => {
+        layoutListeners.delete(listener)
+      }
+    },
+    dispatchLayout,
+    sidebarWidths: () => sidebarWidths,
+    setSidebarWidth(side: 'left' | 'right', width: number) {
+      sidebarWidths = { ...sidebarWidths, [side]: width }
+      publish()
+    },
+    panelLayout: (id: string) => savedPanels.get(id),
+    registerPanelLayout(id: string, title: string, layout: WorkspacePanelLayout, weight = 1) {
+      const panel = savedPanels.get(id)
+      if (panel?.title === title) return
+      savedPanels.set(id, panel ? { ...panel, title } : { id, title, layout, weight })
+      publish()
+    },
+    updatePanelLayout(id: string, patch: Partial<WorkspacePanelLayout> & { weight?: number }) {
+      const panel = savedPanels.get(id)
+      if (!panel) return
+      const { weight, ...layout } = patch
+      savedPanels.set(id, {
+        ...panel,
+        layout: { ...panel.layout, ...layout },
+        weight: weight ?? panel.weight,
+      })
+      publish()
+    },
+    previewSplit(group: string, split: string, ratio: number) {
+      splitPreview = { group, split, ratio }
+    },
+    endSplitPreview() {
+      splitPreview = null
+    },
+    splitProjection,
+    memberBounds: (id: string, visible?: ReadonlySet<string>) =>
+      splitProjection(id, visible)?.members.get(id),
+    setPanelVisible(id: string, visible: boolean) {
+      if (visiblePanels.has(id) === visible) return
+      if (visible) visiblePanels.add(id)
+      else visiblePanels.delete(id)
+      publish()
+    },
     forgetPanel,
     group(id: string, target: string, layout: DockLayout, whole: boolean) {
       const targetId = groups.find(target)?.id ?? target
@@ -187,8 +322,7 @@ function createSurfaces() {
       dragStart?.(id, event)
     },
     previewAnchor: (id: string) =>
-      preview?.id === id ||
-      (preview && groups.find(id)?.id === preview.id && groups.find(id)?.selected === id)
+      preview?.id === id || (preview && groups.find(id)?.id === preview.id)
         ? (preview?.anchor ?? null)
         : null,
     beginDrag(id: string, anchor: HTMLElement | null) {
@@ -209,12 +343,18 @@ function createSurfaces() {
       publish()
     },
     register(surface: WorkspaceSurface) {
-      surfaces.set(surface.id, surface)
+      const saved = savedPanels.get(surface.id)
+      surfaces.set(surface.id, {
+        ...surface,
+        ...(saved ? { ...saved.layout, weight: saved.weight } : {}),
+      })
       publish()
       return () => {
         if (surfaces.get(surface.id)?.anchor !== surface.anchor) return
+        exportLayout()
         surfaces.delete(surface.id)
-        forgetPanel(surface.id)
+        if (gestureId === surface.id || gestureId === groups.find(surface.id)?.id) cancelDrag?.()
+        publish()
       }
     },
     updateMetadata(id: string, title: string, actions: ReactNode) {
@@ -238,33 +378,15 @@ function createSurfaces() {
       publish()
     },
     move(id: string, placement: SurfacePlacement, point?: { x: number; y: number }) {
-      const group = groups.find(id)
-      if (group?.id === id) {
-        moveGroup(id, placement, point)
-        return
-      }
-      const previous = groups.detach(id)
-      const surface = surfaces.get(id)
-      if (!surface) return
-      surfaces.set(id, {
-        ...inheritFloatingGeometry(surface, previous),
-        placement,
-        ...(point
-          ? {
-              floatingX: Math.max(0, Math.min(100, point.x * 100)),
-              floatingY: Math.max(0, Math.min(100, point.y * 100)),
-            }
-          : {}),
-      })
-      place(id, placement)
+      dispatchLayout({ type: 'move', id, placement, ...(point ? { point } : {}) })
     },
   }
 }
-const SurfaceContext = createContext<ReturnType<typeof createSurfaces> | null>(null)
+const SurfaceContext = createContext<ReturnType<typeof createWorkspaceSurfaceHost> | null>(null)
 export const PanelPlacementContext = createContext<SurfacePlacement>('inline')
 
 export function WorkspaceSurfacesProvider({ children }: { children: ReactNode }) {
-  const surfaces = useMemo(createSurfaces, [])
+  const surfaces = useMemo(createWorkspaceSurfaceHost, [])
   return (
     <SurfaceContext value={surfaces}>
       {children}
@@ -336,10 +458,15 @@ export function RetainedWorkspaceSurface({
               }
               insetTop={
                 host.previewAnchor(id) &&
-                host.groups.find(id) &&
+                host.draggingId() === host.groups.find(id)?.id &&
                 host.groups.find(id)?.layout.placement !== 'main'
                   ? 36
                   : 0
+              }
+              getRegion={() =>
+                host.previewAnchor(id) && host.draggingId() === host.groups.find(id)?.id
+                  ? host.memberBounds(id)
+                  : undefined
               }
               zIndex={host.layer(
                 id,

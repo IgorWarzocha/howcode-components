@@ -1,8 +1,6 @@
-import {
-  getBrowserStorage,
-  hydratePersistedRecordMap,
-} from '@howaboua/howcode-sdk/persistence/record-store'
-import { useState } from 'react'
+import { WORKSPACE_DETAIL_ID } from '@howaboua/howcode-sdk/workspace-drop-target'
+import { useWorkspaceSurfaceHost } from '@howaboua/howcode-sdk/workspace-surfaces'
+import { useEffect } from 'react'
 
 export type GitDetailPlacement = 'main' | 'left' | 'right' | 'floating'
 type GitDetailLayout = {
@@ -13,8 +11,6 @@ type GitDetailLayout = {
   floatingX: number
   floatingY: number
 }
-const storageKey = 'howcode.git-detail-layout.v1'
-const workspaceLayoutKey = 'workspace'
 const defaultLayout: GitDetailLayout = {
   placement: 'main',
   sidebarWidth: 480,
@@ -28,63 +24,24 @@ export function isGitDetailPlacement(value: string): value is GitDetailPlacement
   return value === 'main' || value === 'left' || value === 'right' || value === 'floating'
 }
 
-function validSize(value: unknown, min: number, max: number): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
-}
-
-function decodeLayout(value: unknown): GitDetailLayout | null {
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    !('placement' in value) ||
-    typeof value.placement !== 'string' ||
-    !isGitDetailPlacement(value.placement) ||
-    !('sidebarWidth' in value) ||
-    !validSize(value.sidebarWidth, 280, 960) ||
-    !('floatingWidth' in value) ||
-    !validSize(value.floatingWidth, 280, 1440) ||
-    !('floatingHeight' in value) ||
-    !validSize(value.floatingHeight, 240, 1000)
-  )
-    return null
-  const floatingX = 'floatingX' in value ? value.floatingX : 100
-  const floatingY = 'floatingY' in value ? value.floatingY : 0
-  if (!(validSize(floatingX, 0, 100) && validSize(floatingY, 0, 100))) return null
-  return {
-    placement: value.placement,
-    sidebarWidth: value.sidebarWidth,
-    floatingWidth: value.floatingWidth,
-    floatingHeight: value.floatingHeight,
-    floatingX,
-    floatingY,
-  }
-}
-
 /** Layout is independent of detail demand: moving never changes the stream identity. */
 export function useGitDetailLayout() {
-  const [layout, setLayout] = useState(
-    () =>
-      hydratePersistedRecordMap({
-        storage: getBrowserStorage(),
-        storageKey,
-        version: 1,
-        recordKey: 'layouts',
-        toEntry: decodeLayout,
-      })[workspaceLayoutKey] ?? defaultLayout,
-  )
-  const [persistenceError, setPersistenceError] = useState<string | null>(null)
-  const updateLayout = (patch: Partial<GitDetailLayout>) => {
-    const next = decodeLayout({ ...layout, ...patch })
-    if (!next) return
-    setLayout(next)
-    try {
-      const storage = getBrowserStorage()
-      if (!storage) throw new Error('Browser storage is unavailable.')
-      storage.setItem(storageKey, JSON.stringify({ version: 1, layouts: { workspace: next } }))
-      setPersistenceError(null)
-    } catch {
-      setPersistenceError('Git layout could not be saved on this device.')
-    }
+  const { host } = useWorkspaceSurfaceHost()
+  useEffect(() => host.registerPanelLayout(WORKSPACE_DETAIL_ID, 'Git', defaultLayout), [host])
+  const saved = host.panelLayout(WORKSPACE_DETAIL_ID)
+  const current = host.groups.find(WORKSPACE_DETAIL_ID)?.layout ?? saved?.layout ?? defaultLayout
+  const layout: GitDetailLayout = {
+    ...current,
+    placement: current.placement === 'inline' ? 'floating' : current.placement,
   }
-  return { layout, updateLayout, persistenceError }
+  const updateLayout = (patch: Partial<GitDetailLayout>) => {
+    host.registerPanelLayout(WORKSPACE_DETAIL_ID, 'Git', defaultLayout)
+    const { placement, ...geometry } = patch
+    if (placement !== undefined)
+      host.dispatchLayout({ type: 'move', id: WORKSPACE_DETAIL_ID, placement })
+    if (Object.keys(geometry).length > 0)
+      host.dispatchLayout({ type: 'resize', id: WORKSPACE_DETAIL_ID, patch: geometry })
+  }
+  // The consuming host owns per-chat/default persistence and its error presentation.
+  return { layout, updateLayout, persistenceError: null }
 }

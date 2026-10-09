@@ -3,7 +3,7 @@ import { WorkspaceSurfaceHeader } from '@howaboua/howcode-sdk/workspace-surfaces
 import type { useGitDetailLayout } from './detail-layout.js'
 import './detail-layout-controls.css'
 
-/** Git supplies persistence, not a second drag or resize runtime. */
+/** Git supplies its label; the SDK host owns placement and geometry. */
 export function GitDetailLayoutControls({
   updateLayout,
   persistenceError,

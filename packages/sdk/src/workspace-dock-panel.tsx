@@ -1,8 +1,10 @@
-import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { RetainedSurfaceLayer } from './retained-surface-layer.js'
 import type { DockLayout } from './workspace-dock.js'
+import type { WorkspaceGroup } from './workspace-groups.js'
 import { type ResizeGesture, WorkspaceResizeHandle } from './workspace-resize-handle.js'
+import { projectSplits } from './workspace-splits.js'
 import { useWorkspaceSurfaceHost } from './workspace-surfaces.js'
 
 export type DockPanel = {
@@ -212,6 +214,8 @@ export function WorkspaceDockPanel({
   geometryPanel = panel,
   grouped = false,
   groupChrome = null,
+  visibleIds,
+  visibleGroup,
 }: {
   panel: DockPanel
   siblings: DockPanel[]
@@ -225,6 +229,8 @@ export function WorkspaceDockPanel({
   geometryPanel?: DockPanel
   grouped?: boolean
   groupChrome?: ReactNode
+  visibleIds: ReadonlySet<string>
+  visibleGroup?: WorkspaceGroup | undefined
 }) {
   const { host, portalPlane } = useWorkspaceSurfaceHost()
   const [frame, setFrame] = useState<HTMLElement | null>(null)
@@ -235,10 +241,12 @@ export function WorkspaceDockPanel({
     host.setDockAnchor(panel.id, frame)
     return () => host.setDockAnchor(panel.id, null)
   }, [host, panel.id, frame, chrome])
-  // Group gestures mutate one geometry owner. Every selected content layer tracks
+  // Group gestures mutate one geometry owner. Every visible content layer tracks
   // that live frame; member frames retain identity, not a second geometry runtime.
   const contentAnchor = grouped ? host.dockAnchor(geometryPanel.id) : frame
   const previewAnchor = host.previewAnchor(panel.id)
+  const detachedPreview = previewAnchor && host.draggingId() === panel.id
+  const projectRegion = grouped && !detachedPreview
   return (
     <section
       ref={setFrame}
@@ -261,6 +269,9 @@ export function WorkspaceDockPanel({
               hidden={grouped && selected !== panel.id && !previewAnchor}
               zIndex={zIndex}
               insetTop={grouped && placement !== 'main' ? 36 : 0}
+              getRegion={() =>
+                projectRegion ? host.memberBounds(panel.id, visibleIds) : undefined
+              }
               onActivate={onActivate}
             >
               <section className="workspace-panel-visual" data-placement={placement}>
@@ -275,19 +286,15 @@ export function WorkspaceDockPanel({
             portalPlane,
           )
         : null}
-      {groupChrome && placement !== 'main' && portalPlane
-        ? createPortal(
-            <RetainedSurfaceLayer
-              owner={panel.id}
-              anchor={host.previewAnchor(panel.id) ?? frame}
-              zIndex={controlsLayer}
-              controls
-            >
-              {groupChrome}
-            </RetainedSurfaceLayer>,
-            portalPlane,
-          )
-        : null}
+      <WorkspaceGroupChrome
+        panel={panel}
+        frame={frame}
+        controlsLayer={controlsLayer}
+        group={visibleGroup}
+        visibleIds={visibleIds}
+      >
+        {groupChrome}
+      </WorkspaceGroupChrome>
       {grouped ? null : (
         <WorkspacePanelResizeControls
           panel={geometryPanel}
@@ -301,6 +308,133 @@ export function WorkspaceDockPanel({
         />
       )}
     </section>
+  )
+}
+
+function WorkspaceGroupChrome({
+  panel,
+  frame,
+  controlsLayer,
+  children,
+  group,
+  visibleIds,
+}: {
+  panel: DockPanel
+  frame: HTMLElement | null
+  controlsLayer: number
+  children: ReactNode
+  group: WorkspaceGroup | undefined
+  visibleIds: ReadonlySet<string>
+}) {
+  const { host, portalPlane } = useWorkspaceSurfaceHost()
+  if (!(children && group && portalPlane)) return null
+  const insetTop = panel.layout.placement === 'main' ? 0 : 36
+  return createPortal(
+    <RetainedSurfaceLayer
+      owner={panel.id}
+      anchor={host.previewAnchor(panel.id) ?? frame}
+      zIndex={controlsLayer}
+      controls
+    >
+      {insetTop > 0 ? children : null}
+      <WorkspaceGroupSplitControls
+        group={group}
+        frame={frame}
+        insetTop={insetTop}
+        visibleIds={visibleIds}
+      />
+    </RetainedSurfaceLayer>,
+    portalPlane,
+  )
+}
+
+function WorkspaceGroupSplitControls({
+  group,
+  frame,
+  insetTop,
+  visibleIds,
+}: {
+  group: WorkspaceGroup
+  frame: HTMLElement | null
+  insetTop: number
+  visibleIds: ReadonlySet<string>
+}) {
+  const { host } = useWorkspaceSurfaceHost()
+  const controls = useRef<HTMLDivElement>(null)
+  const updateGuides = () => {
+    for (const { node, bounds } of host.splitProjection(group.id, visibleIds)?.splits ?? []) {
+      const region = controls.current?.querySelector<HTMLElement>(
+        `[data-workspace-split-region="${CSS.escape(node.id)}"]`,
+      )
+      if (!region) continue
+      Object.assign(region.style, {
+        left: `${bounds.x * 100}%`,
+        top: `calc(${insetTop}px + (100% - ${insetTop}px) * ${bounds.y})`,
+        width: `${bounds.width * 100}%`,
+        height: `calc((100% - ${insetTop}px) * ${bounds.height})`,
+      })
+      const divider = region.firstElementChild
+      if (divider instanceof HTMLElement)
+        divider.style[node.axis === 'horizontal' ? 'left' : 'top'] = `${node.ratio * 100}%`
+    }
+  }
+  return (
+    <div ref={controls} className="workspace-nested-split-controls">
+      {projectSplits(group.tree).splits.map(({ node, bounds }) => {
+        const horizontal = node.axis === 'horizontal'
+        return (
+          <div
+            key={node.id}
+            className="workspace-nested-split-region"
+            data-workspace-split-region={node.id}
+            style={{
+              left: `${bounds.x * 100}%`,
+              top: `calc(${insetTop}px + (100% - ${insetTop}px) * ${bounds.y})`,
+              width: `${bounds.width * 100}%`,
+              height: `calc((100% - ${insetTop}px) * ${bounds.height})`,
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                left: horizontal ? `${node.ratio * 100}%` : 0,
+                top: horizontal ? 0 : `${node.ratio * 100}%`,
+                width: horizontal ? 0 : '100%',
+                height: horizontal ? '100%' : 0,
+              }}
+            >
+              <WorkspaceResizeHandle
+                label={`Resize ${node.axis} split`}
+                className={`workspace-nested-resize workspace-nested-resize-${node.axis}`}
+                begin={(element) => {
+                  const extent = element.parentElement?.parentElement?.getBoundingClientRect()
+                  if (!(extent && frame)) return null
+                  let ratio = node.ratio
+                  return {
+                    update: (x, y) => {
+                      ratio = Math.max(
+                        0.1,
+                        Math.min(
+                          0.9,
+                          node.ratio + (horizontal ? x / extent.width : y / extent.height),
+                        ),
+                      )
+                      host.previewSplit(group.id, node.id, ratio)
+                      updateGuides()
+                    },
+                    finish: (save) => {
+                      host.endSplitPreview()
+                      updateGuides()
+                      if (save) host.groups.split(group.id, node.id, { ratio })
+                    },
+                  }
+                }}
+              />
+            </div>
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
