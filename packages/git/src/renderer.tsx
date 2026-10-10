@@ -1,4 +1,4 @@
-import type { PluginRendererHost } from '@howaboua/howcode-sdk/plugins'
+import type { PluginRendererContribution, PluginRendererHost } from '@howaboua/howcode-sdk/plugins'
 import { type ReactNode, useMemo } from 'react'
 import type { DirectoryDiffStreamEvent } from './contracts.js'
 import type { GitRequestMap } from './host/contracts.js'
@@ -64,4 +64,4 @@ function Provider({ host, children }: { host: PluginRendererHost; children: Reac
   )
 }
 
-export default { component: gitComponent, Provider }
+export default { component: gitComponent, Provider } satisfies PluginRendererContribution

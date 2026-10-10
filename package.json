@@ -10,13 +10,11 @@
   },
   "scripts": {
     "build": "bun scripts/build.ts",
-    "check": "tsc --noEmit && tsc -p packages/git/tsconfig.json --noEmit && tsc -p packages/intelligent-ui/tsconfig.json --noEmit",
-    "pack": "bun scripts/pack.ts",
-    "test": "vitest run",
+    "check": "tsc --build",
+    "pack": "bun run build && bun scripts/pack.ts",
     "lint": "biome check --error-on-warnings ."
   },
   "devDependencies": {
-    "vitest": "5.0.1",
     "@types/node": "26.6.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

@@ -1,21 +1,9 @@
 {
-  "compilerOptions": {
-    "target": "ESNext",
-    "lib": ["ESNext", "DOM"],
-    "types": ["node", "react", "react-dom"],
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "jsx": "react-jsx",
-    "strict": true,
-    "skipLibCheck": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "verbatimModuleSyntax": true,
-    "declaration": true,
-    "emitDeclarationOnly": false,
-    "rootDir": "packages/sdk/src",
-    "outDir": "packages/sdk/dist"
-  },
-  "include": ["packages/sdk/src"],
-  "exclude": ["packages/sdk/src/**/*.test.ts", "packages/sdk/src/persistence/test-storage.ts"]
+  "files": [],
+  "references": [
+    { "path": "packages/sdk" },
+    { "path": "packages/git" },
+    { "path": "packages/intelligent-ui" },
+    { "path": "packages/spaces" }
+  ]
 }

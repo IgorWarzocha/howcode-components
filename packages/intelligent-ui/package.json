@@ -12,13 +12,16 @@
     }
   },
   "dependencies": {
-    "@howaboua/howcode-sdk": "workspace:*",
     "lucide-react": "1.47.0",
     "playwright-core": "1.63.0"
   },
   "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*"
   },
   "howcode": {
     "renderer": "./renderer",

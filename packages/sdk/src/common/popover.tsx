@@ -28,6 +28,7 @@ export function PopoverBoundary({
 
 type PopoverRootProps = PropsWithChildren<HTMLAttributes<HTMLSpanElement>> & {
   open: boolean
+  ref?: Ref<HTMLSpanElement> | undefined
 }
 
 export function PopoverRoot({ open, children, className, ...props }: PopoverRootProps) {

@@ -37,6 +37,7 @@ export type WorkspaceSurface = {
 
 export function createWorkspaceSurfaceHost() {
   const surfaces = new Map<string, WorkspaceSurface>()
+  const defaultPlacements = new Map<string, SurfacePlacement>()
   const anchors = new Map<string, HTMLElement>()
   const visiblePanels = new Set<string>()
   const listeners = new Set<() => void>()
@@ -116,7 +117,7 @@ export function createWorkspaceSurfaceHost() {
         ...(panel
           ? { ...panel.layout, weight: panel.weight }
           : {
-              placement: 'inline',
+              placement: defaultPlacements.get(id) ?? 'inline',
               floatingX: 50,
               floatingY: 30,
               floatingWidth: 700,
@@ -343,6 +344,7 @@ export function createWorkspaceSurfaceHost() {
       publish()
     },
     register(surface: WorkspaceSurface) {
+      defaultPlacements.set(surface.id, surface.placement)
       const saved = savedPanels.get(surface.id)
       surfaces.set(surface.id, {
         ...surface,
@@ -353,6 +355,7 @@ export function createWorkspaceSurfaceHost() {
         if (surfaces.get(surface.id)?.anchor !== surface.anchor) return
         exportLayout()
         surfaces.delete(surface.id)
+        defaultPlacements.delete(surface.id)
         if (gestureId === surface.id || gestureId === groups.find(surface.id)?.id) cancelDrag?.()
         publish()
       }
@@ -419,11 +422,13 @@ export function RetainedWorkspaceSurface({
   title,
   actions,
   content,
+  initialPlacement = 'inline',
 }: {
   id: string
   title: string
   actions?: ReactNode
   content: ReactNode
+  initialPlacement?: SurfacePlacement
 }) {
   const { host, surfaces, portalPlane } = useWorkspaceSurfaceHost()
   const anchor = useRef<HTMLDivElement>(null)
@@ -435,14 +440,14 @@ export function RetainedWorkspaceSurface({
       id,
       title: id,
       anchor: anchor.current,
-      placement: 'inline',
+      placement: initialPlacement,
       floatingX: 50,
       floatingY: 30,
       floatingWidth: 700,
       floatingHeight: 500,
       weight: 1,
     })
-  }, [host, id])
+  }, [host, id, initialPlacement])
   useEffect(() => host.updateMetadata(id, title, actions), [host, id, title, actions])
   return (
     <>

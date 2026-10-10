@@ -1,4 +1,4 @@
-import type { PluginRequest } from '@howaboua/howcode-sdk/plugins'
+import type { PluginHostContribution, PluginRequest } from '@howaboua/howcode-sdk/plugins'
 import type { GitRequestHandlers, GitRequestMap } from './host/contracts.js'
 
 function create({ request }: { request: PluginRequest }): GitRequestHandlers {
@@ -18,4 +18,4 @@ function create({ request }: { request: PluginRequest }): GitRequestHandlers {
   }
 }
 
-export default { create }
+export default { create } satisfies PluginHostContribution

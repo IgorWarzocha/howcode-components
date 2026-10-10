@@ -1,5 +1,6 @@
 import { cp, mkdir, readdir, rm } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
+import configuration from '../tsconfig.json'
 
 async function cssAssets(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true })
@@ -12,17 +13,20 @@ async function cssAssets(directory: string): Promise<string[]> {
   return files.flat()
 }
 
-for (const name of ['sdk', 'git', 'intelligent-ui']) {
-  await rm(`packages/${name}/dist`, { recursive: true, force: true })
-  // TypeScript owns both ESM/automatic JSX runtime emission and declarations.
-  const compiler = Bun.spawn(
-    ['bun', 'x', 'tsc', '-p', name === 'sdk' ? 'tsconfig.json' : `packages/${name}/tsconfig.json`],
-    { stdout: 'inherit', stderr: 'inherit' },
-  )
-  if ((await compiler.exited) !== 0) throw new Error(`Package compilation failed: ${name}`)
-  const root = `packages/${name}/src`
+const packages = configuration.references.map((project) => project.path)
+for (const directory of packages) {
+  await rm(join(directory, 'dist'), { recursive: true, force: true })
+}
+// Project references build the SDK before checking and emitting its consumers.
+const compiler = Bun.spawn(['bun', 'x', 'tsc', '--build', '--force'], {
+  stdout: 'inherit',
+  stderr: 'inherit',
+})
+if ((await compiler.exited) !== 0) throw new Error('Package compilation failed.')
+for (const directory of packages) {
+  const root = join(directory, 'src')
   for (const file of await cssAssets(root)) {
-    const output = join(`packages/${name}/dist`, relative(root, file))
+    const output = join(directory, 'dist', relative(root, file))
     await mkdir(dirname(output), { recursive: true })
     await cp(file, output)
   }

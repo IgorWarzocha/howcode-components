@@ -9,3 +9,5 @@ Validation requires Chromium at `/usr/bin/chromium`. Set `HOWCODE_CHROMIUM_EXECU
 Generated views use standard, self-contained HTML, CSS and JavaScript. They have no access to the host app, browser storage or the network. Images can use data URLs. Installed plugins themselves remain trusted host code.
 
 Current-turn drafts freeze when the turn ends. Historical attachments cannot be edited. Moving a view between placements keeps its running iframe, but reopening it starts a new runtime. Validation observes startup for 500 milliseconds and cannot guarantee error-free later interaction.
+
+With the optional Spaces component installed, views are also browsable in collections. Spaces opens the same stored views and their retained working revisions. Delete and Keep latest only physically remove content through Intelligent UI after confirmation, without deleting conversations. Deleted IDs remain reserved so historical references cannot acquire replacement content.

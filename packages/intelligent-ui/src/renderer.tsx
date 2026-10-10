@@ -1,4 +1,5 @@
-import type { PluginRendererHost } from '@howaboua/howcode-sdk/plugins'
+import type { OutputPreviewProps } from '@howaboua/howcode-sdk/outputs'
+import type { PluginRendererContribution, PluginRendererHost } from '@howaboua/howcode-sdk/plugins'
 import {
   RetainedWorkspaceSurface,
   WorkspaceSurfaceHeader,
@@ -15,6 +16,7 @@ import {
 import type { Document } from './contracts.js'
 import { CopyReferenceButton } from './copy-reference-button.js'
 import { decodeDocument, decodeTheme } from './document-codec.js'
+import { OutputThumbnail } from './output-thumbnail.js'
 import { previewHtml, protectedPreviewHtml } from './preview.js'
 
 const HostContext = createContext<PluginRendererHost | null>(null)
@@ -26,29 +28,54 @@ function Preview({
   id,
   surfaceId,
   host,
+  revision,
+  initialPlacement,
+  onClose,
 }: {
   id: string
   surfaceId: string
   host: PluginRendererHost
+  revision?: number
+  initialPlacement?: 'main'
+  onClose?: () => void
 }) {
   const [document, setDocument] = useState<Document | null>(null)
   const [error, setError] = useState('')
   const frame = useRef<HTMLIFrameElement>(null)
-  const actions = useMemo(() => <CopyReferenceButton key={id} reference={id} />, [id])
+  const actions = useMemo(
+    () => (
+      <>
+        <CopyReferenceButton key={id} reference={id} />
+        {onClose ? (
+          <button type="button" onClick={onClose} aria-label="Close preview">
+            Close
+          </button>
+        ) : null}
+      </>
+    ),
+    [id, onClose],
+  )
+  const unavailable =
+    revision === undefined
+      ? 'Applet deleted or unavailable. The conversation is preserved.'
+      : 'Revision deleted or unavailable.'
   useEffect(() => {
     let alive = true
+    let ticket = 0
     const refresh = () => {
+      const current = ++ticket
       void host
-        .request<unknown>('read', { id })
+        .request<unknown>('read', { id, ...(revision === undefined ? {} : { revision }) })
         .then((value) => {
           const received = value === null ? null : decodeDocument(value, id)
-          if (alive) {
+          if (alive && current === ticket) {
             setDocument(received)
-            setError(received ? '' : 'Document unavailable')
+            setError(received ? '' : unavailable)
           }
         })
         .catch((failure: unknown) => {
-          if (alive) setError(failure instanceof Error ? failure.message : String(failure))
+          if (alive && current === ticket)
+            setError(failure instanceof Error ? failure.message : String(failure))
         })
     }
     refresh()
@@ -59,16 +86,21 @@ function Preview({
       alive = false
       unsubscribe()
     }
-  }, [host, id])
-  const source = document?.working?.source
+  }, [host, id, revision, unavailable])
+  const working =
+    revision === undefined || document?.working?.revision === revision ? document?.working : null
+  const source = working?.source
   const html = source?.html
   const css = source?.css
   const js = source?.js
-  const theme = JSON.stringify(document?.working?.theme ?? null)
+  const theme = JSON.stringify(working?.theme ?? null)
   useEffect(() => {
     const element = frame.current
-    if (!element || html === undefined || css === undefined || js === undefined || theme === 'null')
+    if (!element) return
+    if (html === undefined || css === undefined || js === undefined || theme === 'null') {
+      element.srcdoc = ''
       return
+    }
     element.srcdoc = protectedPreviewHtml(
       previewHtml({ html, css, js }, decodeTheme(JSON.parse(theme))),
     )
@@ -76,6 +108,7 @@ function Preview({
   return (
     <RetainedWorkspaceSurface
       id={surfaceId}
+      {...(initialPlacement ? { initialPlacement } : {})}
       title={document?.name ?? 'View'}
       actions={actions}
       content={
@@ -188,4 +221,21 @@ function TurnAttachments({ conversationId, turnId }: { conversationId: string; t
   )
 }
 
-export default { Provider, TurnAttachments }
+function OutputPreview({ host, id, surfaceId, revision, onClose }: OutputPreviewProps) {
+  return (
+    <Preview
+      host={host}
+      id={id}
+      surfaceId={surfaceId}
+      initialPlacement="main"
+      onClose={onClose}
+      {...(revision === undefined ? {} : { revision })}
+    />
+  )
+}
+export default {
+  Provider,
+  TurnAttachments,
+  OutputPreview,
+  OutputThumbnail,
+} satisfies PluginRendererContribution

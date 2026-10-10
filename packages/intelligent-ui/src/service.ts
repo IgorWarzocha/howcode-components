@@ -1,5 +1,9 @@
 import { join } from 'node:path'
-import type { PluginServiceHost, PluginToolContext } from '@howaboua/howcode-sdk/plugins'
+import type {
+  PluginServiceContribution,
+  PluginServiceHost,
+  PluginToolContext,
+} from '@howaboua/howcode-sdk/plugins'
 import { type Document, help, parseAction } from './contracts.js'
 import { mutate } from './mutation.js'
 import { createStore, qualifiedId } from './store.js'
@@ -39,6 +43,7 @@ function create(host: PluginServiceHost) {
   let queue: Promise<unknown> = Promise.resolve()
   let closed = false
   const serialize = <T>(run: () => Promise<T>) => {
+    if (closed) return Promise.reject<T>(new Error('Intelligent UI is closed.'))
     const next = queue.then(run)
     queue = next.catch(() => undefined)
     return next
@@ -79,6 +84,22 @@ function create(host: PluginServiceHost) {
   }
 
   return {
+    outputs: {
+      sync: (cursor: number) => serialize(() => store.sync(cursor)),
+      revisions: (id: string) => serialize(() => store.revisions(id)),
+      remove: (id: string) =>
+        serialize(async () => {
+          await store.remove(id)
+          host.publishEvent({ type: 'document', id })
+          host.publishEvent({ type: 'outputs' })
+        }),
+      keepLatest: (id: string) =>
+        serialize(async () => {
+          await store.keepLatest(id)
+          host.publishEvent({ type: 'document', id })
+          host.publishEvent({ type: 'outputs' })
+        }),
+    },
     tools: [
       {
         name: 'visualise',
@@ -91,6 +112,7 @@ function create(host: PluginServiceHost) {
       serialize(async () => {
         for (const document of await store.freeze(conversationId))
           host.publishEvent({ type: 'document', id: document.ref })
+        host.publishEvent({ type: 'outputs' })
       }),
     requests: {
       attachments(payload: unknown) {
@@ -114,7 +136,13 @@ function create(host: PluginServiceHost) {
           typeof payload.id !== 'string'
         )
           throw new Error('Document id required.')
-        return store.read(payload.id)
+        const { id } = payload
+        if ('revision' in payload) {
+          if (typeof payload.revision !== 'number') throw new Error('Revision number required.')
+          const revision = payload.revision
+          return serialize(() => store.readRevision(id, revision))
+        }
+        return serialize(() => store.read(id))
       },
     },
     async dispose() {
@@ -124,4 +152,4 @@ function create(host: PluginServiceHost) {
     },
   }
 }
-export default { create }
+export default { create } satisfies PluginServiceContribution

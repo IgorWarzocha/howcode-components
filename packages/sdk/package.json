@@ -6,6 +6,7 @@
     "dist"
   ],
   "exports": {
+    "./ui/controls.css": "./dist/ui/controls.css",
     "./*": {
       "types": "./dist/*.d.ts",
       "default": "./dist/*.js"

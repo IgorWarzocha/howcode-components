@@ -4,9 +4,7 @@ Howcode-specific plugins, starting with GitOps, and the small shared host SDK th
 
 ```sh
 bun install
-bun run build
 bun run check
-bun run test
 bun run pack
 ```
 
@@ -29,11 +27,41 @@ A plugin declares public contribution exports in its `package.json`:
 
 Every field is optional. Linked Durable names must also be ordinary npm dependencies. A standalone Howcode plugin needs no Durable package. npm owns package names, versions and dependency ranges; this metadata does not repeat them.
 
-Install the package in Howcode and add its npm name to `howcodeComponents` in Howcode's `package.json`. `bun install` generates renderer, host and service registries from the installed exports. Rebuild and restart Howcode to load new renderer code. Registration requires no app-source registry edit; new host capabilities may need a new explicit host contract.
+Install ordinary components with `howcode install <package-source>`. Their public contributions load through the installed-package lifecycle. Only shell-integrated adapters belong in Howcode's `howcodeComponents` composition and require a shell build and supported handoff.
 
 Linked Durable dependencies resolve and load from that same installed package tree. There is no second package installation or global Pi settings change. Actual Extension exports join the app registry; SDK libraries load without inventing extensions. Persisted agent-tool choices remain separate from UI presentation.
 
 The current development packages use local, unpublished Durable tarballs. After packing, copy each tarball to a filename suffixed with its first eight SHA-256 characters and update Howcode's dependency and override references before `bun install`. The new filenames prevent Bun from reusing stale same-version contents; these local references are not release dependencies.
+
+## Develop against the SDK
+
+The SDK is the public contract. Component development does not require the Howcode source tree. Declare `@howaboua/howcode-sdk` as a peer dependency for the supported version and install that version as a development dependency. This repository uses `workspace:*` for the development copy and `0.1.0` for the current peer contract. The SDK contains runtime primitives as well as types, so it must not be a development-only requirement.
+
+Check each public export where it is defined:
+
+```ts
+import type { PluginServiceContribution } from '@howaboua/howcode-sdk/plugins'
+
+export default { create } satisfies PluginServiceContribution
+```
+
+Use `PluginRendererContribution` and `PluginHostContribution` for the corresponding exports. `satisfies` checks the contract without hiding the component's more specific inferred types. Do not replace it with a type assertion.
+
+In this monorepo, `bun run check` uses TypeScript project references to build updated SDK declarations before checking every component. Its incremental JavaScript and declaration outputs stay in ignored build directories. `bun run pack` performs a clean build before packing. Neither command reads or changes a Howcode checkout.
+
+### Components in another repository
+
+Install the SDK artifact for the Howcode version you target. The SDK is currently unpublished, so use its supplied tarball rather than assuming the npm package is available. For example, with the tarball in `vendor/`:
+
+```sh
+bun add --dev ./vendor/howaboua-howcode-sdk-0.1.0.tgz typescript @types/node @types/react @types/react-dom
+```
+
+Declare `"@howaboua/howcode-sdk": "0.1.0"` in `peerDependencies` too. While using the unpublished tarball, also set the root package's `overrides` entry for `@howaboua/howcode-sdk` to the same `file:./vendor/howaboua-howcode-sdk-0.1.0.tgz` reference. Bun otherwise tries the registry when resolving the peer. Renderer components also declare the supported React and React DOM peers. Keep normal runtime dependencies in `dependencies`.
+
+Use a strict TypeScript configuration and a `check` script running `tsc --noEmit`. Import only public SDK exports, apply the contribution types above, and declare the built public entrypoints in `exports` and `howcode`. A standalone repository needs neither workspace references nor a shell-check script. When a published SDK is available, replace the development tarball reference with its version and remove the local override.
+
+Typechecking protects the structural contract. Validate runtime behaviour by installing the built component in a disposable Howcode profile and exercising it in the app.
 
 ## Ownership
 

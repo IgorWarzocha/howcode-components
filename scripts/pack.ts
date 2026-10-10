@@ -1,11 +1,12 @@
 import { mkdir } from 'node:fs/promises'
+import configuration from '../tsconfig.json'
 
 await mkdir('dist', { recursive: true })
-for (const name of ['sdk', 'git', 'intelligent-ui']) {
+for (const { path } of configuration.references) {
   const process = Bun.spawn(['bun', 'pm', 'pack', '--destination', '../../dist'], {
-    cwd: `packages/${name}`,
+    cwd: path,
     stdout: 'inherit',
     stderr: 'inherit',
   })
-  if ((await process.exited) !== 0) throw new Error(`Packing ${name} failed`)
+  if ((await process.exited) !== 0) throw new Error(`Packing ${path} failed`)
 }

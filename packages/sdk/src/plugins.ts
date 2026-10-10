@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
+import type { OutputPreviewProps, OutputProducer, OutputProducers } from './outputs.js'
 
 export type PluginRequest = <Result>(method: string, payload: unknown) => Promise<Result>
 export type PluginRendererHost = {
@@ -9,6 +10,12 @@ export type PluginRendererHost = {
   subscribeCommand: (command: string, listener: (event: Event) => void) => () => void
 }
 export type PluginRendererContribution = {
+  OutputThumbnail?: ComponentType<{ host: PluginRendererHost; id: string }>
+  sidebarView?: {
+    label: string
+    Content: ComponentType<{ host: PluginRendererHost; onOpenWorkspace: () => void }>
+  }
+  OutputPreview?: ComponentType<OutputPreviewProps>
   TurnAttachments?: ComponentType<{ conversationId: string; turnId: string }>
   component?: {
     id: string
@@ -44,10 +51,12 @@ export type PluginAgentTool = {
   ) => Promise<{ text: string; details?: { [key: string]: string }; isError?: boolean }>
 }
 export type PluginServiceHost = {
+  outputs?: OutputProducers
   publishEvent: (event: unknown) => void
   agent?: { dataDirectory: string; theme: (conversationId: string) => Promise<PluginTheme> }
 }
 export type PluginServiceInstance = {
+  outputs?: OutputProducer
   tools?: readonly PluginAgentTool[]
   freezeTurn?: (conversationId: string) => Promise<void>
   requests: object

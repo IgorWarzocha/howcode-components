@@ -1,4 +1,4 @@
-import type { PluginServiceHost } from '@howaboua/howcode-sdk/plugins'
+import type { PluginServiceContribution, PluginServiceHost } from '@howaboua/howcode-sdk/plugins'
 import type { GitActionPayload } from './action-payloads.js'
 import { createGitHandlers } from './host/index.js'
 import { type GitActionHost, handleGitAction } from './service/actions.js'
@@ -20,4 +20,4 @@ function create(_host: PluginServiceHost, options?: GitServiceOptions) {
   }
 }
 
-export default { create }
+export default { create } satisfies PluginServiceContribution

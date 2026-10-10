@@ -1,5 +1,6 @@
 import { Tooltip } from '../common/tooltip.js'
 import { cn } from '../utils/cn.js'
+import './controls.css'
 
 // Keep workspace bottom chrome visually in sync across the prompt composer,
 // git-ops composer.
@@ -9,7 +10,7 @@ export const workspaceFooterRowClass =
 export const workspaceFooterTrailingGroupClass =
   'ml-auto flex min-h-7 items-center gap-1.5 max-md:flex-wrap'
 
-export const workspaceFooterTextClass = 'composer-footer-text'
+export const workspaceFooterTextClass = 'hc-type-small'
 
 type WorkspaceBranchChipProps = {
   branch: string | null | undefined

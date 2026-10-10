@@ -1,0 +1,3 @@
+- Commit catalogue metadata, organisation and producer cursors in one atomic snapshot. Only explicit producer tombstones remove entries; absence or failure leaves records unavailable or stale with visible errors.
+- Batch lifecycle results describe each owner operation independently. Reconciliation failure must not turn successful physical deletion into an assertion that content remains, or clear visible partial-failure feedback on the next event refresh.
+- Revision choices belong to the current output metadata and producer availability. Invalidate loaded choices when either changes; pruning can remove revisions without changing the latest revision number.

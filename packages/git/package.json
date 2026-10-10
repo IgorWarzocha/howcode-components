@@ -24,7 +24,6 @@
     }
   },
   "dependencies": {
-    "@howaboua/howcode-sdk": "workspace:*",
     "@howaboua/pi-durable-git": "0.1.0",
     "@howaboua/pi-durable-ui": "0.1.0",
     "@pierre/diffs": "1.4.3",
@@ -34,8 +33,12 @@
     "effect": "4.0.1"
   },
   "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*"
   },
   "howcode": {
     "renderer": "./renderer",

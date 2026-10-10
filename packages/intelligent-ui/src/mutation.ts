@@ -59,6 +59,7 @@ export async function mutate(
   // Failed, interrupted and runtime-unavailable mutations retain their exact author files.
   await host.store.save(document)
   host.publish({ type: 'document', id: ref })
+  host.publish({ type: 'outputs' })
   try {
     document.diagnostics = await host.validator.validate(document.source, theme, context.signal)
   } catch (error) {
@@ -78,6 +79,7 @@ export async function mutate(
   }
   await host.store.save(document)
   host.publish({ type: 'document', id: ref })
+  host.publish({ type: 'outputs' })
   return {
     text: JSON.stringify({
       id: ref,
