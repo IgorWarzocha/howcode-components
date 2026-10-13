@@ -14,7 +14,7 @@
     "./ui/navigation-rows.css": "./dist/ui/navigation-rows.css"
   },
   "peerDependencies": {
-    "@earendil-works/pi-durable": "1.1.0",
+    "@earendil-works/pi-durable": "1.2.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
@@ -24,7 +24,7 @@
     }
   },
   "devDependencies": {
-    "@earendil-works/pi-durable": "1.1.0"
+    "@earendil-works/pi-durable": "1.2.0"
   },
   "dependencies": {
     "effect": "4.0.1",
