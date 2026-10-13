@@ -6,9 +6,7 @@ import {
   canCommitGitOps,
   getGitOpsCommitOutcome,
   getPrimaryGitOpsActionLabel,
-} from './composer-primary-action.js'
-import { buildGitOpsCommentCards } from './review/review-comment-card.js'
-import type { SavedReviewComment } from './review/review-model.js'
+} from './git-commit-action.js'
 import { useGitOpsMessage } from './use-git-ops-message.js'
 import { useGitOpsOptions } from './use-git-ops-options.js'
 
@@ -24,19 +22,13 @@ async function initializeGitRepository(input: {
   }
 }
 
-export function useComposerGitOpsState({
-  diffComments,
-  diffCommentsSending,
+export function useGitCommitState({
   onAction,
-  onSendDiffComments,
   appSettings,
   includeUntracked,
   directoryGitState,
 }: {
-  diffComments: readonly SavedReviewComment[]
-  diffCommentsSending: boolean
   onAction: GitActionInvoker
-  onSendDiffComments: (message?: string | null) => Promise<void>
   appSettings: GitSettings
   includeUntracked: boolean
   directoryGitState: DirectoryGitState | null
@@ -46,7 +38,6 @@ export function useComposerGitOpsState({
   const [actionStatusMessage, setActionStatusMessage] = useState<string | null>(null)
   const isGitRepo = directoryGitState?.isGitRepo ?? false
   const hasOrigin = directoryGitState?.hasOrigin ?? false
-  const hasDiffComments = diffComments.length > 0
 
   const statusSink = useMemo(
     () => ({
@@ -85,12 +76,9 @@ export function useComposerGitOpsState({
   })
   const primaryActionLabel = getPrimaryGitOpsActionLabel({
     canCommit,
-    diffCommentsSending,
-    hasDiffComments,
     isGitRepo,
     pushEnabled,
   })
-  const commentCards = useMemo(() => buildGitOpsCommentCards(diffComments), [diffComments])
 
   const handleCommitAction = useCallback(async () => {
     if (runningPrimaryAction || !canCommit) return
@@ -129,25 +117,13 @@ export function useComposerGitOpsState({
   ])
 
   const handlePrimaryAction = useCallback(async () => {
-    if (hasDiffComments) {
-      await onSendDiffComments(trimmedValue)
-      return
-    }
     if (runningPrimaryAction) return
     if (!isGitRepo) {
       await initializeGitRepository({ onAction, setErrorMessage: setActionErrorMessage })
       return
     }
     await handleCommitAction()
-  }, [
-    handleCommitAction,
-    hasDiffComments,
-    isGitRepo,
-    trimmedValue,
-    onAction,
-    onSendDiffComments,
-    runningPrimaryAction,
-  ])
+  }, [handleCommitAction, isGitRepo, onAction, runningPrimaryAction])
 
   return {
     message: messageField,
@@ -165,6 +141,7 @@ export function useComposerGitOpsState({
     },
     primaryAction: {
       canCommit,
+      previewPending: previewPendingCommit,
       label: primaryActionLabel,
       run: handlePrimaryAction,
       running: runningPrimaryAction,
@@ -172,10 +149,6 @@ export function useComposerGitOpsState({
     repository: {
       hasOrigin,
       isGitRepo,
-    },
-    review: {
-      commentCards,
-      hasComments: hasDiffComments,
     },
     status: {
       errorMessage: actionErrorMessage,
@@ -185,4 +158,4 @@ export function useComposerGitOpsState({
   }
 }
 
-export type ComposerGitOpsState = ReturnType<typeof useComposerGitOpsState>
+export type GitCommitState = ReturnType<typeof useGitCommitState>

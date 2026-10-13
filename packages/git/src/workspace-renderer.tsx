@@ -92,12 +92,11 @@ function GitDetail({
             toggle: presentation.toggleGitOpsFileTree,
           }}
           review={presentation.gitOpsReview}
-          onReviewSent={close}
+          onReviewPrepared={close}
           onLayoutChange={onLayoutChange}
           onAction={port.onAction}
           onBack={close}
           closeConfirmation={confirmation}
-          renderDraftInput={port.renderDraftInput}
         />
       </div>
     </>
@@ -139,7 +138,7 @@ function BoundGitWorkspace({
     terminalConversationId: port.conversationId,
     shellState: port.shellState,
     diffBaseline: port.baseline,
-    handleAction: port.onAction,
+    prepareReview: port.prepareReview,
     handleOpenWorktreeDiffFile: port.onOpenWorktreeFile,
   })
   const [confirmationId, setConfirmationId] = useState<string | null>(null)

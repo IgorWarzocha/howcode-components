@@ -1,4 +1,3 @@
-import type { Dispatch, KeyboardEventHandler, ReactNode, RefObject, SetStateAction } from 'react'
 import type { DirectoryFileWriteResult, GitOpsMode } from '../contracts.js'
 
 export type {
@@ -26,14 +25,10 @@ export type {
 } from '../contracts.js'
 
 export type GitSettings = {
-  hoverToFocus: boolean
-  hoverToBlur: boolean
   gitOpsDefaultMode: GitOpsMode
   gitDiffFileTreeDefaultVisible: boolean
   gitDiffIncludeUntrackedDefault: boolean
-  composerStreamingBehavior: GitReviewStreamingBehavior
 }
-export type GitReviewStreamingBehavior = 'steer' | 'followUp' | 'stop'
 export type GitWorkspaceInput = {
   appSettings: GitSettings
   directories: Array<{
@@ -50,11 +45,10 @@ export type GitActionResult = {
     pushed?: boolean | undefined
     message?: string | null | undefined
     fileWrite?: DirectoryFileWriteResult | undefined
-    composerSendOutcome?: 'sent' | 'stopped'
   } | null
 }
 export type GitActionInvoker = (
-  action: 'git.commit' | 'git.commit-options' | 'git.write-file' | 'composer.send',
+  action: 'git.commit' | 'git.commit-options' | 'git.write-file',
   payload?: {
     directoryId?: string | undefined
     filePath?: string | undefined
@@ -67,30 +61,12 @@ export type GitActionInvoker = (
     message?: string | null | undefined
     preview?: boolean | undefined
     push?: boolean | undefined
-    text?: string | undefined
-    streamingBehavior?: GitReviewStreamingBehavior | undefined
   },
 ) => Promise<GitActionResult | null>
 export type GitCloseConfirmation = {
   open: boolean
   setOpen: (open: boolean) => void
 }
-
-/** Optional host input enhancement. Git owns the field and message state. */
-export type GitDraftInput = {
-  directoryId: string
-  conversationId: string | null
-  draftChatId: string
-  composerPanelRef: RefObject<HTMLElement | null>
-  inputLocked: boolean
-  setDraftValue: Dispatch<SetStateAction<string>>
-  setErrorMessage: Dispatch<SetStateAction<string | null>>
-  children: (input: {
-    leadingAdornment: ReactNode
-    onKeyDown: KeyboardEventHandler<HTMLTextAreaElement>
-  }) => ReactNode
-}
-export type RenderGitDraftInput = (input: GitDraftInput) => ReactNode
 
 export type GitDiffEvent = {
   type: 'directory-diff-stream'

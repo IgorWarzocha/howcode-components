@@ -21,13 +21,9 @@ export function canCommitGitOps(input: CommitScope & { isGitRepo: boolean }) {
 
 export function getPrimaryGitOpsActionLabel(input: {
   canCommit: boolean
-  diffCommentsSending: boolean
-  hasDiffComments: boolean
   isGitRepo: boolean
   pushEnabled: boolean
 }) {
-  if (input.hasDiffComments)
-    return input.diffCommentsSending ? 'Sending comments…' : 'Send comments'
   if (!input.isGitRepo) return 'Init git'
   if (input.canCommit) return input.pushEnabled ? 'Commit & push' : 'Commit'
   return 'Clean'

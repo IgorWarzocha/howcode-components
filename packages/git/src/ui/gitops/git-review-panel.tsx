@@ -1,33 +1,27 @@
-import { Tooltip } from '@howaboua/howcode-sdk/common/tooltip'
-import { compactIconButtonClass, composerPanelClass } from '@howaboua/howcode-sdk/ui/classes'
-import { cn } from '@howaboua/howcode-sdk/utils/cn'
+import {
+  compactIconButtonClass,
+  composerTextActionButtonClass,
+} from '@howaboua/howcode-sdk/ui/classes'
 import { FolderGit2 } from 'lucide-react'
-import { useRef, useState } from 'react'
-import type {
-  GitActionInvoker,
-  GitCloseConfirmation,
-  GitSettings,
-  RenderGitDraftInput,
-} from '../contracts.js'
-import { ComposerGitOpsSurface } from './composer-git-ops-surface.js'
-import type {
-  GitOpsComposerDiff,
-  GitOpsComposerDirectory,
-  GitOpsFileTreeControl,
-} from './git-ops-composer-contracts.js'
-import { GitOpsErrorDetails } from './git-ops-error-details.js'
+import { useRef } from 'react'
+import type { GitActionInvoker, GitCloseConfirmation, GitSettings } from '../contracts.js'
+import { GitCommitMessage } from './git-commit-message.js'
+import type { GitOpsDiff, GitOpsDirectory, GitOpsFileTreeControl } from './git-ops-contracts.js'
+import { GitOpsToolbar } from './git-ops-toolbar.js'
 import type { GitOpsReviewController } from './review/review-controller.js'
+import { ReviewCommentSummary } from './review-comment-summary.js'
+import { UntrackedScopePopover } from './untracked-scope-popover.js'
+import { useGitCommitState } from './useGitCommitState.js'
 
 type GitReviewPanelProps = {
   appSettings: GitSettings
-  diff: GitOpsComposerDiff
+  diff: GitOpsDiff
   fileTree: GitOpsFileTreeControl
   onAction: GitActionInvoker
   onBack: () => void
   onLayoutChange: () => void
-  renderDraftInput?: RenderGitDraftInput | undefined
-  onReviewSent: () => void
-  directory: GitOpsComposerDirectory
+  onReviewPrepared: () => void
+  directory: GitOpsDirectory
   review: GitOpsReviewController
   closeConfirmation: GitCloseConfirmation
 }
@@ -39,68 +33,77 @@ export function GitReviewPanel({
   onAction,
   onBack,
   onLayoutChange,
-  renderDraftInput,
-  onReviewSent,
+  onReviewPrepared,
   directory,
   review,
   closeConfirmation,
 }: GitReviewPanelProps) {
-  const composerPanelRef = useRef<HTMLDivElement>(null)
-  const [gitActionErrorMessage, setGitActionErrorMessage] = useState<string | null>(null)
-  const [gitActionErrorDismissed, setGitActionErrorDismissed] = useState(false)
-  const visibleGitActionErrorMessage =
-    gitActionErrorMessage && !gitActionErrorDismissed ? gitActionErrorMessage : null
-
+  const controlsRef = useRef<HTMLDivElement>(null)
+  const { message, options, primaryAction, repository, status } = useGitCommitState({
+    appSettings,
+    includeUntracked: diff.includeUntracked,
+    onAction,
+    directoryGitState: directory.gitState,
+  })
+  const hiddenUntracked = diff.includeUntracked ? 0 : (directory.gitState?.untrackedFileCount ?? 0)
+  const hasComments = review.comments.length > 0
+  const errorMessage = status.errorMessage ?? review.error ?? diff.loadError
+  const commitDisabled = primaryAction.running || (repository.isGitRepo && !primaryAction.canCommit)
+  const fileTreeLabel = fileTree.visible ? 'Hide changed files' : 'Show changed files'
   return (
-    <div className="git-review-panel relative grid w-full grid-cols-[minmax(0,1fr)_2rem] items-end gap-2 overflow-visible">
-      <div className="relative grid min-w-0 gap-0 overflow-visible">
-        {visibleGitActionErrorMessage ? (
-          <GitOpsErrorDetails
-            detail={visibleGitActionErrorMessage}
-            onDismiss={() => setGitActionErrorDismissed(true)}
+    <div ref={controlsRef} className="git-review-panel grid min-w-0 gap-1">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <GitOpsToolbar
+          controlsRef={controlsRef}
+          diff={diff}
+          onBack={onBack}
+          closeConfirmation={closeConfirmation}
+          options={options}
+          directory={directory}
+          repository={repository}
+          review={review}
+        />
+        <button
+          type="button"
+          className={compactIconButtonClass}
+          onClick={fileTree.toggle}
+          aria-label={fileTreeLabel}
+          data-tooltip={fileTreeLabel}
+        >
+          <FolderGit2 size={15} />
+        </button>
+        {hiddenUntracked > 0 ? (
+          <UntrackedScopePopover count={hiddenUntracked} onInclude={diff.toggleIncludeUntracked} />
+        ) : null}
+        {repository.isGitRepo ? (
+          <GitCommitMessage
+            message={message}
+            action={primaryAction}
+            onLayoutChange={onLayoutChange}
           />
         ) : null}
-        <section
-          ref={composerPanelRef}
-          className={`${composerPanelClass} min-w-0`}
-          aria-label="Git review controls"
+        <button
+          type="button"
+          className={composerTextActionButtonClass}
+          disabled={commitDisabled}
+          onClick={() => void primaryAction.run()}
         >
-          <ComposerGitOpsSurface
-            appSettings={appSettings}
-            composerPanelRef={composerPanelRef}
-            diff={diff}
-            onAction={onAction}
-            onBack={onBack}
-            closeConfirmation={closeConfirmation}
-            onLayoutChange={onLayoutChange}
-            renderDraftInput={renderDraftInput}
-            onReviewSent={onReviewSent}
-            directory={directory}
-            review={review}
-            onActionErrorMessageChange={(message) => {
-              setGitActionErrorMessage(message)
-              setGitActionErrorDismissed(false)
-            }}
-          />
-        </section>
+          {primaryAction.running ? 'Working…' : primaryAction.label}
+        </button>
       </div>
-      <div className="relative h-full min-h-0 w-8 shrink-0 self-stretch text-[color:var(--muted)]">
-        <div className="absolute right-0 bottom-[3.35rem] flex w-7 items-center justify-center">
-          <Tooltip content={fileTree.visible ? 'Hide changed files' : 'Show changed files'}>
-            <button
-              type="button"
-              className={cn(
-                compactIconButtonClass,
-                'h-7 w-7 shrink-0 rounded-md opacity-70 hover:opacity-100',
-              )}
-              onClick={fileTree.toggle}
-              aria-label={fileTree.visible ? 'Hide changed files' : 'Show changed files'}
-            >
-              <FolderGit2 size={15} />
-            </button>
-          </Tooltip>
-        </div>
-      </div>
+      {hasComments ? (
+        <ReviewCommentSummary review={review} onReviewPrepared={onReviewPrepared} />
+      ) : null}
+      {status.statusMessage ? (
+        <p role="status" className="px-2 text-xs text-[color:var(--muted)]">
+          {status.statusMessage}
+        </p>
+      ) : null}
+      {errorMessage ? (
+        <p role="alert" className="px-2 text-xs text-[color:var(--danger)]">
+          {errorMessage}
+        </p>
+      ) : null}
     </div>
   )
 }

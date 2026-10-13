@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { DirectoryDiffBaseline, GitActionInvoker, GitWorkspaceInput } from '../contracts.js'
+import type { DirectoryDiffBaseline, GitWorkspaceInput } from '../contracts.js'
 import { useGitCommand } from '../renderer-host.js'
 import { useGitOpsReviewController } from './useGitOpsReviewController.js'
 import { useGitWorkspacePreferences } from './workspace-preferences.js'
@@ -10,7 +10,7 @@ export function useGitWorkspacePresentation({
   terminalConversationId,
   shellState,
   diffBaseline,
-  handleAction,
+  prepareReview,
   handleOpenWorktreeDiffFile,
 }: {
   detailOpen: boolean
@@ -18,7 +18,7 @@ export function useGitWorkspacePresentation({
   terminalConversationId: string | null
   shellState: GitWorkspaceInput | null
   diffBaseline: DirectoryDiffBaseline | null
-  handleAction: GitActionInvoker
+  prepareReview: ((text: string) => boolean) | undefined
   handleOpenWorktreeDiffFile: (filePath: string) => void
 }) {
   const {
@@ -63,9 +63,8 @@ export function useGitWorkspacePresentation({
   const gitOpsReview = useGitOpsReviewController({
     baseline: diffBaseline,
     composerDirectoryId,
-    handleAction,
+    prepareReview,
     handleOpenWorktreeDiffFile,
-    shellState,
     includeUntracked: includeUntrackedDiffFiles,
   })
   return {

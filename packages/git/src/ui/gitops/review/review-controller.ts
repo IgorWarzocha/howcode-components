@@ -3,7 +3,8 @@ import type { SavedReviewComment } from './review-model.js'
 export type GitOpsReviewController = {
   comments: readonly SavedReviewComment[]
   error: string | null
-  sending: boolean
+  preparing: boolean
+  canPrepare: boolean
   hasPendingReview: boolean
   selection: {
     commentId: string | null
@@ -11,5 +12,5 @@ export type GitOpsReviewController = {
   }
   discard: () => void
   select: (commentId: string) => void
-  send: (instruction?: string | null) => Promise<boolean>
+  prepare: () => Promise<boolean>
 }

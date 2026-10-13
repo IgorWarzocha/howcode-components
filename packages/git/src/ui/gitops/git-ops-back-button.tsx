@@ -8,7 +8,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useRef } from 'react'
 import type { GitCloseConfirmation } from '../contracts.js'
 
-export function ComposerGitOpsBackButton({
+export function GitOpsBackButton({
   hasPendingReview,
   onBack,
   onDiscardReview,

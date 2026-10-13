@@ -12,8 +12,8 @@ import { Search } from 'lucide-react'
 import type { RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import type { DirectoryCommitEntry, DirectoryDiffBaseline } from '../../contracts.js'
-import { baselineOptions } from '../composer-diff-baseline-data.js'
-import { BaselineOption, CommitOption } from '../composer-diff-baseline-options.js'
+import { baselineOptions } from '../diff-baseline-data.js'
+import { BaselineOption, CommitOption } from '../diff-baseline-options.js'
 
 type BaselineSelectorPanelPosition = {
   left: number

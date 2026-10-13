@@ -1,6 +1,5 @@
-import { useLatestRef } from '@howaboua/howcode-sdk/hooks/useLatestRef'
-import { type SetStateAction, useCallback, useEffect, useRef, useState } from 'react'
-import type { GitOpsCommitOutcome } from './composer-primary-action.js'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { GitOpsCommitOutcome } from './git-commit-action.js'
 
 type GitOpsMessageStatus = {
   errorMessage: string | null
@@ -22,16 +21,13 @@ export function useGitOpsMessage({
 }) {
   const { errorMessage, setErrorMessage, setStatusMessage, statusMessage } = status
   const [value, setValue] = useState('')
-  const [focused, setFocused] = useState(false)
   const [persistedCleanMessage, setPersistedCleanMessage] = useState<string | null>(null)
   const previousDirectoryIdRef = useRef<string | null>(directoryId)
-  const valueRef = useLatestRef(value)
 
   useEffect(() => {
     if (previousDirectoryIdRef.current === directoryId) return
     previousDirectoryIdRef.current = directoryId
     setValue('')
-    setFocused(false)
     setPersistedCleanMessage(null)
     setPreviewPending(false)
     setStatusMessage(null)
@@ -63,18 +59,10 @@ export function useGitOpsMessage({
     ],
   )
 
-  const setValueAction = useCallback(
-    (action: SetStateAction<string>) => {
-      onChange(typeof action === 'function' ? action(valueRef.current) : action)
-    },
-    [onChange, valueRef],
-  )
-
   const applyCommitOutcome = useCallback(
     (outcome: GitOpsCommitOutcome) => {
       if (outcome.nextMessage) {
         setValue(outcome.nextMessage)
-        setFocused(false)
       }
       if (outcome.previewed) setPreviewPending(true)
       if (outcome.committed) {
@@ -93,10 +81,7 @@ export function useGitOpsMessage({
   return {
     applyCommitOutcome,
     field: {
-      focused,
       onChange,
-      setFocused,
-      setValue: setValueAction,
       value,
     },
     trimmedValue: value.trim(),

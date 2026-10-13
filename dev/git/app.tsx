@@ -25,12 +25,9 @@ import { createLiveHost } from './live.js'
 
 type Mode = Fixture | 'live'
 const settings = {
-  hoverToFocus: false,
-  hoverToBlur: false,
   gitOpsDefaultMode: 'commit' as const,
   gitDiffFileTreeDefaultVisible: true,
   gitDiffIncludeUntrackedDefault: true,
-  composerStreamingBehavior: 'followUp' as const,
 }
 
 function Detail() {
@@ -72,7 +69,7 @@ function GitSession({ mode, repository }: { mode: Mode; repository: string }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [detailOpen, setDetailOpen] = useState(true)
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null)
-  const composerPanelRef = useRef<HTMLDivElement>(null)
+  const controlsRef = useRef<HTMLDivElement>(null)
   const busy = useRef(false)
   const { host } = transport
 
@@ -124,14 +121,6 @@ function GitSession({ mode, repository }: { mode: Mode; repository: string }) {
     async (action, payload) => {
       if (busy.current)
         return { ok: false, result: { error: 'Another Git action is still running.' } }
-      if (action === 'composer.send')
-        return {
-          ok: false,
-          result: {
-            error:
-              'Agent chat is unavailable in the component harness. Review comments have not been sent.',
-          },
-        }
       if (mode !== 'live')
         return {
           ok: false,
@@ -228,10 +217,10 @@ function GitSession({ mode, repository }: { mode: Mode; repository: string }) {
           <Ready>
             <gitRenderer.Provider host={host}>
               <div className="harness-workspace">
-                <div ref={composerPanelRef} className="harness-component-toolbar">
+                <div ref={controlsRef} className="harness-component-toolbar">
                   <gitRenderer.git.GitComposerControls
                     selector={{
-                      composerPanelRef,
+                      controlsRef,
                       directoryId,
                       directoryGitState: gitState,
                     }}

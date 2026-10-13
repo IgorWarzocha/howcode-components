@@ -29,7 +29,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import type { DirectoryDiffBaseline, DirectoryGitState } from '../contracts.js'
-import { getBaselineCounts } from '../gitops/composer-diff-baseline-data.js'
+import { getBaselineCounts } from '../gitops/diff-baseline-data.js'
 import { useDesktopDiff } from '../hooks/useDesktopDiff.js'
 import { useGitRendererHost } from '../renderer-host.js'
 

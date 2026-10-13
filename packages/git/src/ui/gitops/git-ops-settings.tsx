@@ -19,19 +19,19 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { ComposerGitOpsState } from './useComposerGitOpsState.js'
+import type { GitCommitState } from './useGitCommitState.js'
 
 type GitOpsSettingsProps = {
-  composerPanelRef: RefObject<HTMLDivElement | null>
+  controlsRef: RefObject<HTMLDivElement | null>
   hasOrigin: boolean
   includeUntracked: boolean
   onToggleIncludeUntracked: () => void
-  options: ComposerGitOpsState['options']
+  options: GitCommitState['options']
   usesAppDefault: boolean
 }
 
-export function ComposerGitOpsSettings({
-  composerPanelRef,
+export function GitOpsSettings({
+  controlsRef,
   hasOrigin,
   includeUntracked,
   onToggleIncludeUntracked,
@@ -69,9 +69,9 @@ export function ComposerGitOpsSettings({
     if (!open) return
 
     const updatePopoverLeft = () => {
-      const composerRect = composerPanelRef.current?.getBoundingClientRect()
+      const controlsRect = controlsRef.current?.getBoundingClientRect()
       const optionsRect = rootRef.current?.getBoundingClientRect()
-      if (composerRect && optionsRect) setPopoverLeft(composerRect.left - optionsRect.left)
+      if (controlsRect && optionsRect) setPopoverLeft(controlsRect.left - optionsRect.left)
     }
 
     updatePopoverLeft()
@@ -81,7 +81,7 @@ export function ComposerGitOpsSettings({
       window.removeEventListener('resize', updatePopoverLeft)
       window.removeEventListener('scroll', updatePopoverLeft, true)
     }
-  }, [composerPanelRef, open])
+  }, [controlsRef, open])
 
   useEffect(() => {
     if (!open) return

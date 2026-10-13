@@ -15,8 +15,8 @@ import type {
 } from '../contracts.js'
 import { useGitRendererHost } from '../renderer-host.js'
 import { useGitDiffSummary } from '../workspace/diff-presentation.js'
-import { type getBaselineCounts, matchesCommitSearch } from './composer-diff-baseline-data.js'
 import { getDiffBaselineLabel, getDiffBaselinePrefix } from './diff-baseline.js'
+import { type getBaselineCounts, matchesCommitSearch } from './diff-baseline-data.js'
 import { BaselineSelectorPortal } from './diff-baseline-selector/baseline-selector-popover.js'
 import { formatGitCount } from './git-ops.js'
 import {
@@ -26,8 +26,8 @@ import {
 
 const EMPTY_COMMITS: [] = []
 
-type ComposerDiffBaselineSelectorProps = {
-  composerPanelRef: RefObject<HTMLDivElement | null>
+type DiffBaselineSelectorProps = {
+  controlsRef: RefObject<HTMLDivElement | null>
   directoryId: string
   directoryGitState: DirectoryGitState | null
   branch?: string | null
@@ -36,7 +36,7 @@ type ComposerDiffBaselineSelectorProps = {
   onSelectBaseline: (baseline: DirectoryDiffBaseline) => void
 }
 
-function useComposerBaselinePopoverControls({
+function useBaselinePopoverControls({
   activeAnchorRef,
   closePopover,
   open,
@@ -81,7 +81,7 @@ function getVisibleBaselineCommits(commits: DirectoryCommitEntry[], searchQuery:
   return nextCommits.slice(0, 5)
 }
 
-function useComposerBaselineData({
+function useBaselineData({
   open,
   directoryId,
   searchQuery,
@@ -236,15 +236,15 @@ function BaselineBranchButton({
   )
 }
 
-export function ComposerDiffBaselineSelector({
-  composerPanelRef,
+export function DiffBaselineSelector({
+  controlsRef,
   directoryId,
   directoryGitState,
   branch,
   parentBranchName,
   selectedBaseline,
   onSelectBaseline,
-}: ComposerDiffBaselineSelectorProps) {
+}: DiffBaselineSelectorProps) {
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const panelId = useId()
@@ -264,16 +264,15 @@ export function ComposerDiffBaselineSelector({
   })
 
   const { counts } = useGitDiffSummary()
-  const { baselineLabel, commitsQuery, selectedCommitSha, visibleCommits } =
-    useComposerBaselineData({
-      open,
-      directoryId,
-      searchQuery,
-      selectedBaseline,
-    })
+  const { baselineLabel, commitsQuery, selectedCommitSha, visibleCommits } = useBaselineData({
+    open,
+    directoryId,
+    searchQuery,
+    selectedBaseline,
+  })
   const baselinePrefix = getDiffBaselinePrefix(selectedBaseline)
 
-  const { previewBaselinePopover, toggleBaselinePopover } = useComposerBaselinePopoverControls({
+  const { previewBaselinePopover, toggleBaselinePopover } = useBaselinePopoverControls({
     activeAnchorRef,
     closePopover,
     open,
@@ -291,7 +290,7 @@ export function ComposerDiffBaselineSelector({
     anchorRef,
     branchAnchorRef,
     compactAnchorRef,
-    composerPanelRef,
+    controlsRef,
     open,
   })
 

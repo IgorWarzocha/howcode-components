@@ -12,6 +12,7 @@ import { getComposerPlaceholderText } from './composer-prompt-surface-helpers.js
 import { ComposerAttachmentRail, ComposerStopRail } from './composer-side-controls.js'
 import { useComposerController } from './controller/useComposerController.js'
 import { useComposerChatOverlayHeight } from './useComposerChatOverlayHeight.js'
+import { useComposerDraftReceiver } from './useComposerDraftReceiver.js'
 import { useComposerGlobalCommands } from './useComposerGlobalCommands.js'
 import { useComposerPromptAutocomplete } from './useComposerPromptAutocomplete.js'
 import { useComposerEscapeEffects } from './useComposerPromptSurfaceEffects.js'
@@ -26,6 +27,7 @@ function hasComposerOverlayAbove(...visibleFlags: boolean[]) {
 }
 
 export function ComposerPromptSurface({
+  registerDraftReceiver,
   leadingFooter,
   trailingFooter,
   conversationActions,
@@ -104,6 +106,14 @@ export function ComposerPromptSurface({
     onListAttachmentEntries,
   })
   const dictationTranscribing = dictationInterimText.length > 0
+  useComposerDraftReceiver({
+    register: registerDraftReceiver,
+    directoryId,
+    conversationId,
+    inputLocked,
+    setDraft,
+    panelRef: composerPanelRef,
+  })
   const stopButtonBoundaryRef = useRef<HTMLDivElement>(null)
   const composerOverlayStackRef = useRef<HTMLDivElement>(null)
   const attachmentsTopRounded = true

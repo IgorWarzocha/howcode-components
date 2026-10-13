@@ -87,6 +87,15 @@ export type ComposerUsageMessage = {
     | undefined
 }
 
+/** A mounted Composer accepts draft text without submitting or replacing existing input. */
+export type ComposerDraftReceiver = {
+  directoryId: string
+  conversationId: string | null
+  append: (text: string) => boolean
+}
+
+export type RegisterComposerDraftReceiver = (receiver: ComposerDraftReceiver) => () => void
+
 /** Transport and peer presentation are supplied by the shell; all editor state is owned here. */
 export type ComposerServices = {
   getComposerSkills: (request?: ComposerStateRequest) => Promise<ComposerSkillReference[]>
@@ -107,6 +116,7 @@ export type ComposerServices = {
 
 export type ComposerProps = {
   services: ComposerServices
+  registerDraftReceiver?: RegisterComposerDraftReceiver | undefined
   activeView: string
   composerProfile?: 'general' | 'coding'
   runtime: ComposerRuntimeModel

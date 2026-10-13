@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { DirectoryDiffBaseline, GitActionInvoker, GitWorkspaceInput } from '../contracts.js'
+import type { DirectoryDiffBaseline } from '../contracts.js'
 import {
   type GitOpsReviewController,
   getReviewContextId,
+  prepareReviewCommentsForComposer,
   type ReviewContext,
   reviewStore,
   type SavedReviewComment,
-  sendReviewCommentsToComposer,
 } from '../gitops/index.js'
 import { useGitEnabled } from '../renderer-host.js'
 
@@ -17,16 +17,14 @@ function hasSavedComments(context: ReviewContext | null): context is ReviewConte
 export function useGitOpsReviewController({
   baseline,
   composerDirectoryId,
-  handleAction,
+  prepareReview,
   handleOpenWorktreeDiffFile,
   includeUntracked,
-  shellState,
 }: {
   baseline: DirectoryDiffBaseline | null
   composerDirectoryId: string
-  handleAction: GitActionInvoker
+  prepareReview: ((text: string) => boolean) | undefined
   handleOpenWorktreeDiffFile: (filePath: string) => void
-  shellState: GitWorkspaceInput | null
   includeUntracked: boolean
 }): GitOpsReviewController {
   const enabled = useGitEnabled()
@@ -34,7 +32,7 @@ export function useGitOpsReviewController({
   const [hasPendingReview, setHasPendingReview] = useState(false)
   const [selectedCommentId, setSelectedCommentId] = useState<string | null>(null)
   const [selectedCommentJumpKey, setSelectedCommentJumpKey] = useState(0)
-  const [sending, setSending] = useState(false)
+  const [preparing, setPreparing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const contextId = useMemo(
     () => getReviewContextId({ baseline, includeUntracked, directoryId: composerDirectoryId }),
@@ -61,32 +59,27 @@ export function useGitOpsReviewController({
     return reviewStore.subscribe(syncReview)
   }, [contextId, enabled])
 
-  const send = useCallback(
-    async (instruction?: string | null) => {
-      if (!contextId || sending) return false
-      const context = reviewStore.getContext(contextId)
-      if (!hasSavedComments(context)) return false
+  const prepare = useCallback(async () => {
+    if (!contextId || preparing) return false
+    const context = reviewStore.getContext(contextId)
+    if (!hasSavedComments(context)) return false
 
-      setSending(true)
-      setError(null)
-      setSelectedCommentId(null)
-      try {
-        const result = await sendReviewCommentsToComposer({
-          context,
-          contextId,
-          handleAction,
-          instruction,
-          store: reviewStore,
-          streamingBehavior: shellState?.appSettings.composerStreamingBehavior ?? 'followUp',
-        })
-        setError(result.error)
-        return result.ok
-      } finally {
-        setSending(false)
-      }
-    },
-    [contextId, handleAction, sending, shellState?.appSettings.composerStreamingBehavior],
-  )
+    setPreparing(true)
+    setError(null)
+    setSelectedCommentId(null)
+    try {
+      const result = await prepareReviewCommentsForComposer({
+        context,
+        contextId,
+        prepareReview,
+        store: reviewStore,
+      })
+      setError(result.error)
+      return result.ok
+    } finally {
+      setPreparing(false)
+    }
+  }, [contextId, prepareReview, preparing])
 
   const select = useCallback(
     (commentId: string) => {
@@ -107,12 +100,13 @@ export function useGitOpsReviewController({
     () => ({
       comments,
       error,
-      sending,
+      preparing,
+      canPrepare: Boolean(prepareReview),
       hasPendingReview,
       selection: { commentId: selectedCommentId, jumpKey: selectedCommentJumpKey },
       discard,
       select,
-      send,
+      prepare,
     }),
     [
       comments,
@@ -122,8 +116,9 @@ export function useGitOpsReviewController({
       select,
       selectedCommentId,
       selectedCommentJumpKey,
-      send,
-      sending,
+      prepare,
+      prepareReview,
+      preparing,
     ],
   )
 }

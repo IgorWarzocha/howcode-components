@@ -41,14 +41,14 @@ export function useDiffBaselinePopoverPosition({
   anchorRef,
   branchAnchorRef,
   compactAnchorRef,
-  composerPanelRef,
+  controlsRef,
   activeAnchorRef,
   open,
 }: {
   anchorRef: RefObject<HTMLButtonElement | null>
   branchAnchorRef: RefObject<HTMLButtonElement | null>
   compactAnchorRef: RefObject<HTMLButtonElement | null>
-  composerPanelRef: RefObject<HTMLDivElement | null>
+  controlsRef: RefObject<HTMLDivElement | null>
   activeAnchorRef: RefObject<BaselineAnchorKind>
   open: boolean
 }) {
@@ -67,20 +67,20 @@ export function useDiffBaselinePopoverPosition({
     }
 
     const updatePosition = () => {
-      const composerRect = composerPanelRef.current?.getBoundingClientRect()
+      const controlsRect = controlsRef.current?.getBoundingClientRect()
       const anchorRect = getResponsiveAnchorRect({
         activeAnchor: activeAnchorRef.current,
         anchorRef,
         branchAnchorRef,
         compactAnchorRef,
       })
-      if (!(composerRect && anchorRect)) return
+      if (!(controlsRect && anchorRect)) return
 
       const viewportGutter = 8
-      const width = Math.min(BASELINE_POPOVER_WIDTH, composerRect.width)
+      const width = Math.min(BASELINE_POPOVER_WIDTH, controlsRect.width)
       const minLeft = viewportGutter
       const maxLeft = Math.max(minLeft, window.innerWidth - width - viewportGutter)
-      const preferredLeft = composerRect.right - width
+      const preferredLeft = controlsRect.right - width
       const left = Math.min(Math.max(preferredLeft, minLeft), maxLeft)
       const bottom = Math.max(window.innerHeight - anchorRect.top + 8, viewportGutter)
       const maxHeight = Math.max(160, window.innerHeight - bottom - viewportGutter)
@@ -96,7 +96,7 @@ export function useDiffBaselinePopoverPosition({
       window.removeEventListener('resize', updatePosition)
       window.removeEventListener('scroll', updatePosition, true)
     }
-  }, [activeAnchorRef, anchorRef, branchAnchorRef, compactAnchorRef, composerPanelRef, open])
+  }, [activeAnchorRef, anchorRef, branchAnchorRef, compactAnchorRef, controlsRef, open])
 
   return { panelPosition, positionReady }
 }

@@ -2,6 +2,7 @@
   max-height: 45%;
   overflow: auto;
 }
-.git-detail-review section {
-  box-shadow: none;
+.git-commit-form[open] {
+  flex-basis: 100%;
+  order: 1;
 }

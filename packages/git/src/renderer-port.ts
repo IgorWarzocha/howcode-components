@@ -1,6 +1,6 @@
 import * as Schema from 'effect/Schema'
 import { DiffPreferencesHostSchema, GitSettingsPortSchema } from './controller/input-schemas.js'
-import type { GitActionInvoker, RenderGitDraftInput } from './ui/contracts.js'
+import type { GitActionInvoker } from './ui/contracts.js'
 
 const callback = Schema.declare((value): value is () => void => typeof value === 'function')
 const gitState = Schema.Struct({
@@ -46,12 +46,9 @@ export const GitWorkspaceRendererPortSchema = Schema.Struct({
   loading: Schema.Boolean,
   shellState: Schema.Struct({
     appSettings: Schema.Struct({
-      hoverToFocus: Schema.Boolean,
-      hoverToBlur: Schema.Boolean,
       gitOpsDefaultMode: Schema.Literals(['commit', 'commit-push']),
       gitDiffFileTreeDefaultVisible: Schema.Boolean,
       gitDiffIncludeUntrackedDefault: Schema.Boolean,
-      composerStreamingBehavior: Schema.Literals(['steer', 'followUp', 'stop']),
     }),
     directories: Schema.mutable(
       Schema.Array(
@@ -72,8 +69,8 @@ export const GitWorkspaceRendererPortSchema = Schema.Struct({
   onOpenWorktreeFile: Schema.declare(
     (value): value is (filePath: string) => void => typeof value === 'function',
   ),
-  renderDraftInput: Schema.optionalKey(
-    Schema.declare((value): value is RenderGitDraftInput => typeof value === 'function'),
+  prepareReview: Schema.optionalKey(
+    Schema.declare((value): value is (text: string) => boolean => typeof value === 'function'),
   ),
 })
 

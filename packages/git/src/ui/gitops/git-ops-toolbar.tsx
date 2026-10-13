@@ -7,25 +7,25 @@ import { cn } from '@howaboua/howcode-sdk/utils/cn'
 import { Columns2, Rows3 } from 'lucide-react'
 import type { RefObject } from 'react'
 import type { GitCloseConfirmation } from '../contracts.js'
-import { ComposerDiffBaselineSelector } from './composer-diff-baseline-selector.js'
-import { ComposerGitOpsBackButton } from './composer-git-ops-back-button.js'
-import { ComposerGitOpsSettings } from './composer-git-ops-settings.js'
-import type { GitOpsComposerDiff, GitOpsComposerDirectory } from './git-ops-composer-contracts.js'
+import { DiffBaselineSelector } from './diff-baseline-selector.js'
+import { GitOpsBackButton } from './git-ops-back-button.js'
+import type { GitOpsDiff, GitOpsDirectory } from './git-ops-contracts.js'
+import { GitOpsSettings } from './git-ops-settings.js'
 import type { GitOpsReviewController } from './review/review-controller.js'
-import type { ComposerGitOpsState } from './useComposerGitOpsState.js'
+import type { GitCommitState } from './useGitCommitState.js'
 
-type ComposerGitOpsFooterProps = {
-  composerPanelRef: RefObject<HTMLDivElement | null>
-  diff: GitOpsComposerDiff
+type GitOpsToolbarProps = {
+  controlsRef: RefObject<HTMLDivElement | null>
+  diff: GitOpsDiff
   onBack: () => void
   closeConfirmation: GitCloseConfirmation
-  options: ComposerGitOpsState['options']
-  directory: GitOpsComposerDirectory
-  repository: ComposerGitOpsState['repository']
+  options: GitCommitState['options']
+  directory: GitOpsDirectory
+  repository: GitCommitState['repository']
   review: Pick<GitOpsReviewController, 'discard' | 'hasPendingReview'>
 }
 
-function DiffLayoutControls({ diff }: { diff: GitOpsComposerDiff }) {
+function DiffLayoutControls({ diff }: { diff: GitOpsDiff }) {
   return (
     <>
       <button
@@ -59,8 +59,8 @@ function DiffLayoutControls({ diff }: { diff: GitOpsComposerDiff }) {
   )
 }
 
-export function ComposerGitOpsFooter({
-  composerPanelRef,
+export function GitOpsToolbar({
+  controlsRef,
   diff,
   onBack,
   closeConfirmation,
@@ -68,13 +68,13 @@ export function ComposerGitOpsFooter({
   directory,
   repository,
   review,
-}: ComposerGitOpsFooterProps) {
+}: GitOpsToolbarProps) {
   return (
-    <div className={cn(workspaceFooterRowClass, 'flex-wrap')}>
+    <div className={cn(workspaceFooterRowClass, 'min-w-0 flex-[1_1_24rem] flex-wrap')}>
       {repository.isGitRepo ? (
         <div className="inline-flex items-center gap-1.5">
-          <ComposerGitOpsSettings
-            composerPanelRef={composerPanelRef}
+          <GitOpsSettings
+            controlsRef={controlsRef}
             hasOrigin={repository.hasOrigin}
             includeUntracked={diff.includeUntracked}
             onToggleIncludeUntracked={diff.toggleIncludeUntracked}
@@ -87,8 +87,8 @@ export function ComposerGitOpsFooter({
 
       <div className={cn(workspaceFooterTrailingGroupClass, 'relative min-w-0 flex-wrap')}>
         {repository.isGitRepo ? (
-          <ComposerDiffBaselineSelector
-            composerPanelRef={composerPanelRef}
+          <DiffBaselineSelector
+            controlsRef={controlsRef}
             branch={directory.gitState?.branch ?? null}
             parentBranchName={directory.parentBranchName}
             directoryId={directory.gitState?.directoryId ?? ''}
@@ -97,7 +97,7 @@ export function ComposerGitOpsFooter({
             onSelectBaseline={diff.setBaseline}
           />
         ) : null}
-        <ComposerGitOpsBackButton
+        <GitOpsBackButton
           hasPendingReview={review.hasPendingReview}
           onBack={onBack}
           closeConfirmation={closeConfirmation}

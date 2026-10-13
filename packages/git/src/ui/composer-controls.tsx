@@ -4,7 +4,7 @@ import { cn } from '@howaboua/howcode-sdk/utils/cn'
 import { GitBranch } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { isGitDiffPreferences } from '../diff-preferences-port.js'
-import { ComposerDiffBaselineSelector, getGitOpsEntryButtonClass } from './gitops/index.js'
+import { DiffBaselineSelector, getGitOpsEntryButtonClass } from './gitops/index.js'
 import { useGitRepositoryState } from './hooks/useGitRepositoryState.js'
 import { useGitEnabled } from './renderer-host.js'
 import { useGitDiffSummary } from './workspace/diff-presentation.js'
@@ -37,12 +37,10 @@ export function GitComposerControls({
   showGitOps,
 }: {
   selector: Omit<
-    ComponentProps<typeof ComposerDiffBaselineSelector>,
+    ComponentProps<typeof DiffBaselineSelector>,
     'branch' | 'directoryGitState' | 'selectedBaseline' | 'onSelectBaseline'
   > & {
-    directoryGitState:
-      | ComponentProps<typeof ComposerDiffBaselineSelector>['directoryGitState']
-      | null
+    directoryGitState: ComponentProps<typeof DiffBaselineSelector>['directoryGitState'] | null
   }
   showGitOps: boolean
 }) {
@@ -62,7 +60,7 @@ export function GitComposerControls({
   return (
     <>
       {gitState?.isGitRepo && preferences ? (
-        <ComposerDiffBaselineSelector
+        <DiffBaselineSelector
           {...selector}
           branch={gitState.branch}
           directoryGitState={gitState}

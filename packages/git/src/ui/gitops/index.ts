@@ -1,10 +1,11 @@
-export { ComposerDiffBaselineSelector } from './composer-diff-baseline-selector.js'
 export { defaultDiffBaseline } from './diff-baseline.js'
+export { DiffBaselineSelector } from './diff-baseline-selector.js'
 export { DiffPanel } from './diff-panel.js'
 export type { GitOpsFileActions } from './edit/gitops-file-actions.js'
 export { getGitOpsEntryButtonClass } from './git-ops.js'
 export { GitReviewPanel } from './git-review-panel.js'
 export type { GitOpsReviewController } from './review/review-controller.js'
+export { prepareReviewCommentsForComposer } from './review/review-handoff.js'
 export type {
   DiffPoint,
   DiffSide,
@@ -23,4 +24,3 @@ export {
   type ReviewStore,
   reviewStore,
 } from './review/review-store.js'
-export { sendReviewCommentsToComposer } from './review/review-submission.js'

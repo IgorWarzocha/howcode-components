@@ -4,14 +4,14 @@ import type {
   DirectoryGitState,
 } from '../contracts.js'
 
-export type GitOpsComposerDirectory = {
+export type GitOpsDirectory = {
   id: string
   gitState: DirectoryGitState | null
   parentBranchName?: string | null | undefined
   conversationId: string | null
 }
 
-export type GitOpsComposerDiff = {
+export type GitOpsDiff = {
   baseline: DirectoryDiffBaseline
   renderMode: DirectoryDiffRenderMode
   loadError: string | null
