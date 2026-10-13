@@ -1,9 +1,50 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/sdk" },
-    { "path": "packages/git" },
-    { "path": "packages/intelligent-ui" },
-    { "path": "packages/spaces" }
+    {
+      "path": "packages/sdk"
+    },
+    {
+      "path": "packages/git"
+    },
+    {
+      "path": "packages/intelligent-ui"
+    },
+    {
+      "path": "packages/spaces"
+    },
+    {
+      "path": "packages/bots"
+    },
+    {
+      "path": "packages/agents"
+    },
+    {
+      "path": "packages/pulses"
+    },
+    {
+      "path": "packages/classic-navigation"
+    },
+    {
+      "path": "packages/terminal"
+    },
+    {
+      "path": "packages/skills"
+    },
+    {
+      "path": "packages/chat-renderer"
+    },
+    {
+      "path": "packages/composer"
+    },
+    {
+      "path": "packages/markdown-artifacts"
+    },
+    {
+      "path": "packages/react-artifacts"
+    },
+    {
+      "path": "packages/dictation"
+    }
   ]
 }

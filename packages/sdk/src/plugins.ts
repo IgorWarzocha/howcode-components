@@ -1,8 +1,34 @@
+import type {
+  AgentChange,
+  Extension,
+  Harness,
+  SettledSubmissionRecord,
+  Storage,
+} from '@earendil-works/pi-durable'
 import type { ComponentType, ReactNode } from 'react'
+import type { ArtifactRendererContribution } from './artifacts-renderer.js'
+import type { ChatRendererProps } from './chat-renderer.js'
+import type { ComposerRendererApi } from './composer-renderer.js'
+import type { DictationHost } from './dictation-host.js'
+import type { DraftInputApi } from './draft-input.js'
+import type { GitHost } from './git-host.js'
+import type { NavigationProps } from './navigation.js'
 import type { OutputPreviewProps, OutputProducer, OutputProducers } from './outputs.js'
+import type { SidebarServiceHost } from './sidebar-host.js'
+import type { SidebarBranchSwitcherProps, SidebarHistoryProps } from './sidebar-worktrees.js'
+import type { SkillsRendererPort } from './skills-renderer.js'
+import type {
+  TerminalComposerControlProps,
+  TerminalDrawerProps,
+  TerminalPanelProps,
+  TerminalRendererPort,
+} from './terminal-renderer.js'
 
 export type PluginRequest = <Result>(method: string, payload: unknown) => Promise<Result>
 export type PluginRendererHost = {
+  revision?: string
+  terminal?: TerminalRendererPort
+  skills?: SkillsRendererPort
   enabled: boolean
   retain: boolean
   request: PluginRequest
@@ -10,6 +36,48 @@ export type PluginRendererHost = {
   subscribeCommand: (command: string, listener: (event: Event) => void) => () => void
 }
 export type PluginRendererContribution = {
+  composer?: ComposerRendererApi
+  draftInput?: DraftInputApi
+  ChatRenderer?: ComponentType<ChatRendererProps>
+  artifacts?: ArtifactRendererContribution
+  /** Git owns this concrete public renderer contract; the shell validates it before admission. */
+  git?: unknown
+  TerminalPanel?: ComponentType<TerminalPanelProps & { host: PluginRendererHost }>
+  TerminalDrawer?: ComponentType<TerminalDrawerProps & { host: PluginRendererHost }>
+  TerminalComposerControl?: ComponentType<
+    TerminalComposerControlProps & { host: PluginRendererHost }
+  >
+  /** Component-owned controls and persistence, reached through the existing request boundary. */
+  settings?: {
+    label: string
+    description: string
+    Content: ComponentType<{ host: PluginRendererHost }>
+  }
+  navigation?: {
+    label: string
+    Content: ComponentType<NavigationProps>
+    History?: ComponentType<SidebarHistoryProps>
+    BranchSwitcher?: ComponentType<SidebarBranchSwitcherProps>
+  }
+  ConversationContent?: ComponentType<{
+    host: PluginRendererHost
+    conversationId: string
+  }>
+  WorkspaceSidebar?: ComponentType<{
+    host: PluginRendererHost
+    workspaceId: string
+    onOpenConversation: (conversation: PluginConversation) => void
+  }>
+  WorkspaceActions?: ComponentType<{
+    host: PluginRendererHost
+    workspaceId: string
+    onClose: () => void
+    onOpenConversation: (conversation: PluginConversation) => void
+  }>
+  ConversationActions?: ComponentType<{
+    host: PluginRendererHost
+    conversationId: string
+  }>
   OutputThumbnail?: ComponentType<{ host: PluginRendererHost; id: string }>
   sidebarView?: {
     label: string
@@ -50,17 +118,101 @@ export type PluginAgentTool = {
     context: PluginToolContext,
   ) => Promise<{ text: string; details?: { [key: string]: string }; isError?: boolean }>
 }
+export type PluginWorkspace = { id: string; name: string; directoryId: string | null }
+export type PluginWorkspaceAgent = { mainConversationId: string; acceptsNewWork: boolean }
+export type PluginSkillResource = {
+  name: string
+  description: string
+  filePath: string
+  extensionName: string
+}
+export type PluginConversation = {
+  id: string
+  workspaceId: string | null
+  directoryId: string
+  composerProfile: 'general' | 'coding'
+}
+/** Host-owned conversation persistence; feature policy remains in the component. */
+export type PluginConversations = {
+  /** Admit new external input; in-turn tool work and settlement reports retain their admission. */
+  admitInput: (conversationId: string) => Promise<void>
+  /** Read-only native transcript, including task-owned conversations outside app navigation. */
+  transcript: (conversationId: string) => Promise<readonly PluginTranscriptMessage[]>
+  workspaces: () => Promise<readonly PluginWorkspace[]>
+  workspaceAgent: (workspaceId: string) => Promise<PluginWorkspaceAgent | undefined>
+  /** Native defaults only; never creates an ordinary chat or navigation entry. */
+  defaultAgent: (workspaceId: string) => Promise<AgentChange>
+  list: (workspaceId: string) => Promise<readonly PluginConversation[]>
+  get: (conversationId: string) => Promise<PluginConversation>
+  create: (workspaceId: string) => Promise<PluginConversation>
+  selectExtension: (
+    conversationId: string,
+    extensionName: string,
+    enabled: boolean,
+  ) => Promise<void>
+  compactContext: (conversationId: string) => Promise<string>
+  writeContext: (input: {
+    conversationId: string
+    sourceConversationId: string
+    label: string
+    text: string
+    requestId?: string
+  }) => Promise<SettledSubmissionRecord>
+}
 export type PluginServiceHost = {
+  sidebar?: SidebarServiceHost
+  dictation?: DictationHost
+  git?: GitHost
+  terminal?: {
+    dataDirectory: string
+    withDirectoryActivity: <T>(directoryId: string, operation: () => Promise<T>) => Promise<T>
+    send: (message: unknown) => void
+  }
+  skillsPaths?: {
+    agentDirectory: () => string
+    chatDirectory: () => string
+    agentsSkillsPathsEnabled: () => boolean
+  }
+  conversations?: PluginConversations
   outputs?: OutputProducers
   publishEvent: (event: unknown) => void
   agent?: { dataDirectory: string; theme: (conversationId: string) => Promise<PluginTheme> }
 }
 export type PluginServiceInstance = {
+  /** Remove feature-owned records before host conversation deletion commits. */
+  deleteConversations?: (ids: readonly string[]) => Promise<void>
+  terminal?: {
+    write: (message: unknown) => Promise<void>
+    listTerminals: () => Promise<
+      readonly { sessionId: string; directoryId: string; status: string }[]
+    >
+    hasActiveWorkspaceTerminal: (directoryId: string) => Promise<boolean>
+    closeWorkspaceTerminals: (directoryId: string) => Promise<void>
+  }
+  /** Synchronous activity read. Passive watches/timers are not busy; release when work settles. */
+  isBusy?: () => boolean
+  /** Read existing association only; absence means no registered workspace agent. */
+  workspaceAgent?: (workspaceId: string) => Promise<PluginWorkspaceAgent | undefined>
+  /** Feature-owned native association; must not recurse through conversations.get. */
+  conversationAssociation?: (conversationId: string) => Promise<PluginConversation | undefined>
+  skills?: readonly PluginSkillResource[]
+  /** Bind before recovery resumes; cleanup completes before retirement. Clean partial acquisition on rejection. */
+  bindRuntime?: (runtime: {
+    harness: Harness
+    storage: Storage
+  }) => Promise<() => Promise<void> | void>
+  extensions?: readonly Extension[]
+  beforeInput?: (conversationId: string) => Promise<void>
   outputs?: OutputProducer
   tools?: readonly PluginAgentTool[]
   freezeTurn?: (conversationId: string) => Promise<void>
   requests: object
-  dispose: () => Promise<void> | void
+  dispose: (reason?: 'retire' | 'shutdown') => Promise<void> | void
+}
+export type PluginTranscriptMessage = {
+  id: string
+  role: 'user' | 'assistant' | 'tool' | 'system'
+  text: string
 }
 export type PluginServiceContribution = {
   create: (host: PluginServiceHost) => PluginServiceInstance

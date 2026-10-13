@@ -1,0 +1,34 @@
+{
+  "name": "@howaboua/howcode-pulses",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.1.0",
+    "@earendil-works/pi-durable": "1.1.0",
+    "@howaboua/pi-durable-pulses": "file:../../../pi-durable-components/dist/howaboua-pi-durable-pulses-0.1.0-bdca0f8e.tgz"
+  },
+  "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*"
+  },
+  "howcode": {
+    "renderer": "./renderer",
+    "service": "./service",
+    "durable": [
+      "@howaboua/pi-durable-pulses"
+    ]
+  }
+}

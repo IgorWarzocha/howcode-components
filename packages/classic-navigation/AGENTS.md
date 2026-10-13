@@ -1,0 +1,4 @@
+- Sidebar owns navigation, history, branch/worktree policy and their managed service lifetime. Core supplies folder/workspace persistence and activity ports; GitOps is optional and must not own Sidebar repository queries or actions. Never import shell source or a peer's implementation.
+- Export the stylesheet as a string, never a renderer side-effect CSS import: the consuming catalog mounts it only while this navigation is selected. Shared directory/chat row styles belong to SDK `ui/navigation-rows.css`.
+- Repository subscriptions belong to the managed Provider, not collapsible navigation Content. Read host input through the shared SDK bridge; publish generation-owned snapshots and release only that owner's publication. Cancel late query updates, timers and subscriptions on retirement.
+- Renderer `host.request` addresses public host contribution methods (`getGitState`, `action`); only the host contribution addresses native `sidebar.*` service requests.

@@ -1,0 +1,4 @@
+- Decode catalog API payloads before mapping. Catalog and detail caches belong to each service instance; stop admitted work before invalidating them. Transient failures are not cache entries.
+- Read-only inventory is independent of management lifecycle and UI selection: core composer suggestions consume `/inventory`, never the management service. Preserve native and interop roots and recursive symlink-cycle handling.
+- Installation stages files under the destination root and removes staging on failure; removal accepts only descendants of declared skill roots. Keep path checks with mutations.
+- `/resources` resolves the packaged skill root; bundling hosts copy it and supply their existing runtime resource location rather than relying on bundled `import.meta.url`.

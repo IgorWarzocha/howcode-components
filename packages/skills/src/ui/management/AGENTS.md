@@ -1,0 +1,2 @@
+- The controller owns configured queries and install/remove mutations. Catalog query and selection stay in `browse-skills-section.tsx`; catalog rows stay in `browse-skill-row.tsx`.
+- Scope and pending-action state are feature-owned; directory target subscriptions and external URLs arrive through explicit host callbacks.

@@ -1,0 +1,3 @@
+- Resolve destructive worktree identity from Git plus saved metadata. Keep canonical Git `worktreePath` separate from persisted `directoryId`; selected paths do not authorize removal. Managed merges require their recorded parent branch, never location-based provenance.
+- Stop workspace activity through host admission, then revalidate branch/identity before removal. Serialize root mutations inside this managed generation; drain admitted requests before closing its locks. Failed creation registration must compensate by removing the created worktree.
+- Read status through the portable Git reader, independently of GitOps. Host ports persist facts and own conversations/terminals; branch policy and import reconciliation stay here.

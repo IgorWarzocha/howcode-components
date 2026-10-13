@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "../../node_modules/.cache/tsc/markdown-artifacts.tsbuildinfo"
+  },
+  "include": ["src"],
+  "references": [{ "path": "../sdk" }]
+}

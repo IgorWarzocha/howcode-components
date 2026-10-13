@@ -1,0 +1,28 @@
+{
+  "name": "@howaboua/howcode-composer",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./renderer": {
+      "types": "./dist/renderer.d.ts",
+      "default": "./dist/renderer.js"
+    }
+  },
+  "dependencies": {
+    "lucide-react": "1.47.0",
+    "@tanstack/react-query": "5.103.1"
+  },
+  "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0",
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*"
+  },
+  "howcode": {
+    "renderer": "./renderer"
+  }
+}

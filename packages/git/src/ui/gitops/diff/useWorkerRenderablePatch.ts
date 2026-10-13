@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { buildFileDiffRenderKey } from './diff-panel-content.helpers'
 import { getRenderablePatch } from './diff-panel-content.rendering'
 import type { RenderablePatch } from './diff-panel-content.types'
+import DiffParseWorkerConstructor from './diff-parse-worker.js?worker&inline'
 
 type FileRenderablePatch = Extract<RenderablePatch, { kind: 'files' }>
 
@@ -24,7 +25,7 @@ type PatchChunkState = {
 }
 
 function createDiffParseWorker(): DiffParseWorker {
-  return new Worker(new URL('./diff-parse-worker.js', import.meta.url), {
+  return new DiffParseWorkerConstructor({
     type: 'module',
   }) as DiffParseWorker
 }

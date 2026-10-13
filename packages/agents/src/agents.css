@@ -1,0 +1,76 @@
+.agents-content {
+  margin-block: 0.5rem;
+  font-size: var(--app-type-control-size, 13px);
+  color: var(--text);
+}
+.agents-content summary {
+  cursor: pointer;
+  padding-block: 0.5rem;
+}
+.agents-content summary:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.agents-content ul {
+  list-style: none;
+  padding-inline-start: 1rem;
+  margin: 0;
+  border-inline-start: 1px solid var(--border);
+}
+.agents-worker + .agents-worker {
+  border-block-start: 1px solid var(--border);
+}
+.agents-label {
+  overflow-wrap: anywhere;
+}
+.agents-state {
+  margin-inline-start: 0.75rem;
+  color: var(--muted);
+  font-size: var(--app-type-meta-size, 11px);
+}
+.agents-detail {
+  padding: 0.25rem 0.5rem 0.75rem;
+}
+.agents-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.agents-controls > span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.agents-controls input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.agents-transcript {
+  max-height: 28rem;
+  overflow: auto;
+  margin-block: 0.75rem;
+}
+.agents-entry {
+  padding-block: 0.5rem;
+  border-block-end: 1px solid var(--border);
+}
+.agents-entry strong {
+  color: var(--muted);
+  font-size: var(--app-type-meta-size, 11px);
+}
+.agents-entry pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  margin-block: 0.25rem;
+}
+.agents-message {
+  display: grid;
+  gap: 0.375rem;
+}
+.agents-detail [role="status"]:empty {
+  display: none;
+}
+.agents-content [role="alert"] {
+  color: var(--destructive, #c44);
+}

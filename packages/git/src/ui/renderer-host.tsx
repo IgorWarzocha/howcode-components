@@ -4,6 +4,7 @@ import type { GitDiffEvent } from './contracts.js'
 import { createGitClient, type GitClient } from './query.js'
 
 export type GitRendererHost = {
+  revision?: string | undefined
   enabled: boolean
   client: GitClient
   subscribeDiffEvents: (listener: (event: GitDiffEvent) => void) => () => void

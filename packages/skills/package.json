@@ -1,0 +1,36 @@
+{
+  "name": "@howaboua/howcode-skills",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist",
+    "resources"
+  ],
+  "exports": {
+    "./resources": {
+      "types": "./dist/resources.d.ts",
+      "default": "./dist/resources.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "effect": "4.0.1",
+    "lucide-react": "1.47.0",
+    "@tanstack/react-query": "5.103.1"
+  },
+  "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*"
+  },
+  "howcode": {
+    "renderer": "./renderer",
+    "service": "./service/plugin"
+  }
+}

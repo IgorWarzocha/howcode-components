@@ -5,21 +5,36 @@
     "packages/*"
   ],
   "overrides": {
-    "@howaboua/pi-durable-ui": "file:../pi-durable-components/dist/howaboua-pi-durable-ui-0.1.0-7f88e772.tgz",
-    "@howaboua/pi-durable-git": "file:../pi-durable-components/dist/howaboua-pi-durable-git-0.1.0-33d23824.tgz"
+    "@howaboua/pi-durable-agents": "file:../pi-durable-components/dist/howaboua-pi-durable-agents-0.5.0-0786f4bb.tgz",
+    "@howaboua/pi-durable-pulses": "file:../pi-durable-components/dist/howaboua-pi-durable-pulses-0.1.0-bdca0f8e.tgz",
+    "@howaboua/pi-durable-ui": "file:../pi-durable-components/dist/howaboua-pi-durable-ui-0.1.0-9aa8bc27.tgz",
+    "@howaboua/pi-durable-git": "file:../pi-durable-components/dist/howaboua-pi-durable-git-0.1.0-33d23824.tgz",
+    "@howaboua/pi-durable-dictation": "file:../pi-durable-components/dist/howaboua-pi-durable-dictation-0.1.0-cd45fe11.tgz"
   },
   "scripts": {
     "build": "bun scripts/build.ts",
-    "check": "tsc --build",
+    "check": "tsc --build && tsc --noEmit -p dev/git/tsconfig.json",
     "pack": "bun run build && bun scripts/pack.ts",
-    "lint": "biome check --error-on-warnings ."
+    "lint": "biome check --error-on-warnings .",
+    "dev:git": "bun dev/git/start.ts",
+    "build:git-harness": "bun run check && vite build --config dev/git/vite.config.mts"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.5.14",
+    "@howaboua/howcode-git": "workspace:*",
+    "@howaboua/howcode-sdk": "workspace:*",
+    "@tailwindcss/vite": "4.3.3",
+    "@tanstack/react-query": "5.103.1",
+    "@types/bun": "1.4.2",
     "@types/node": "26.6.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tailwindcss": "4.3.3",
     "typescript": "^7.0.2",
-    "@biomejs/biome": "2.5.14"
+    "vite": "8.3.4"
   },
   "license": "MIT"
 }

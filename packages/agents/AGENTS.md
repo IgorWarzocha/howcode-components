@@ -1,0 +1,2 @@
+- LAN HTTP is supported: generate request IDs with `crypto.getRandomValues`, not secure-context-only `randomUUID`. Keep fallible preparation inside action cleanup and retain the same request ID after an uncertain send.
+- External messages check the native submission receipt before host admission. In-turn delegation and completion reports retain portable behavior; do not gate them through renderer policy.

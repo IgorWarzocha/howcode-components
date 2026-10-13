@@ -1,0 +1,31 @@
+{
+  "name": "@howaboua/howcode-react-artifacts",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "lucide-react": "1.47.0"
+  },
+  "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*"
+  },
+  "howcode": {
+    "renderer": "./renderer",
+    "host": "./host",
+    "service": "./service"
+  }
+}

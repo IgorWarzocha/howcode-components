@@ -7,6 +7,7 @@ import {
   diffImagePreviewFrameClass,
   diffImagePreviewPanelClass,
 } from '@howaboua/howcode-git/ui/style-classes'
+import { gitQueryKeys } from '@howaboua/howcode-sdk/git-query-keys'
 import {
   appToneMutedClass,
   appTypeMetaStrongClass,
@@ -16,7 +17,6 @@ import { cn } from '@howaboua/howcode-sdk/utils/cn'
 import type { FileDiffMetadata } from '@pierre/diffs/react'
 import { useQuery } from '@tanstack/react-query'
 import type { DirectoryDiffBaseline, DirectoryDiffImageSide } from '../../contracts.js'
-import { gitQueryKeys } from '../../query-keys.js'
 
 function getImageSidePath(fileDiff: FileDiffMetadata, side: DirectoryDiffImageSide) {
   const path = side === 'old' ? (fileDiff.prevName ?? fileDiff.name) : fileDiff.name

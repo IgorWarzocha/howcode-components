@@ -1,10 +1,21 @@
 import {
   appToneMutedClass,
+  appToneSubtleClass,
   appToneTextClass,
   appTypeControlClass,
+  appTypeGroupTextClass,
+  appTypeSectionTitleClass,
+  appTypeSmallClass,
   appTypeTinyClass,
+  appTypeViewTitleClass,
 } from './typography-scale.js'
+
 import './controls.css'
+
+export const quietEmptyStateClass = `rounded-lg bg-[color:var(--folded-row-bg)] px-3 py-2.5 ${appTypeSmallClass} ${appToneMutedClass}`
+
+export const iconButtonClass =
+  'inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent bg-transparent text-[color:var(--muted)] transition-colors duration-150 ease-out hover:bg-[color:var(--surface-hover)] hover:text-[color:var(--text)]'
 
 export const panelChromeClass =
   'rounded-[20px] border border-[color:var(--border)] bg-[color:var(--panel)] shadow-[var(--shadow)] backdrop-blur-[18px]'
@@ -47,3 +58,32 @@ export const composerPopoverOptionSelectedClass =
   'bg-[color:var(--surface-hover)] text-[color:var(--text)]'
 
 export const composerPopoverSectionLabelClass = `px-2 pt-1 ${appTypeTinyClass} uppercase tracking-[0.08em] ${appToneMutedClass}`
+
+export const viewShellClass = 'mx-auto grid h-full w-full content-start gap-4 px-2 pt-6 pb-6'
+
+export const viewTitleClass = `m-0 ${appTypeViewTitleClass} ${appToneTextClass}`
+
+export const viewSubtitleClass = `m-0 ${appTypeGroupTextClass} ${appToneMutedClass}`
+
+export const sectionHeadingClass = `inline-flex items-center gap-1.5 text-left ${appTypeSectionTitleClass} ${appToneTextClass}`
+
+export const disclosureButtonClass = sectionHeadingClass
+
+const quietMetaRowBaseClass =
+  'grid grid-cols-[minmax(0,1fr)_auto] items-center bg-transparent text-left transition-colors duration-150 ease-out hover:bg-[color:var(--surface-hover)]'
+
+export const quietMetaRowClass = `${quietMetaRowBaseClass} min-h-8 gap-1.5 rounded-lg px-2 py-1.5`
+
+export const quietMetaRowDenseClass = `${quietMetaRowBaseClass} min-h-7 gap-1 rounded-md px-1.5 py-0.5`
+
+export const quietMetaRowSelectedClass = 'bg-[color:var(--folded-row-bg)]'
+
+export const inlineEmptyNoteClass = `px-2 py-1.5 ${appTypeSmallClass} ${appToneSubtleClass}`
+
+export const iconActionButtonDisabledClass =
+  'disabled:cursor-not-allowed disabled:bg-transparent disabled:text-[color:var(--muted)] disabled:opacity-40'
+
+export const compactMetaRowActionsClass = 'flex items-center gap-0.5'
+
+export const viewCloseButtonClass =
+  'inline-flex h-7 w-7 items-center justify-center rounded-md text-[color:var(--muted)] opacity-75 transition-colors duration-150 ease-out hover:bg-[color:var(--surface-hover)] hover:text-[color:var(--text)] hover:opacity-100'

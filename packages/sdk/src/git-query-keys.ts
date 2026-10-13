@@ -1,4 +1,4 @@
-import type { DirectoryDiffBaseline } from '../contracts.js'
+import type { GitDiffBaseline } from './git-host.js'
 
 export const gitQueryKeys = {
   directoryGitState: (directoryId: string) =>
@@ -7,7 +7,7 @@ export const gitQueryKeys = {
     ['desktop', 'directoryDiffStats', directoryId] as const,
   directoryDiffStats: (
     directoryId: string,
-    baseline: DirectoryDiffBaseline | null = null,
+    baseline: GitDiffBaseline | null = null,
     includeUntracked = false,
   ) =>
     [
@@ -22,7 +22,7 @@ export const gitQueryKeys = {
     directoryId: string,
     path: string,
     side: 'old' | 'new',
-    baseline: DirectoryDiffBaseline | null = null,
+    baseline: GitDiffBaseline | null = null,
   ) =>
     [
       'desktop',

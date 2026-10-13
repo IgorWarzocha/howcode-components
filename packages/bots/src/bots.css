@@ -1,0 +1,86 @@
+.bots-sidebar {
+  padding: 0.125rem 0.375rem;
+}
+.bots-controls,
+.bots-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.bots-main-shortcut {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+.bots-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bots-inactive,
+.bots-main-label {
+  font-size: var(--app-type-meta-size, 11px);
+  color: var(--muted);
+  flex: none;
+}
+.bots-main-label {
+  margin-inline-start: auto;
+}
+.bots-dialog {
+  margin: auto;
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: var(--app-type-control-size, 13px);
+  color-scheme: inherit;
+}
+.bots-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+.bots-dialog h2 {
+  margin: 0 0 1.25rem;
+  font-size: var(--app-type-heading-size, 18px);
+}
+.bots-identity {
+  display: grid;
+  gap: 1rem;
+}
+.bots-identity .hc-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.375rem;
+}
+.bots-identity .hc-input {
+  width: 100%;
+}
+.bots-identity textarea {
+  width: 100%;
+  resize: vertical;
+}
+.bots-identity > .bots-controls {
+  justify-content: flex-end;
+}
+.bots-lifecycle {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.bots-status {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}
+.bots-error,
+.bots-dialog [role="alert"],
+.bots-sidebar [role="alert"],
+.bots-actions [role="alert"] {
+  color: var(--destructive, #c44);
+}

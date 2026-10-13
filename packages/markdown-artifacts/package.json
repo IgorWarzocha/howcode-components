@@ -1,0 +1,37 @@
+{
+  "name": "@howaboua/howcode-markdown-artifacts",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "@mdxeditor/editor": "4.2.5",
+    "prismjs": "1.30.0",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
+    "rehype-raw": "7.0.0",
+    "rehype-sanitize": "6.0.0",
+    "lucide-react": "1.47.0",
+    "effect": "4.0.1"
+  },
+  "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*",
+    "@types/prismjs": "1.26.5"
+  },
+  "howcode": {
+    "renderer": "./renderer",
+    "service": "./service"
+  }
+}

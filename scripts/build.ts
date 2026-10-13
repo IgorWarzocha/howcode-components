@@ -1,4 +1,5 @@
-import { cp, mkdir, readdir, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import configuration from '../tsconfig.json'
 
@@ -29,5 +30,11 @@ for (const directory of packages) {
     const output = join(directory, 'dist', relative(root, file))
     await mkdir(dirname(output), { recursive: true })
     await cp(file, output)
+    // A sibling declaration opts a stylesheet into a portable JavaScript string export.
+    if (existsSync(`${file}.d.ts`)) {
+      const stylesheet = await readFile(file, 'utf8')
+      await writeFile(`${output}.js`, `export default ${JSON.stringify(stylesheet)}\n`)
+      await cp(`${file}.d.ts`, `${output}.d.ts`)
+    }
   }
 }

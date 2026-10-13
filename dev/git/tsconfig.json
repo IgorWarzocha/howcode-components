@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "types": ["node", "react", "react-dom", "vite/client", "bun"]
+  },
+  "include": ["*.ts", "*.tsx", "*.mts"],
+  "references": [{ "path": "../../packages/sdk" }, { "path": "../../packages/git" }]
+}

@@ -6,6 +6,7 @@ export type HowcodeMetadata = {
   renderer?: string
   host?: string
   service?: string
+  navigation?: boolean
   durable: string[]
 }
 type Manifest = { name?: unknown; version?: unknown; dependencies?: unknown; howcode?: unknown }
@@ -37,10 +38,17 @@ export function howcodeMetadata(manifest: Manifest, root: string): HowcodeMetada
   const value = manifest.howcode
   if (
     !record(value) ||
-    Object.keys(value).some((key) => !['renderer', 'host', 'service', 'durable'].includes(key))
+    Object.keys(value).some(
+      (key) => !['renderer', 'host', 'service', 'durable', 'navigation'].includes(key),
+    )
   )
     throw new Error(`Invalid howcode metadata: ${root}`)
   const result: HowcodeMetadata = { durable: durableNames(value.durable, manifest, root) }
+  if (value.navigation !== undefined) {
+    if (typeof value.navigation !== 'boolean' || (value.navigation && !value.renderer))
+      throw new Error(`Invalid howcode.navigation: ${root}`)
+    result.navigation = value.navigation
+  }
   for (const key of ['renderer', 'host', 'service'] as const) {
     const entry = value[key]
     if (entry === undefined) continue

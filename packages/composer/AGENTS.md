@@ -1,0 +1,6 @@
+- Composer owns main and Inbox editors, draft/attachment state, suggestions, queued cancellation and submission cleanup. Host callbacks retain runtime admission and execution; peer footer slots never import peer feature implementations.
+- Draft version 1 stores `draftsByThreadId`; preserve that field and existing draft-key namespaces. Inbox drafts remain ephemeral and reset with chat identity.
+- Create/hydrate draft stores in generation Provider layout setup, after the retiring Provider flushes and destroys its store. Draft edits update the owned store synchronously; retired callbacks cannot mutate or persist. Never acquire persistence listeners at module import.
+- Await Dictation's flush before submission; scope changes cancel capture and ignore stale completions. Remount editors when the admitted draft-input generation changes: hook bindings must remain invariant within a mount.
+- Fork creates a new conversation at an entry. Queue cancellation targets IDs, never restores or edits a draft; placed submissions cannot be canceled.
+- Route fallible composer actions through the owned action runner so runtime and thrown failures reach the editor error surface.

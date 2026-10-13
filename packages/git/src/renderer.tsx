@@ -2,10 +2,13 @@ import type { PluginRendererContribution, PluginRendererHost } from '@howaboua/h
 import { type ReactNode, useMemo } from 'react'
 import type { DirectoryDiffStreamEvent } from './contracts.js'
 import type { GitRequestMap } from './host/contracts.js'
+import { gitRendererApi } from './renderer-api.js'
+import { GitSettingsContent } from './settings/content.js'
 import { gitComponent } from './ui/component.js'
 import { createGitClient } from './ui/query.js'
 import { GitRendererProvider } from './ui/renderer-host.js'
 import { GitWorkspacePreferencesProvider } from './ui/workspace/workspace-preferences.js'
+import { GitWorkspaceRenderer } from './workspace-renderer.js'
 
 function Provider({ host, children }: { host: PluginRendererHost; children: ReactNode }) {
   const gitHost = useMemo(() => {
@@ -14,6 +17,7 @@ function Provider({ host, children }: { host: PluginRendererHost; children: Reac
       payload: GitRequestMap[Method]['params'],
     ) => host.request<GitRequestMap[Method]['response']>(method, payload)
     return {
+      revision: host.revision,
       enabled: host.enabled,
       client: createGitClient(() => ({
         getDirectoryGitState: (directoryId) => request('getDirectoryGitState', { directoryId }),
@@ -58,10 +62,19 @@ function Provider({ host, children }: { host: PluginRendererHost; children: Reac
   return (
     <GitRendererProvider host={gitHost}>
       <GitWorkspacePreferencesProvider retain={host.retain}>
-        {children}
+        <GitWorkspaceRenderer revision={host.revision}>{children}</GitWorkspaceRenderer>
       </GitWorkspacePreferencesProvider>
     </GitRendererProvider>
   )
 }
 
-export default { component: gitComponent, Provider } satisfies PluginRendererContribution
+export default {
+  component: gitComponent,
+  settings: {
+    label: 'Git',
+    description: 'Diffs and commit messages.',
+    Content: GitSettingsContent,
+  },
+  Provider,
+  git: gitRendererApi,
+} satisfies PluginRendererContribution

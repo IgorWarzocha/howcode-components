@@ -1,3 +1,4 @@
+import { gitQueryKeys } from '@howaboua/howcode-sdk/git-query-keys'
 import {
   type GitDiffPresentationState,
   type GitDiffResult,
@@ -19,6 +20,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   createContext,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useEffectEvent,
@@ -29,7 +31,6 @@ import {
 import type { DirectoryDiffBaseline, DirectoryGitState } from '../contracts.js'
 import { getBaselineCounts } from '../gitops/composer-diff-baseline-data.js'
 import { useDesktopDiff } from '../hooks/useDesktopDiff.js'
-import { gitQueryKeys } from '../query-keys.js'
 import { useGitRendererHost } from '../renderer-host.js'
 
 const emptyStats: GitDiffStats = { fileCount: 0, insertions: 0, deletions: 0 }
@@ -232,6 +233,7 @@ function useGitPresentation<Model>(descriptor: UiPresentation<GitDiffPresentatio
   const owner = useDiffPresentationOwner()
   const { instance, openDetail } = owner
   const requestDetail = useEffectEvent(openDetail)
+  const reportError = useEffectEvent(owner.reportError)
   const [view, setView] = useState<{
     instance: UiCapabilityInstance<GitDiffPresentationState>
     session: UiPresentationSession<Model>
@@ -243,6 +245,11 @@ function useGitPresentation<Model>(descriptor: UiPresentation<GitDiffPresentatio
       signal: controller.signal,
       onRequestPresentation: () => requestDetail(),
     })
+    const fail = (error: unknown) => {
+      if (!controller.signal.aborted) reportError(error)
+    }
+    void child.ready.catch(fail)
+    void child.closed.catch(fail)
     setView({ instance, session: child })
     return () => {
       controller.abort()
@@ -252,11 +259,17 @@ function useGitPresentation<Model>(descriptor: UiPresentation<GitDiffPresentatio
     view?.instance === instance && !view.session.context.signal.aborted
       ? view.session.context
       : null
-  const model = useSyncExternalStore(
-    context?.state.subscribe ?? subscribeNothing,
-    context?.state.getSnapshot ?? getEmptySnapshot,
-    getEmptySnapshot,
+  // Fast Refresh can retire the session before React releases its old store subscription.
+  const subscribe = useCallback(
+    (listener: () => void) =>
+      context && !context.signal.aborted ? context.state.subscribe(listener) : subscribeNothing(),
+    [context],
   )
+  const getSnapshot = useCallback(
+    () => (context && !context.signal.aborted ? context.state.getSnapshot() : null),
+    [context],
+  )
+  const model = useSyncExternalStore(subscribe, getSnapshot, getEmptySnapshot)
   return { owner, model, context }
 }
 

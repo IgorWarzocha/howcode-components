@@ -1,4 +1,3 @@
-export { BranchSwitchPopover } from './branch-switch-popover.js'
 export { ComposerDiffBaselineSelector } from './composer-diff-baseline-selector.js'
 export { defaultDiffBaseline } from './diff-baseline.js'
 export { DiffPanel } from './diff-panel.js'

@@ -1,0 +1,1 @@
+- Sidebar icon buttons use `Tooltip`, not `data-tooltip`, which fails positioning inside overlays. Inline confirmations use `useDismissibleLayer`; do not add document listeners or selector-based outside-click detection.

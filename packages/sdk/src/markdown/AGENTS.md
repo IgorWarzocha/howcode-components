@@ -1,0 +1,2 @@
+- Inline answer fences render only after a matching closing fence. Retain original source and code-copy access; these are display content, never artifact creation or an interactive runtime.
+- SVG and Mermaid output must pass `sanitizeInlineSvg` and remain isolated image data, not host DOM. Reject resource URLs, execution, foreignObject, animation and CSS. Mermaid input passes preflight before its DOM-dependent renderer runs.

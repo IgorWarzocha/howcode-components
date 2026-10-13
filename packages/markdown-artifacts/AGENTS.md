@@ -1,0 +1,3 @@
+- The serialized service queue owns all checkpoint reads and mutations; disposal closes admission before draining it. Persist records, versions, output cursor and tombstones together with atomic rename, then replace memory. Never recreate deleted identities or regenerate output sequence on restart.
+- Panel requests carry conversation identity on every read/mutation. Output previews use producer-qualified identities and revision snapshots; editable state belongs to the conversation panel, never historical output previews.
+- Bootstrap Prism only before lazy rich-text editor import. Keep rich-text/source/diff toolbar and its CSS inside this component; sanitized Markdown preview must not admit raw active HTML.

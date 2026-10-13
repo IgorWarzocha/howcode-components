@@ -113,11 +113,14 @@ export function useDiffCodeViewItems({
     undefined
   > | null>(null)
   const syncStateRef = useRef<ItemSyncState>({ ids: [], items: new Map() })
+  const syncedInstanceRef =
+    useRef<ReturnType<CodeViewHandle<GitOpsAnnotationMetadata, undefined>['getInstance']>>(
+      undefined,
+    )
 
   const setHandle = useCallback(
     (nextHandle: CodeViewHandle<GitOpsAnnotationMetadata, undefined> | null) => {
       codeViewRef.current = nextHandle
-      if (!nextHandle) syncStateRef.current = { ids: [], items: new Map() }
       setHandleState(nextHandle)
     },
     [codeViewRef],
@@ -126,6 +129,11 @@ export function useDiffCodeViewItems({
   useEffect(() => {
     const instance = handle?.getInstance()
     if (!(handle && instance)) return
+    // Callback refs can detach during source refresh without retiring Pierre's instance.
+    if (syncedInstanceRef.current !== instance) {
+      syncedInstanceRef.current = instance
+      syncStateRef.current = { ids: [], items: new Map() }
+    }
 
     const previous = syncStateRef.current
     // Persist remapped review anchors on every edit, but do not echo them back into

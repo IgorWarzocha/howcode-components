@@ -1,0 +1,3 @@
+- Find navigation reveals folded rows through `useTimelineRowReveal`; preserve history-load-before-reveal ordering.
+- Keep `data-workspace-chat-content` on the padded timeline content owner: workspace docking measures it even while chat is hidden.
+- Release scroll frames, observers, command subscriptions and find highlights on generation retirement. Host persistence and stream execution must not depend on this renderer being installed.

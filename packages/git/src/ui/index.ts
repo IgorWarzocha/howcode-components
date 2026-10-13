@@ -1,5 +1,4 @@
 export { GitComposerControls } from './composer-controls.js'
-export { BranchSwitchPopover } from './gitops/branch-switch-popover.js'
 export { ComposerDiffBaselineSelector } from './gitops/composer-diff-baseline-selector.js'
 export { defaultDiffBaseline } from './gitops/diff-baseline.js'
 export { DiffPanel } from './gitops/diff-panel.js'

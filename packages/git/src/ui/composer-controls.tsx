@@ -1,8 +1,11 @@
+import { useGitPresentation } from '@howaboua/howcode-sdk/git-renderer'
 import { compactIconButtonClass } from '@howaboua/howcode-sdk/ui/classes'
 import { cn } from '@howaboua/howcode-sdk/utils/cn'
 import { GitBranch } from 'lucide-react'
 import type { ComponentProps } from 'react'
+import { isGitDiffPreferences } from '../diff-preferences-port.js'
 import { ComposerDiffBaselineSelector, getGitOpsEntryButtonClass } from './gitops/index.js'
+import { useGitRepositoryState } from './hooks/useGitRepositoryState.js'
 import { useGitEnabled } from './renderer-host.js'
 import { useGitDiffSummary } from './workspace/diff-presentation.js'
 
@@ -35,7 +38,7 @@ export function GitComposerControls({
 }: {
   selector: Omit<
     ComponentProps<typeof ComposerDiffBaselineSelector>,
-    'branch' | 'directoryGitState'
+    'branch' | 'directoryGitState' | 'selectedBaseline' | 'onSelectBaseline'
   > & {
     directoryGitState:
       | ComponentProps<typeof ComposerDiffBaselineSelector>['directoryGitState']
@@ -44,8 +47,13 @@ export function GitComposerControls({
   showGitOps: boolean
 }) {
   const enabled = useGitEnabled()
+  const repository = useGitRepositoryState(selector.directoryId)
+  const presentation = useGitPresentation()
+  const preferences = isGitDiffPreferences(presentation?.preferences)
+    ? presentation.preferences
+    : null
   if (!enabled) return null
-  const gitState = selector.directoryGitState
+  const gitState = repository.data ?? null
   const gitVisualMode = gitState?.isGitRepo
     ? gitState.fileCount > 0
       ? 'dirty'
@@ -53,11 +61,13 @@ export function GitComposerControls({
     : 'not-git'
   return (
     <>
-      {gitState?.isGitRepo ? (
+      {gitState?.isGitRepo && preferences ? (
         <ComposerDiffBaselineSelector
           {...selector}
           branch={gitState.branch}
           directoryGitState={gitState}
+          selectedBaseline={preferences.baseline}
+          onSelectBaseline={preferences.onSetBaseline}
         />
       ) : null}
       {showGitOps ? <GitOpsEntryButton gitVisualMode={gitVisualMode} /> : null}

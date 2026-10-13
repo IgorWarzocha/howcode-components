@@ -167,6 +167,10 @@
   },
   "overrides": [
     {
+      "includes": ["dev/git/style.css"],
+      "css": { "parser": { "tailwindDirectives": true } }
+    },
+    {
       "includes": ["**/*.d.ts", "**/*.config.{js,ts,mjs,cjs}", "**/scripts/**"],
       "linter": {
         "rules": {

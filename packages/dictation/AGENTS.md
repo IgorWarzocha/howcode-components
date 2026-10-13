@@ -1,0 +1,4 @@
+- Draft-input hooks receive the admitted host explicitly; generation Providers are siblings, not ancestors of Composer. Native imports belong only in the service entrypoint; renderer capture owns microphones, audio nodes and scope cancellation.
+- Multiple draft inputs coexist. Route shortcuts to the capture/start/flush owner, then the focused input, then the ordinary composer; consume once and release registration on unmount.
+- Preferences seed once from legacy app data; package settings are authoritative thereafter. Keep the existing `models/whisper` directory, and drain native work before generation disposal completes.
+- Renderer settings and capture requests enter the public host contribution; forward both to native service methods when changing that contract, not just transcription/model operations.

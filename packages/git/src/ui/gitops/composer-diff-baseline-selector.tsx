@@ -2,6 +2,7 @@ import {
   notifyComposerPopoverOpened,
   useComposerPopoverDismissSignal,
 } from '@howaboua/howcode-sdk/composer/composer-popover-coordination'
+import { gitQueryKeys } from '@howaboua/howcode-sdk/git-query-keys'
 import { useDismissibleLayer } from '@howaboua/howcode-sdk/hooks/useDismissibleLayer'
 import { cn } from '@howaboua/howcode-sdk/utils/cn'
 import { useQuery } from '@tanstack/react-query'
@@ -12,7 +13,6 @@ import type {
   DirectoryDiffBaseline,
   DirectoryGitState,
 } from '../contracts.js'
-import { gitQueryKeys } from '../query-keys.js'
 import { useGitRendererHost } from '../renderer-host.js'
 import { useGitDiffSummary } from '../workspace/diff-presentation.js'
 import { type getBaselineCounts, matchesCommitSearch } from './composer-diff-baseline-data.js'
