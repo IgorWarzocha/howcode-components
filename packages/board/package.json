@@ -1,0 +1,30 @@
+{
+  "name": "@howaboua/howcode-board",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./service": {
+      "types": "./dist/service.d.ts",
+      "default": "./dist/service.js"
+    }
+  },
+  "dependencies": {
+    "@earendil-works/pi-durable": "1.3.0",
+    "@howaboua/pi-durable-board": "file:../../../pi-durable-components/dist/howaboua-pi-durable-board-0.1.0-8791b809.tgz"
+  },
+  "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*"
+  },
+  "howcode": {
+    "service": "./service",
+    "durable": [
+      "@howaboua/pi-durable-board"
+    ]
+  }
+}

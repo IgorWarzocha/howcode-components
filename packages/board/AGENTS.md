@@ -1,0 +1,2 @@
+- Select Board independently of Agents. Do not enable it alongside portable Agents before 0.6, which already owns the board tool and notice hooks. Upgrade that dependency and migrate saved selections together before resuming affected conversations; preserve board documents.
+- This adapter does not wire Agents' optional `board_thread_id` handoff. Do not introduce a peer-service locator or make Board depend on Agents to supply it.
