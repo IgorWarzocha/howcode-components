@@ -6,7 +6,7 @@ export function resolveSlashCommandAfterLoad(input: {
   getComposerSlashCommands: ComposerServices['getComposerSlashCommands']
   commandScopeKey: string
   commandScopeKeyRef: { current: string }
-  composerProfile: 'general' | 'coding'
+
   draft: string
   draftRef: { current: string }
   directoryId: string
@@ -17,7 +17,6 @@ export function resolveSlashCommandAfterLoad(input: {
     .getComposerSlashCommands({
       directoryId: input.directoryId,
       conversationId: input.conversationId,
-      composerProfile: input.composerProfile,
     })
     .then((nextCommands) => {
       if (
@@ -39,7 +38,7 @@ export function tryResolveSlashDraft(input: {
   commandScopeKey: string
   commandScopeKeyRef: { current: string }
   commands: ComposerSlashCommand[]
-  composerProfile: 'general' | 'coding'
+
   dismiss: () => void
   draft: string
   draftCommand: ComposerSlashCommand | null

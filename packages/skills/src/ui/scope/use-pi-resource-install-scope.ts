@@ -32,7 +32,7 @@ export function usePiResourceInstallScope({
   }, [subscribeDirectoryTarget])
 
   useEffect(() => {
-    notifyDirectoryScopeActive(installScope === 'directory' || installScope === 'chat')
+    notifyDirectoryScopeActive(installScope === 'directory')
     return () => notifyDirectoryScopeActive(false)
   }, [installScope])
 

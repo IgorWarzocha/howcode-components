@@ -93,7 +93,6 @@ export function SkillsView({
             counts={{
               global: controller.globalSkillCount,
               directory: controller.directorySkillCount,
-              chat: controller.chatSkillCount,
             }}
             onChange={controller.setInstallScope}
           />

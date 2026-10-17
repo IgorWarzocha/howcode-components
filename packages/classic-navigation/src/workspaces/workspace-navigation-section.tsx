@@ -28,12 +28,7 @@ type WorkspaceNavigationSectionProps = {
   selectedChatId: string | null
   onCreateWorkspace: (name: string) => Promise<unknown>
   onSelectWorkspace: (workspaceId: string | null) => void
-  onChatOpen: (
-    directoryId: string,
-    chatId: string,
-    conversationId: string,
-    composerProfile?: 'general' | 'coding',
-  ) => void
+  onChatOpen: (directoryId: string, chatId: string, conversationId: string) => void
   onNewChat: (workspaceId: string | null) => void
   onAction: NavigationActionInvoker
   folderCreation?: ReactNode
@@ -114,12 +109,7 @@ export function WorkspaceNavigationSection({
   const renderWorkspace = (workspace: Workspace) => {
     const openConversation = (conversation: PluginConversation) => {
       onSelectWorkspace(workspace.id)
-      onChatOpen(
-        conversation.directoryId,
-        conversation.id,
-        conversation.id,
-        conversation.composerProfile,
-      )
+      onChatOpen(conversation.directoryId, conversation.id, conversation.id)
     }
     const contributions = renderWorkspaceSidebar({
       workspaceId: workspace.id,

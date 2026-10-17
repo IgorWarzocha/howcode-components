@@ -1,5 +1,5 @@
 export const desktopQueryKeys = {
-  configuredPiSkills: (directoryPath: string | null, chat: boolean) =>
-    ['skills', 'configured', directoryPath, chat] as const,
+  configuredPiSkills: (directoryPath: string | null) =>
+    ['skills', 'configured', directoryPath] as const,
   piSkillCatalog: (query: string, limit: number) => ['skills', 'catalog', query, limit] as const,
 }

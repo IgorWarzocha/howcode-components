@@ -19,7 +19,6 @@ export async function pathExists(targetPath: string) {
 
 export type SkillsPathsHost = {
   agentDirectory: () => string
-  chatDirectory: () => string
   agentsSkillsPathsEnabled: () => boolean
 }
 export type SkillsPaths = ReturnType<typeof createSkillsPaths>
@@ -40,20 +39,12 @@ export function createSkillsPaths(host: SkillsPathsHost) {
     return path.join(path.resolve(directoryPath), '.pi', 'skills')
   }
 
-  function getChatNativeSkillsDir() {
-    return path.join(host.chatDirectory(), '.pi', 'skills')
-  }
-
   function getDirectoryInteropSkillsDir(directoryPath?: string | undefined | null | undefined) {
     if (!directoryPath?.trim()) {
       return null
     }
 
     return path.join(path.resolve(directoryPath), '.agents', 'skills')
-  }
-
-  function getChatInteropSkillsDir() {
-    return path.join(host.chatDirectory(), '.agents', 'skills')
   }
 
   function getGlobalSkillsDirs() {
@@ -65,12 +56,6 @@ export function createSkillsPaths(host: SkillsPathsHost) {
       getDirectoryNativeSkillsDir(directoryPath),
       getDirectoryInteropSkillsDir(directoryPath),
     ].filter((skillsDirPath): skillsDirPath is string => Boolean(skillsDirPath))
-  }
-
-  function getChatSkillsDirs() {
-    return [getChatNativeSkillsDir(), getChatInteropSkillsDir()].filter(
-      (skillsDirPath): skillsDirPath is string => Boolean(skillsDirPath),
-    )
   }
 
   function getActiveGlobalSkillsRoot() {
@@ -85,17 +70,11 @@ export function createSkillsPaths(host: SkillsPathsHost) {
       : getDirectoryNativeSkillsDir(directoryPath)
   }
 
-  function getActiveChatSkillsRoot() {
-    return host.agentsSkillsPathsEnabled() ? getChatInteropSkillsDir() : getChatNativeSkillsDir()
-  }
-
   return {
     getGlobalSkillsDirs,
     getDirectorySkillsDirs,
-    getChatSkillsDirs,
     getActiveGlobalSkillsRoot,
     getActiveDirectorySkillsRoot,
-    getActiveChatSkillsRoot,
   }
 }
 

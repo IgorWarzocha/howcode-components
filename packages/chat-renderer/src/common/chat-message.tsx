@@ -164,6 +164,14 @@ function UserMessageBlock({ message }: { message: ProseMessage }) {
     <div
       className={`group/message relative w-full min-w-0 border px-3 py-2 pr-11 ${appTypeReadableClass} text-[color:var(--text)] ${chatUserMessageClass}`}
     >
+      {message.author ? (
+        <div
+          className={`mb-1 break-words ${appTypeMetaStrongClass} text-[color:var(--muted)] [overflow-wrap:anywhere]`}
+          data-no-find-highlight="true"
+        >
+          {message.author.name}
+        </div>
+      ) : null}
       <div className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
         {getParagraphRenderItems(message.content).map(({ key, paragraph }) => (
           <MarkdownContent

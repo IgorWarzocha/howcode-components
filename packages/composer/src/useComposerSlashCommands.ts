@@ -30,7 +30,7 @@ type UseComposerSlashCommandsOptions = {
   draft: string
   directoryId: string
   conversationId: string | null
-  composerProfile?: 'general' | 'coding'
+
   setDraft: (draft: string) => void
   send: () => void
   onOpenSettingsView: (target?: SettingsOpenTarget) => void
@@ -44,7 +44,7 @@ export function useComposerSlashCommands({
   draft,
   directoryId,
   conversationId,
-  composerProfile = 'coding',
+
   setDraft,
   send,
   onOpenSettingsView,
@@ -59,7 +59,7 @@ export function useComposerSlashCommands({
   const candidateFilter = getSlashCommandFilter(draft)
   const filter = draft === dismissedDraft ? null : candidateFilter
   const open = filter !== null
-  const commandScopeKey = `${directoryId}\0${conversationId ?? ''}\0${composerProfile}`
+  const commandScopeKey = `${directoryId}\0${conversationId ?? ''}`
   const draftRef = useLatestRef(draft)
   const commandScopeKeyRef = useLatestRef(commandScopeKey)
   const filteredCommands = useMemo(
@@ -148,7 +148,7 @@ export function useComposerSlashCommands({
         commandScopeKey,
         commandScopeKeyRef,
         commands,
-        composerProfile,
+
         dismiss,
         draft,
         draftCommand: getDraftCommand(),
@@ -205,7 +205,7 @@ export function useComposerSlashCommands({
     setCommands([])
     setSelectedIndex(0)
     setLoading(true)
-    void getComposerSlashCommands({ directoryId, conversationId, composerProfile })
+    void getComposerSlashCommands({ directoryId, conversationId })
       .then((nextCommands) => {
         if (!cancelled) {
           setCommands(nextCommands)
@@ -225,7 +225,7 @@ export function useComposerSlashCommands({
     return () => {
       cancelled = true
     }
-  }, [composerProfile, open, directoryId, conversationId, getComposerSlashCommands])
+  }, [open, directoryId, conversationId, getComposerSlashCommands])
 
   useEffect(() => {
     void commandScopeKey

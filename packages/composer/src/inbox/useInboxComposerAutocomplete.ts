@@ -11,7 +11,7 @@ import type { InboxComposerOverlayState } from './useInboxComposerOverlayState.j
 export function useInboxComposerAutocomplete(
   props: Pick<InboxComposerProps, 'onOpenSettingsView' | 'onStartNewSession' | 'reply' | 'chat'>,
   input: Pick<InboxComposerInput, 'attachPickerAttachments' | 'setDraftValue'>,
-  actions: Pick<InboxComposerActions, 'composerProfile' | 'send'>,
+  actions: Pick<InboxComposerActions, 'send'>,
   overlay: InboxComposerOverlayState,
 ) {
   const slashCommands = useComposerSlashCommands({
@@ -20,7 +20,7 @@ export function useInboxComposerAutocomplete(
     conversationId: props.chat.conversationId,
     setDraft: input.setDraftValue,
     send: () => void actions.send(),
-    composerProfile: actions.composerProfile,
+
     onOpenSettingsView: props.onOpenSettingsView,
     onStartNewSession: props.onStartNewSession,
   })
@@ -28,7 +28,7 @@ export function useInboxComposerAutocomplete(
     draft: props.reply.draft,
     directoryId: props.chat.directoryId,
     conversationId: props.chat.conversationId,
-    composerProfile: actions.composerProfile,
+
     setDraft: input.setDraftValue,
   })
   const fileMentions = useComposerFileMentions({

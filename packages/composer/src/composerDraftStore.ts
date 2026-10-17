@@ -29,6 +29,7 @@ type ComposerDraftStoreOptions = PersistedRecordStoreOptions
 
 const DEFAULT_STORAGE_KEY = 'howcode:composer-drafts:v1'
 const DEFAULT_DEBOUNCE_MS = 320
+const legacyNewChatDraftKeyPattern = /^(project:.*):(?:chat|code):new-thread$/
 
 function cloneAttachments(attachments: ComposerAttachment[]) {
   return attachments.map((attachment) => ({ ...attachment }))
@@ -99,11 +100,9 @@ function serializeDrafts(
 }
 
 export function getComposerDraftChatId({
-  composerProfile = 'coding',
   directoryId,
   conversationId,
 }: {
-  composerProfile?: 'general' | 'coding'
   directoryId: string
   conversationId: string | null
 }) {
@@ -111,9 +110,7 @@ export function getComposerDraftChatId({
     return `session:${conversationId}`
   }
 
-  return directoryId.length > 0
-    ? `project:${directoryId}:${composerProfile === 'general' ? 'chat' : 'code'}:new-thread`
-    : null
+  return directoryId.length > 0 ? `project:${directoryId}:new-thread` : null
 }
 
 export function createComposerDraftStore({
@@ -129,6 +126,24 @@ export function createComposerDraftStore({
     recordKey: 'draftsByThreadId',
     toEntry: toDraft,
   })
+  // Collapse legacy mode-specific new-chat drafts without discarding either editor's content.
+  for (const [key, draft] of Object.entries(draftsByChatId)) {
+    const match = legacyNewChatDraftKeyPattern.exec(key)
+    if (!match) continue
+    const unifiedKey = `${match[1]}:new-thread`
+    const existing = draftsByChatId[unifiedKey]
+    draftsByChatId[unifiedKey] = existing
+      ? {
+          prompt: [...new Set([existing.prompt, draft.prompt].filter(Boolean))].join('\n\n'),
+          attachments: [...existing.attachments, ...draft.attachments].filter(
+            (attachment, index, all) =>
+              all.findIndex((candidate) => candidate.path === attachment.path) === index,
+          ),
+          pickerOpen: existing.pickerOpen || draft.pickerOpen,
+        }
+      : draft
+    delete draftsByChatId[key]
+  }
   let draftCount = Object.keys(draftsByChatId).length
   let destroyed = false
 

@@ -27,7 +27,7 @@ type UseComposerSkillMentionsOptions = {
   draft: string
   directoryId: string
   conversationId: string | null
-  composerProfile?: 'general' | 'coding'
+
   setDraft: (draft: string) => void
 }
 
@@ -35,7 +35,7 @@ export function useComposerSkillMentions({
   draft,
   directoryId,
   conversationId,
-  composerProfile = 'coding',
+
   setDraft,
 }: UseComposerSkillMentionsOptions) {
   const { getComposerSkills } = useComposerServices()
@@ -104,7 +104,7 @@ export function useComposerSkillMentions({
     setSkills([])
     setSelectedIndex(0)
     setLoading(true)
-    void getComposerSkills({ directoryId, conversationId, composerProfile })
+    void getComposerSkills({ directoryId, conversationId })
       .then((nextSkills) => {
         if (!cancelled) setSkills(nextSkills)
       })
@@ -118,7 +118,7 @@ export function useComposerSkillMentions({
     return () => {
       cancelled = true
     }
-  }, [composerProfile, open, directoryId, conversationId, getComposerSkills])
+  }, [open, directoryId, conversationId, getComposerSkills])
 
   useEffect(() => {
     if (selectedIndex >= filteredSkills.length) {

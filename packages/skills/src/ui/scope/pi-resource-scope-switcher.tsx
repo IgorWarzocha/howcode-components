@@ -8,7 +8,6 @@ const installScopeOptions: ReadonlyArray<{
 }> = [
   { value: 'global', label: 'Global' },
   { value: 'directory', label: 'Workspace' },
-  { value: 'chat', label: 'Chat' },
 ]
 
 export function PiResourceScopeSwitcher({

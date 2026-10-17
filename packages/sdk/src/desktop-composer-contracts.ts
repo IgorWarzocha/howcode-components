@@ -38,14 +38,12 @@ export type ComposerFileSearchEntry = ComposerFilePickerEntry & {
   relativePath: string
 }
 
-export type ComposerProfile = 'general' | 'coding'
-
 export type ComposerStateRequest = {
-  /** Omitted uses compatibility defaults. An empty array selects no extensions. */
+  /** Explicit extension selection. An empty array selects no extensions. */
   composerExtensions?: ComposerExtensionSelection | undefined
   directoryId?: string | undefined | null | undefined
   conversationId?: string | undefined | null | undefined
-  composerProfile?: ComposerProfile | null | undefined
+
   composerModelSelection?: { provider: string | undefined; id: string } | null
   composerUseDefaultModel?: boolean | undefined
   composerThinkingLevel?: ComposerThinkingLevel | null | undefined

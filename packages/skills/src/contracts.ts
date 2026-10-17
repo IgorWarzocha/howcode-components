@@ -29,17 +29,14 @@ export type PiSkillsService = {
   }) => Promise<PiSkillCatalogPage>
   listConfiguredPiSkills: (request?: {
     directoryPath?: string | null | undefined
-    chat?: boolean | undefined
   }) => Promise<PiConfiguredSkill[]>
   installPiSkill: (request: {
     source: string
     local?: boolean | undefined
     directoryPath?: string | null | undefined
-    chat?: boolean | undefined
   }) => Promise<PiSkillMutationResult>
   removePiSkill: (request: {
     installedPath: string
     directoryPath?: string | null | undefined
-    chat?: boolean | undefined
   }) => Promise<PiSkillMutationResult>
 }

@@ -5,10 +5,6 @@ function getComposerSubmitHint(composerSendMode: ComposerSendMode) {
   return composerSendMode === 'cmd-enter' ? 'Cmd/Ctrl+Enter sends' : 'Enter sends'
 }
 
-function getComposerNewlineHint(composerSendMode: ComposerSendMode) {
-  return composerSendMode === 'cmd-enter' ? 'Enter for a new line' : 'Shift+Enter for a new line'
-}
-
 export function getComposerPlaceholderText(input: {
   activeView: ComposerProps['activeView']
   composerSendMode: ComposerSendMode
@@ -26,9 +22,6 @@ export function getComposerPlaceholderText(input: {
     return `Type Other · ${submitHint} · ${emptySubmitHint} · ←/→ questions · Esc dismisses`
   }
   const submitHint = getComposerSubmitHint(input.composerSendMode)
-  if (input.activeView === 'chat') {
-    return `Hover to type · ${submitHint} · ${getComposerNewlineHint(input.composerSendMode)}`
-  }
   return `Hover to type · / commands · @ files · ${submitHint}`
 }
 

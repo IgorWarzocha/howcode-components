@@ -3,8 +3,7 @@ import * as Schema from 'effect/Schema'
 import { createSkillsService } from '../service.js'
 
 const directoryPath = Schema.optionalKey(Schema.NullOr(Schema.String))
-const chat = Schema.optionalKey(Schema.Boolean)
-const configuredRequest = Schema.Struct({ directoryPath, chat })
+const configuredRequest = Schema.Struct({ directoryPath })
 const searchRequest = Schema.Struct({
   query: Schema.optionalKey(Schema.NullOr(Schema.String)),
   limit: Schema.optionalKey(Schema.NullOr(Schema.Number)),
@@ -13,9 +12,8 @@ const installRequest = Schema.Struct({
   source: Schema.String,
   local: Schema.optionalKey(Schema.Boolean),
   directoryPath,
-  chat,
 })
-const removeRequest = Schema.Struct({ installedPath: Schema.String, directoryPath, chat })
+const removeRequest = Schema.Struct({ installedPath: Schema.String, directoryPath })
 
 export const skillsServiceContribution = {
   create(host) {

@@ -1,5 +1,5 @@
 - Composer owns main and Inbox editors, draft/attachment state, suggestions, queued cancellation and submission cleanup. Host callbacks retain runtime admission and execution; peer footer slots never import peer feature implementations.
-- Draft version 1 stores `draftsByThreadId`; preserve that field and existing draft-key namespaces. Inbox drafts remain ephemeral and reset with chat identity.
+- Draft version 1 stores `draftsByThreadId`; preserve session keys and migrate legacy mode-specific new-chat keys into one directory key without dropping conflicting content. Inbox drafts remain ephemeral and reset with chat identity.
 - Create/hydrate draft stores in generation Provider layout setup, after the retiring Provider flushes and destroys its store. Draft edits update the owned store synchronously; retired callbacks cannot mutate or persist. Never acquire persistence listeners at module import.
 - Peer draft handoffs target the mounted main editor, not Inbox or whichever draft was last active. Append through its owned setter without submitting or replacing attachments; reject locked and retired receivers before acknowledging transfer.
 - Await Dictation's flush before submission; scope changes cancel capture and ignore stale completions. Remount editors when the admitted draft-input generation changes: hook bindings must remain invariant within a mount.

@@ -5,6 +5,7 @@ import type { TimelineRow, TimelineTurnItem } from './timeline-row.js'
 export function getMessagePreview(message: Message) {
   switch (message.role) {
     case 'user':
+      return [message.author?.name, message.content.join(' ').trim()].filter(Boolean).join(' — ')
     case 'branchSummary':
     case 'compactionSummary':
       return message.content.join(' ').trim()

@@ -26,7 +26,7 @@ export function ComposerPromptFooter({
   trailingFooter,
   conversationActions,
   activeView,
-  composerProfile = 'coding',
+
   compact,
   isStreaming,
   messages,
@@ -44,7 +44,7 @@ export function ComposerPromptFooter({
   trailingFooter?: ReactNode
   conversationActions?: ReactNode
   activeView: View
-  composerProfile?: 'general' | 'coding'
+
   compact: () => Promise<void>
   isStreaming: boolean
   messages?: Message[] | undefined
@@ -81,7 +81,7 @@ export function ComposerPromptFooter({
           return runComposerAction(
             'settings.update',
             {
-              key: composerProfile === 'general' ? 'chatModel' : 'codeModel',
+              key: 'defaultModel',
               provider: availableModel.provider,
               modelId: availableModel.id,
             },
@@ -103,7 +103,7 @@ export function ComposerPromptFooter({
       onSelectThinkingLevel={(level) => {
         if (isConversationComposerView(activeView) && !persistedConversationId) {
           return runComposerAction('settings.update', {
-            key: composerProfile === 'general' ? 'chatThinkingLevel' : 'codeThinkingLevel',
+            key: 'defaultThinkingLevel',
             value: level,
           })
         }

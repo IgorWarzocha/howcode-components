@@ -6,7 +6,6 @@ import type {
   ComposerStreamingBehavior,
 } from '../host-contracts.js'
 import type { InboxComposerChat } from './inbox-contract.js'
-import { getInboxChatComposerProfile } from './inbox-contract.js'
 
 export function createInboxReplySubmission(input: {
   attachments: ComposerAttachment[]
@@ -35,7 +34,7 @@ export function createInboxReplySubmission(input: {
       attachments: isCompactCommand ? [] : input.attachments,
       suppressInbox: true,
       streamingBehavior: input.streamingBehavior,
-      composerProfile: getInboxChatComposerProfile(input.chat),
+
       branchName: input.chat.branchName,
     },
   }

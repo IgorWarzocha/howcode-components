@@ -31,18 +31,16 @@ export function useSkillsController({
     usePiResourcePendingActions()
 
   const configuredSkillsQuery = useQuery({
-    queryKey: desktopQueryKeys.configuredPiSkills(directoryPath, true),
-    queryFn: () => service.listConfiguredPiSkills({ directoryPath, chat: true }),
+    queryKey: desktopQueryKeys.configuredPiSkills(directoryPath),
+    queryFn: () => service.listConfiguredPiSkills({ directoryPath }),
     staleTime: 30_000,
     enabled: desktopSkillsAvailable,
   })
 
   const configuredSkills = configuredSkillsQuery.data ?? EMPTY_CONFIGURED_SKILLS
-  const activeScope =
-    installScope === 'chat' ? 'chat' : installScope === 'directory' ? 'directory' : 'user'
+  const activeScope = installScope === 'directory' ? 'directory' : 'user'
   const globalSkillCount = configuredSkills.filter((skill) => skill.scope === 'user').length
   const directorySkillCount = configuredSkills.filter((skill) => skill.scope === 'directory').length
-  const chatSkillCount = configuredSkills.filter((skill) => skill.scope === 'chat').length
   const visibleConfiguredSkills = useMemo(
     () => configuredSkills.filter((skill) => skill.scope === activeScope),
     [activeScope, configuredSkills],
@@ -53,7 +51,7 @@ export function useSkillsController({
   )
   const invalidateConfiguredSkillsCaches = (skills?: PiConfiguredSkill[]) => {
     if (skills) {
-      queryClient.setQueryData(desktopQueryKeys.configuredPiSkills(directoryPath, true), skills)
+      queryClient.setQueryData(desktopQueryKeys.configuredPiSkills(directoryPath), skills)
     }
 
     void queryClient.invalidateQueries({
@@ -76,16 +74,11 @@ export function useSkillsController({
     try {
       const result = await service.installPiSkill({
         source: normalizedSource,
-        local: installScope === 'directory' || installScope === 'chat',
+        local: installScope === 'directory',
         directoryPath: normalizedDirectoryPath,
-        chat: installScope === 'chat',
       })
 
-      if (installScope === 'chat' && result?.configuredSkills) {
-        invalidateConfiguredSkillsCaches(result.configuredSkills)
-      } else {
-        invalidateConfiguredSkillsCaches()
-      }
+      invalidateConfiguredSkillsCaches(result.configuredSkills)
 
       return true
     } catch (error) {
@@ -106,14 +99,9 @@ export function useSkillsController({
       const result = await service.removePiSkill({
         installedPath: configuredSkill.installedPath,
         directoryPath,
-        chat: configuredSkill.scope === 'chat',
       })
 
-      if (configuredSkill.scope === 'chat' && result?.configuredSkills) {
-        invalidateConfiguredSkillsCaches(result.configuredSkills)
-      } else {
-        invalidateConfiguredSkillsCaches()
-      }
+      invalidateConfiguredSkillsCaches(result.configuredSkills)
     } catch (error) {
       setActionError(getActionError(error))
     } finally {
@@ -125,7 +113,6 @@ export function useSkillsController({
     actionError,
     desktopSkillsAvailable,
     globalSkillCount,
-    chatSkillCount,
     handleInstall,
     handleRemove,
     hasPendingInstall,

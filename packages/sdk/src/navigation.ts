@@ -13,7 +13,6 @@ export type NavigationChat = {
   pinned?: boolean | undefined
   workspaceId: string | null
   directoryId: string
-  composerProfile: 'general' | 'coding'
 }
 export type Workspace = {
   id: string
@@ -37,7 +36,6 @@ export type NavigationInboxChat = {
   preview: string | null
   running: boolean
   unread: boolean
-  composerProfile?: 'general' | 'coding' | undefined
 }
 export type NavigationActionPayloads = {
   'workspace.collapse': { workspaceId: string; value: boolean }
@@ -86,12 +84,7 @@ export type NavigationProps = {
   onCreateWorkspace: (name: string) => Promise<unknown>
   onSelectWorkspace: (workspaceId: string | null) => void
   onNewChat: (workspaceId: string | null) => void
-  onChatOpen: (
-    directoryId: string,
-    chatId: string,
-    conversationId: string,
-    composerProfile?: 'general' | 'coding',
-  ) => void
+  onChatOpen: (directoryId: string, chatId: string, conversationId: string) => void
   onDismissInboxChat: (chat: NavigationInboxChat) => void
   onSelectInboxChat: (chat: NavigationInboxChat) => void
   directoryTools: SidebarDirectoryTools

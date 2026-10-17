@@ -16,6 +16,7 @@ import {
   type ActionHandlerResult,
   handledAction,
   type SidebarServiceHost,
+  unhandledAction,
 } from './service-contracts.js'
 
 export type {
@@ -87,7 +88,16 @@ export function createSidebarService(host: SidebarServiceHost) {
   return {
     requests: {
       handleAction: (input: unknown) =>
-        run(() => {
+        run(async () => {
+          const { action } = Schema.decodeUnknownSync(Schema.Struct({ action: Schema.String }))(
+            input,
+          )
+          if (
+            action !== 'git.switch-branch' &&
+            action !== 'chat.assign-branch' &&
+            !action.startsWith('worktrees.')
+          )
+            return unhandledAction()
           const request = Schema.decodeUnknownSync(ActionRequest)(input)
           const { worktrees, ...fields } = request.payload
           return handleAction(request.action, {

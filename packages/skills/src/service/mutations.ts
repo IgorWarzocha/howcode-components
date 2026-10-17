@@ -53,9 +53,7 @@ export function createSkillMutations(paths: SkillsPaths) {
   function getInstallTargetRootPath(request: {
     local?: boolean | undefined
     directoryPath?: string | undefined | null | undefined
-    chat?: boolean | undefined
   }) {
-    if (request.chat) return paths.getActiveChatSkillsRoot()
     return request.local
       ? paths.getActiveDirectorySkillsRoot(request.directoryPath)
       : paths.getActiveGlobalSkillsRoot()
@@ -96,7 +94,6 @@ export function createSkillMutations(paths: SkillsPaths) {
     source: string
     local?: boolean | undefined
     directoryPath?: string | undefined | null | undefined
-    chat?: boolean | undefined
   }): Promise<PiSkillMutationResult> {
     const parsedSource = parseSkillSource(request.source)
     if (!parsedSource) {
@@ -128,7 +125,6 @@ export function createSkillMutations(paths: SkillsPaths) {
       normalizedSource: parsedSource.normalizedSource,
       configuredSkills: await listConfiguredPiSkills(paths, {
         directoryPath: request.directoryPath ?? null,
-        chat: request.chat,
       }),
     }
   }
@@ -136,15 +132,12 @@ export function createSkillMutations(paths: SkillsPaths) {
   async function removePiSkill(request: {
     installedPath: string
     directoryPath?: string | undefined | null | undefined
-    chat?: boolean | undefined
   }): Promise<PiSkillMutationResult> {
     const globalRootPaths = paths.getGlobalSkillsDirs()
     const directoryRootPaths = paths.getDirectorySkillsDirs(request.directoryPath)
-    const chatRootPaths = paths.getChatSkillsDirs()
     const installedPath = resolveRemovableSkillPath(request.installedPath, [
       ...globalRootPaths,
       ...directoryRootPaths,
-      ...chatRootPaths,
     ])
 
     const isGlobalSkill = globalRootPaths.some((rootPath) =>
@@ -153,11 +146,8 @@ export function createSkillMutations(paths: SkillsPaths) {
     const isDirectorySkill = directoryRootPaths.some((rootPath) =>
       isPathWithinRootDescendant(installedPath, rootPath),
     )
-    const isChatSkill = chatRootPaths.some((rootPath) =>
-      isPathWithinRootDescendant(installedPath, rootPath),
-    )
 
-    if (!(isGlobalSkill || isDirectorySkill || isChatSkill)) {
+    if (!(isGlobalSkill || isDirectorySkill)) {
       throw new Error('That skill cannot be removed from here.')
     }
 
@@ -168,7 +158,6 @@ export function createSkillMutations(paths: SkillsPaths) {
       normalizedSource: installedPath,
       configuredSkills: await listConfiguredPiSkills(paths, {
         directoryPath: request.directoryPath ?? null,
-        chat: request.chat,
       }),
     }
   }

@@ -1,6 +1,5 @@
 import type { PluginRendererHost } from './plugins.js'
 export type Chat = {
-  composerProfile?: 'general' | 'coding' | undefined
   id: string
   title: string
   age: string
@@ -106,7 +105,7 @@ export type SidebarActionPayload = {
   worktreeDirectory?: string | undefined
   branchName?: string | null | undefined
   conversationId?: string | undefined
-  composerProfile?: 'general' | 'coding' | undefined
+
   chatId?: string | undefined
   chatIds?: string[] | undefined
   value?: string | undefined

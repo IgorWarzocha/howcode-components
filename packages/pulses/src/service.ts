@@ -316,7 +316,6 @@ function create(host: PluginServiceHost): PluginServiceInstance {
           id,
           workspaceId: workspaceFromKey(item.key),
           directoryId: reference.root,
-          composerProfile: 'general',
         }
       }
       return undefined

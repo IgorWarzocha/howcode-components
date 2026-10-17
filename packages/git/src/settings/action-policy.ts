@@ -92,7 +92,7 @@ export function prepareGitActionPayload(
     composerDirectoryId: string
     activeView: string
     selectedConversationId: string | null
-    composerProfile?: string
+
     workspaceId?: string | null
   },
 ) {
@@ -105,7 +105,7 @@ export function prepareGitActionPayload(
         : typeof payload.conversationId === 'string'
           ? payload.conversationId
           : null,
-    composerProfile: context.composerProfile ?? 'general',
+
     workspaceId: context.workspaceId,
     ...payload,
   }

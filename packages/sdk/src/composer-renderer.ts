@@ -17,6 +17,7 @@ import type { ComposerSendMode, KeybindingOverrides } from './keybindings.js'
 import type { PluginRendererHost } from './plugins.js'
 
 export type ComposerCommand =
+  | 'composer.set-extensions'
   | 'chat.new'
   | 'composer.model'
   | 'composer.thinking'
@@ -28,11 +29,12 @@ export type ComposerCommand =
   | 'settings.update'
 
 export type ComposerCommandPayload = {
+  extensions?: string[] | undefined
   directoryId?: string | undefined
   branchName?: string | null | undefined
   workspaceId?: string | null | undefined
   conversationId?: string | null | undefined
-  composerProfile?: 'general' | 'coding' | undefined
+
   provider?: string | undefined
   modelId?: string | undefined
   level?: ComposerThinkingLevel | undefined
@@ -115,10 +117,12 @@ export type ComposerServices = {
 }
 
 export type ComposerProps = {
+  availableExtensions: { name: string; tools: string[] }[]
+  selectedExtensions: string[]
   services: ComposerServices
   registerDraftReceiver?: RegisterComposerDraftReceiver | undefined
   activeView: string
-  composerProfile?: 'general' | 'coding'
+
   runtime: ComposerRuntimeModel
   messages?: ComposerUsageMessage[] | undefined
   isStreaming: boolean
@@ -160,7 +164,6 @@ export type InboxComposerChat = {
   conversationId: string
   running: boolean
   branchName?: string | null | undefined
-  composerProfile?: 'general' | 'coding' | undefined
 }
 
 export type InboxComposerModelState = Omit<ComposerRuntimeModel, 'isCompacting'>
@@ -198,7 +201,6 @@ export type QueuedPromptsProps = {
 }
 
 export type ComposerModelPickerProps = {
-  composerProfile: 'general' | 'coding'
   availableModels: ComposerModel[]
   availableThinkingLevels: ComposerThinkingLevel[]
   className?: string | undefined

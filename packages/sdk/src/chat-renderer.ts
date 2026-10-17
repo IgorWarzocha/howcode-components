@@ -1,9 +1,17 @@
 import * as Schema from 'effect/Schema'
 import type { ComponentType } from 'react'
 import type { PluginRendererHost } from './plugins.js'
+export type MessageAuthor = {
+  id: string
+  name: string
+  description: string
+}
+
 export type ProseMessage = {
   id: string
   role: 'assistant' | 'user'
+  /** Saved attribution, independent of subsequent changes to the person. */
+  author?: MessageAuthor | undefined
   format?: 'prose' | 'list' | undefined
   content: string[]
   isError?: boolean | undefined

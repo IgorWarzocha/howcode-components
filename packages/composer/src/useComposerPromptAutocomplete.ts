@@ -8,7 +8,7 @@ import { useComposerSlashCommands } from './useComposerSlashCommands.js'
 
 export function useComposerPromptAutocomplete(input: {
   attachAttachments: (attachments: ComposerAttachment[]) => void
-  composerProfile: 'general' | 'coding'
+
   composerPanelRef: RefObject<HTMLDivElement | null>
   draft: string
   onOpenSettingsView: Parameters<typeof useComposerSlashCommands>[0]['onOpenSettingsView']
@@ -29,7 +29,7 @@ export function useComposerPromptAutocomplete(input: {
     draft: input.draft,
     directoryId: input.directoryId,
     conversationId: input.conversationId,
-    composerProfile: input.composerProfile,
+
     setDraft: input.setDraft,
     send: input.send,
     onOpenSettingsView: input.onOpenSettingsView,
@@ -48,7 +48,7 @@ export function useComposerPromptAutocomplete(input: {
     draft: input.draft,
     directoryId: input.directoryId,
     conversationId: input.conversationId,
-    composerProfile: input.composerProfile,
+
     setDraft: input.setDraft,
   })
   const fileMentions = useComposerFileMentions({

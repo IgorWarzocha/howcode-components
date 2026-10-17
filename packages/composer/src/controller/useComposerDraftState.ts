@@ -13,14 +13,12 @@ import { getComposerDraftChatId } from '../composerDraftStore.js'
 import type { ComposerAttachment } from '../host-contracts.js'
 
 export function useComposerDraftState({
-  composerProfile,
   directoryId,
   conversationId,
   openMenu,
   setOpenMenu,
   setErrorMessage,
 }: {
-  composerProfile: 'general' | 'coding'
   directoryId: string
   conversationId: string | null
   openMenu: 'model' | 'picker' | null
@@ -29,14 +27,14 @@ export function useComposerDraftState({
 }) {
   const composerDraftStore = useComposerDraftStore()
   const draftChatId = useMemo(
-    () => getComposerDraftChatId({ composerProfile, directoryId, conversationId }),
-    [composerProfile, directoryId, conversationId],
+    () => getComposerDraftChatId({ directoryId, conversationId }),
+    [directoryId, conversationId],
   )
   const [draft, setDraft] = useState('')
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
   const composerScopeKey = useMemo(
-    () => `${composerProfile}::${directoryId}::${conversationId ?? ''}::${draftChatId ?? ''}`,
-    [composerProfile, draftChatId, directoryId, conversationId],
+    () => `${directoryId}::${conversationId ?? ''}::${draftChatId ?? ''}`,
+    [draftChatId, directoryId, conversationId],
   )
   const activeComposerScopeKeyRef = useLatestRef(composerScopeKey)
   const activeDraftChatIdRef = useLatestRef(draftChatId)

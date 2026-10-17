@@ -18,13 +18,10 @@ export function decodeView(value: unknown): BotView {
 }
 export function decodeConversation(value: unknown): PluginConversation {
   const item = object(value)
-  if (item.composerProfile !== 'general' && item.composerProfile !== 'coding')
-    throw new Error('Invalid conversation profile.')
   return {
     id: string(item.id, 'conversation'),
     workspaceId: item.workspaceId === null ? null : string(item.workspaceId, 'workspace'),
     directoryId: string(item.directoryId, 'directory'),
-    composerProfile: item.composerProfile,
   }
 }
 export function identityPatch(

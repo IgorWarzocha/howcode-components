@@ -9,7 +9,6 @@ export function configuredSkills(
   host: SkillsPathsHost,
   request: {
     directoryPath?: string | null | undefined
-    chat?: boolean | undefined
   } = {},
 ) {
   return listConfiguredPiSkills(createSkillsPaths(host), request)

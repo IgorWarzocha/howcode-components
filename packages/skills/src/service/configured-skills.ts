@@ -60,7 +60,6 @@ function sortConfiguredSkills(skills: PiConfiguredSkill[]) {
   const scopeRank: Record<PiConfiguredSkill['scope'], number> = {
     user: 0,
     directory: 1,
-    chat: 2,
   }
 
   return skills.toSorted((left, right) => {
@@ -78,7 +77,6 @@ export async function listConfiguredPiSkills(
   paths: SkillsPaths,
   request: {
     directoryPath?: string | undefined | null | undefined
-    chat?: boolean | undefined
   } = {},
 ): Promise<PiConfiguredSkill[]> {
   const globalSkills = (
@@ -95,15 +93,6 @@ export async function listConfiguredPiSkills(
         .map((skillsDirPath) => listSkillsInDirectory(skillsDirPath, 'directory')),
     )
   ).flat()
-  const chatSkills = request.chat
-    ? (
-        await Promise.all(
-          paths
-            .getChatSkillsDirs()
-            .map((skillsDirPath) => listSkillsInDirectory(skillsDirPath, 'chat')),
-        )
-      ).flat()
-    : []
 
-  return sortConfiguredSkills([...globalSkills, ...directorySkills, ...chatSkills])
+  return sortConfiguredSkills([...globalSkills, ...directorySkills])
 }

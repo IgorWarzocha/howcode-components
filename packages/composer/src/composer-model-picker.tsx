@@ -24,7 +24,6 @@ type DesktopComposerStatusProps = {
 }
 
 type DesktopComposerStatusModelPickerProps = {
-  composerProfile: 'general' | 'coding'
   availableModels: ComposerModel[]
   availableThinkingLevels: ComposerThinkingLevel[]
   className?: string | undefined
@@ -131,7 +130,7 @@ export function DesktopComposerStatusModelPicker({
   availableModels,
   availableThinkingLevels,
   className,
-  composerProfile,
+
   contextUsage,
   model,
   directoryId,
@@ -152,7 +151,7 @@ export function DesktopComposerStatusModelPicker({
       setOpen(false)
       if (!persistedConversationId) {
         void onAction('settings.update', {
-          key: composerProfile === 'general' ? 'chatModel' : 'codeModel',
+          key: 'defaultModel',
           provider: availableModel.provider,
           modelId: availableModel.id,
         })
@@ -166,7 +165,7 @@ export function DesktopComposerStatusModelPicker({
         conversationId,
       })
     },
-    [composerProfile, onAction, persistedConversationId, directoryId, conversationId],
+    [onAction, persistedConversationId, directoryId, conversationId],
   )
 
   const selectThinkingLevel = useCallback(
@@ -174,7 +173,7 @@ export function DesktopComposerStatusModelPicker({
       setOpen(false)
       if (!persistedConversationId) {
         void onAction('settings.update', {
-          key: composerProfile === 'general' ? 'chatThinkingLevel' : 'codeThinkingLevel',
+          key: 'defaultThinkingLevel',
           value: level,
         })
         return
@@ -186,7 +185,7 @@ export function DesktopComposerStatusModelPicker({
         conversationId,
       })
     },
-    [composerProfile, onAction, persistedConversationId, directoryId, conversationId],
+    [onAction, persistedConversationId, directoryId, conversationId],
   )
 
   return (

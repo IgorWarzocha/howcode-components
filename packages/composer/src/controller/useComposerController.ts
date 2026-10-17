@@ -15,7 +15,7 @@ import { useComposerDraftState } from './useComposerDraftState.js'
 
 type UseComposerControllerProps = {
   activeView: View
-  composerProfile?: 'general' | 'coding'
+
   directoryId: string
   workspaceId?: string | null | undefined
   conversationId: string | null
@@ -33,7 +33,7 @@ type UseComposerControllerProps = {
 
 export function useComposerController({
   activeView,
-  composerProfile = 'coding',
+
   directoryId,
   workspaceId = null,
   conversationId,
@@ -68,7 +68,6 @@ export function useComposerController({
     setDraftValue,
     skipNextDraftPersistenceRef,
   } = useComposerDraftState({
-    composerProfile,
     directoryId,
     conversationId,
     openMenu,

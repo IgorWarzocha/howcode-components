@@ -130,7 +130,6 @@ export type PluginConversation = {
   id: string
   workspaceId: string | null
   directoryId: string
-  composerProfile: 'general' | 'coding'
 }
 /** Host-owned conversation persistence; feature policy remains in the component. */
 export type PluginConversations = {
@@ -170,7 +169,6 @@ export type PluginServiceHost = {
   }
   skillsPaths?: {
     agentDirectory: () => string
-    chatDirectory: () => string
     agentsSkillsPathsEnabled: () => boolean
   }
   conversations?: PluginConversations

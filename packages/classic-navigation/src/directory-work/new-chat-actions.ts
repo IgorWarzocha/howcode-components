@@ -9,7 +9,7 @@ export async function createChatForBranch({
   onAction: SidebarActionInvoker
   directoryId: string
 }) {
-  return await onAction('chat.new', { directoryId, composerProfile: 'coding', branchName })
+  return await onAction('chat.new', { directoryId, branchName })
 }
 
 export async function createChatInWorktreeForBranch({

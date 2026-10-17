@@ -10,6 +10,7 @@ import { ComposerPromptInputPanel } from './composer-prompt-input-panel.js'
 import { ComposerPromptOverlays } from './composer-prompt-overlays.js'
 import { getComposerPlaceholderText } from './composer-prompt-surface-helpers.js'
 import { ComposerAttachmentRail, ComposerStopRail } from './composer-side-controls.js'
+import { ComposerToolsSelector } from './composer-tools-selector.js'
 import { useComposerController } from './controller/useComposerController.js'
 import { useComposerChatOverlayHeight } from './useComposerChatOverlayHeight.js'
 import { useComposerDraftReceiver } from './useComposerDraftReceiver.js'
@@ -27,12 +28,14 @@ function hasComposerOverlayAbove(...visibleFlags: boolean[]) {
 }
 
 export function ComposerPromptSurface({
+  availableExtensions,
+  selectedExtensions,
   registerDraftReceiver,
   leadingFooter,
   trailingFooter,
   conversationActions,
   activeView,
-  composerProfile = 'coding',
+
   composerPanelRef,
   runtime,
   messages,
@@ -94,7 +97,7 @@ export function ComposerPromptSurface({
     handlePaste,
   } = useComposerController({
     activeView,
-    composerProfile,
+
     directoryId,
     workspaceId,
     conversationId,
@@ -119,7 +122,7 @@ export function ComposerPromptSurface({
   const attachmentsTopRounded = true
   const inputPopoversTopRounded = !pickerOpen
   const startNewSession = () => {
-    void runComposerAction('chat.new', { directoryId, workspaceId, composerProfile })
+    void runComposerAction('chat.new', { directoryId, workspaceId })
   }
   const {
     composerPopoverStackRef,
@@ -135,7 +138,7 @@ export function ComposerPromptSurface({
     slashCommands,
   } = useComposerPromptAutocomplete({
     attachAttachments: attachPickerAttachments,
-    composerProfile,
+
     composerPanelRef,
     draft,
     onOpenSettingsView,
@@ -172,7 +175,7 @@ export function ComposerPromptSurface({
   const handleFork = async (targetEntryId: string) => {
     const ok = await runComposerAction(
       'composer.conversation.fork',
-      { directoryId, conversationId: conversationId, composerProfile, workspaceId, targetEntryId },
+      { directoryId, conversationId: conversationId, workspaceId, targetEntryId },
       { closeMenu: false },
     )
     if (ok) closeConversationFork()
@@ -308,11 +311,28 @@ export function ComposerPromptSurface({
             </output>
           ) : null}
           <ComposerPromptFooter
-            leadingFooter={leadingFooter}
+            leadingFooter={
+              <>
+                {leadingFooter}
+                <ComposerToolsSelector
+                  key={`${directoryId}:${conversationId ?? ''}`}
+                  availableExtensions={availableExtensions}
+                  selectedExtensions={selectedExtensions}
+                  disabled={inputLocked || isStreaming}
+                  onSelect={(extensions) =>
+                    runComposerAction('composer.set-extensions', {
+                      extensions,
+                      directoryId,
+                      conversationId,
+                      workspaceId,
+                    })
+                  }
+                />
+              </>
+            }
             trailingFooter={trailingFooter?.(composerPanelRef)}
             conversationActions={conversationActions}
             activeView={activeView}
-            composerProfile={composerProfile}
             compact={compact}
             isStreaming={isStreaming}
             messages={messages}

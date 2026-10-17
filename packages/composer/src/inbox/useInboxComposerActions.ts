@@ -5,7 +5,6 @@ import { withComposerSendLock } from '../composerSendLock.js'
 import { useDictationCommand } from '../dictation.js'
 import type { ComposerModel, ComposerThinkingLevel } from '../host-contracts.js'
 import type { InboxComposerProps } from './inbox-composer-types.js'
-import { getInboxChatComposerProfile } from './inbox-contract.js'
 import type { InboxComposerInput } from './useInboxComposerInput.js'
 import type { InboxComposerOverlayState } from './useInboxComposerOverlayState.js'
 
@@ -23,7 +22,6 @@ export function useInboxComposerActions(
 ) {
   const sendLockRef = useRef(false)
   const [localActionPending, setLocalActionPending] = useState(false)
-  const composerProfile = getInboxChatComposerProfile(props.chat)
   const inputLocked = props.reply.isSending || localActionPending
 
   useDictationCommand({
@@ -76,7 +74,7 @@ export function useInboxComposerActions(
           text: '/compact',
           attachments: [],
           streamingBehavior: props.appSettings.composerStreamingBehavior,
-          composerProfile,
+
           branchName: props.chat.branchName,
         })
         const actionErrorMessage = getComposerCommandErrorMessage(
@@ -119,7 +117,6 @@ export function useInboxComposerActions(
       modelId: model.id,
       directoryId: props.chat.directoryId,
       conversationId: props.chat.conversationId,
-      composerProfile,
     })
 
   const selectThinkingLevel = (level: ComposerThinkingLevel) =>
@@ -127,12 +124,11 @@ export function useInboxComposerActions(
       level,
       directoryId: props.chat.directoryId,
       conversationId: props.chat.conversationId,
-      composerProfile,
     })
 
   return {
     compact,
-    composerProfile,
+
     inputLocked,
     localActionPending,
     selectModel,

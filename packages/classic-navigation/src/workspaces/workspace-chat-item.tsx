@@ -10,12 +10,7 @@ type NavigationChatItemProps = {
   selectedChatId: string | null
   onAction: NavigationActionInvoker
   onChatDrop: (event: DragEvent, workspaceId: string | null) => void
-  onChatOpen: (
-    directoryId: string,
-    chatId: string,
-    conversationId: string,
-    composerProfile?: 'general' | 'coding' | undefined,
-  ) => void
+  onChatOpen: (directoryId: string, chatId: string, conversationId: string) => void
 }
 
 export function NavigationChatItem({
@@ -46,8 +41,7 @@ export function NavigationChatItem({
         title={chat.title}
         onDelete={() => void onAction('chat.archive', { chatId: chat.id })}
         onOpen={() =>
-          chat.conversationId &&
-          onChatOpen(chat.directoryId, chat.id, chat.conversationId, chat.composerProfile)
+          chat.conversationId && onChatOpen(chat.directoryId, chat.id, chat.conversationId)
         }
         onPin={() => void onAction('chat.pin', { chatId: chat.id })}
         onRename={(title) =>

@@ -23,6 +23,15 @@ export const ComposerModelSchema = Schema.Struct({
 })
 
 export const ComposerStateSchema = Schema.Struct({
+  availableExtensions: Schema.mutable(
+    Schema.Array(
+      Schema.Struct({
+        name: Schema.String,
+        tools: Schema.mutable(Schema.Array(Schema.String)),
+      }),
+    ),
+  ),
+  selectedExtensions: ComposerExtensionSelectionSchema,
   currentModel: Schema.NullOr(ComposerModelSchema),
   availableModels: Schema.mutable(Schema.Array(ComposerModelSchema)),
   currentThinkingLevel: ComposerThinkingLevelSchema,

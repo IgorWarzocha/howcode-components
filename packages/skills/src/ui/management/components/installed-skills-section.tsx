@@ -14,7 +14,7 @@ import type { PiConfiguredSkill } from '../../../contracts.js'
 import { skillsListClass, skillsPreviewListClass } from '../../screen-classes'
 
 type InstalledSkillsSectionProps = {
-  installScope: 'global' | 'directory' | 'chat'
+  installScope: 'global' | 'directory'
   expanded: boolean
   skills: PiConfiguredSkill[]
   isPendingRemove: (installedPath: string) => boolean
