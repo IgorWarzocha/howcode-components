@@ -1,3 +1,4 @@
+import type { ComposerProps } from '@howaboua/howcode-sdk/composer-renderer'
 import { useDismissibleLayer } from '@howaboua/howcode-sdk/hooks/useDismissibleLayer'
 import { useEffect, useRef, useState } from 'react'
 import { useComposerDictation } from '../dictation.js'
@@ -7,6 +8,7 @@ import type {
   ComposerStreamingBehavior,
   View,
 } from '../host-contracts.js'
+import { useComposerActionContext } from '../useComposerActionContext.js'
 import { useComposerAttachmentPicker } from '../useComposerAttachmentPicker.js'
 import { useComposerClipboardHandlers } from '../useComposerClipboardHandlers.js'
 import { useComposerSubmission } from '../useComposerSubmission.js'
@@ -15,6 +17,7 @@ import { useComposerDraftState } from './useComposerDraftState.js'
 
 type UseComposerControllerProps = {
   activeView: View
+  composerActions: ComposerProps['composerActions']
 
   directoryId: string
   workspaceId?: string | null | undefined
@@ -33,6 +36,7 @@ type UseComposerControllerProps = {
 
 export function useComposerController({
   activeView,
+  composerActions,
 
   directoryId,
   workspaceId = null,
@@ -218,7 +222,27 @@ export function useComposerController({
     setErrorMessage,
   })
 
+  const inputLocked =
+    isSending ||
+    pendingSubmittedDraft !== null ||
+    isCompacting ||
+    (isStreaming && !replyActivityKey)
+  const composerActionContext = useComposerActionContext({
+    directoryId,
+    workspaceId,
+    conversationId,
+    renderer: composerActions,
+    draft: pendingSubmittedDraft ?? draft,
+    attachments,
+    inputLocked,
+    isStreaming,
+    sendLockRef,
+    setDraft: setDraftValue,
+    setAttachments: setAttachmentValue,
+  })
+
   return {
+    composerActionContext,
     attachments,
     handleDrop,
     handlePaste,
@@ -232,11 +256,7 @@ export function useComposerController({
     dictationSupported,
     errorMessage,
     isSending,
-    inputLocked:
-      isSending ||
-      pendingSubmittedDraft !== null ||
-      isCompacting ||
-      (isStreaming && !replyActivityKey),
+    inputLocked,
     pickerButtonRef,
     pickerLoading,
     pickerOpen: openMenu === 'picker',

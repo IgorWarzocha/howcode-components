@@ -102,7 +102,8 @@ export function useComposerSubmission({
       } catch (error) {
         if (activeDraftChatIdRef.current === draftChatId)
           clearPendingSubmitted({ pendingSubmittedReplyActivityKeyRef, setPendingSubmittedDraft })
-        setErrorMessage(getErrorMessage(error, 'Could not send prompt.'))
+        if (composerDraftStore.isActive() && activeComposerScopeKeyRef.current === composerScopeKey)
+          setErrorMessage(getErrorMessage(error, 'Could not send prompt.'))
       } finally {
         setIsSending(false)
       }
@@ -160,6 +161,8 @@ export function useComposerSubmission({
   }, [isSending, isStreaming, onAction, directoryId, conversationId, setErrorMessage, setIsSending])
 
   const compact = useCallback(async () => {
+    const isCurrent = () =>
+      composerDraftStore.isActive() && activeComposerScopeKeyRef.current === composerScopeKey
     if (isSending || isStreaming || isCompacting || !conversationId || sendLockRef.current) {
       return
     }
@@ -170,6 +173,7 @@ export function useComposerSubmission({
 
       try {
         await stopDictationAndFlush()
+        if (!isCurrent()) return
 
         const result = await submitComposerDraft({
           draft: '/compact',
@@ -182,14 +186,19 @@ export function useComposerSubmission({
           onAction,
         })
 
-        if (result.status === 'error') {
+        if (result.status === 'error' && isCurrent()) {
           setErrorMessage(result.errorMessage)
         }
+      } catch (error) {
+        if (isCurrent()) setErrorMessage(getErrorMessage(error, 'Could not compact conversation.'))
       } finally {
         setIsSending(false)
       }
     })
   }, [
+    composerDraftStore,
+    activeComposerScopeKeyRef,
+    composerScopeKey,
     isCompacting,
     isSending,
     isStreaming,

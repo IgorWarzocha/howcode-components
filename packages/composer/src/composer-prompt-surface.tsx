@@ -33,7 +33,7 @@ export function ComposerPromptSurface({
   registerDraftReceiver,
   leadingFooter,
   trailingFooter,
-  conversationActions,
+  composerActions,
   activeView,
 
   composerPanelRef,
@@ -58,6 +58,7 @@ export function ComposerPromptSurface({
 }: ComposerPromptSurfaceProps) {
   const { isCompacting } = runtime
   const {
+    composerActionContext,
     attachments,
     cancelDictation,
     clearAttachments,
@@ -96,6 +97,7 @@ export function ComposerPromptSurface({
     togglePendingPickerAttachment,
     handlePaste,
   } = useComposerController({
+    composerActions,
     activeView,
 
     directoryId,
@@ -331,7 +333,7 @@ export function ComposerPromptSurface({
               </>
             }
             trailingFooter={trailingFooter?.(composerPanelRef)}
-            conversationActions={conversationActions}
+            composerActions={composerActions?.(composerActionContext)}
             activeView={activeView}
             compact={compact}
             isStreaming={isStreaming}

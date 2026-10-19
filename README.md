@@ -63,6 +63,18 @@ Use a strict TypeScript configuration and a `check` script running `tsc --noEmit
 
 Typechecking protects the structural contract. Validate runtime behaviour by installing the built component in a disposable Howcode profile and exercising it in the app.
 
+### Composer actions and dictation
+
+Export `ComposerActions` on a `PluginRendererContribution` to add controls to the main Composer, including new chats. It receives `{ host, composer }`. `composer` is the public `ComposerActionContext` from `@howaboua/howcode-sdk/composer-renderer`: directory, nullable workspace and conversation identities, lock and streaming status, and a draft snapshot. Conversation-only controls should return `null` when `conversationId` is null.
+
+Use `composer.appendText(text)` to append a paragraph without replacing existing text. Use `composer.addAttachments(attachments)` to add attachment references, deduplicated by path without replacing existing records. Both return whether the edit was accepted. Neither submits a prompt. Snapshots are read-only views, not mutable editor state. These methods reject locked, retired and scope-switched editors. The shell also revokes each action's delegates when that action is removed or its generation retires. Async actions must check the returned boolean before clearing their own pending content.
+
+The shell passes a stable `ComposerProps.composerActions` render function into Composer. Composer invokes it inside its owned footer with the current context. Keep each action component keyed to its admitted generation and revoke its mutation delegates on removal. Do not expose raw editor setters or submission callbacks through this slot.
+
+Capture providers use the separate `draftInput` contribution and its `DraftInputApi` contract from `@howaboua/howcode-sdk/draft-input`. The shell explicitly selects one provider, passes its admitted host through `ComposerServices.draftInput`, and remounts editors when that binding changes. Missing or conflicting selections must remain visible rather than silently choosing a provider. Ordinary actions do not need a capture provider.
+
+Dictation retains its existing API names. `stopDictationAndFlush()` must await pending microphone acquisition and transcription before submission reads the draft. Cancel capture on scope changes, disablement and unmount, and ignore late results from the old scope or session. Providers own microphone resources, shortcut registration and cleanup. Composer owns draft persistence and error presentation. A provider receives the explicit admitted host, never an ambient registry or another plugin's private state.
+
 ## Ownership
 
 Git owns its review/editor UI, workspace preferences, wire contracts, repository operations, action policy and resource cleanup. Howcode supplies directory/session metadata, model completion, shell post-effects and docking composition. Its optional draft-input renderer composes existing dictation; Git does not implement dictation.

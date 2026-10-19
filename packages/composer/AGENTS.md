@@ -2,6 +2,7 @@
 - Draft version 1 stores `draftsByThreadId`; preserve session keys and migrate legacy mode-specific new-chat keys into one directory key without dropping conflicting content. Inbox drafts remain ephemeral and reset with chat identity.
 - Create/hydrate draft stores in generation Provider layout setup, after the retiring Provider flushes and destroys its store. Draft edits update the owned store synchronously; retired callbacks cannot mutate or persist. Never acquire persistence listeners at module import.
 - Peer draft handoffs target the mounted main editor, not Inbox or whichever draft was last active. Append through its owned setter without submitting or replacing attachments; reject locked and retired receivers before acknowledging transfer.
+- Public action leases retain raw local draft identity even when their exposed conversation ID is null. Composer's editor scope/lock guards and the shell's per-action removal/retirement revocation are independent requirements; neither substitutes for the other.
 - Await Dictation's flush before submission; scope changes cancel capture and ignore stale completions. Remount editors when the admitted draft-input generation changes: hook bindings must remain invariant within a mount.
 - Fork creates a new conversation at an entry. Queue cancellation targets IDs, never restores or edits a draft; placed submissions cannot be canceled.
 - Route fallible composer actions through the owned action runner so runtime and thrown failures reach the editor error surface.

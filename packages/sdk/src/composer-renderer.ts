@@ -98,6 +98,19 @@ export type ComposerDraftReceiver = {
 
 export type RegisterComposerDraftReceiver = (receiver: ComposerDraftReceiver) => () => void
 
+/** Draft-only actions. Mutation returns false when the editor or action surface is unavailable. */
+export type ComposerActionContext = {
+  directoryId: string
+  workspaceId: string | null
+  /** Persisted conversation identity; null for an unsent local draft. */
+  conversationId: string | null
+  inputLocked: boolean
+  isStreaming: boolean
+  draft: { text: string; attachments: readonly Readonly<ComposerAttachment>[] }
+  appendText: (text: string) => boolean
+  addAttachments: (attachments: readonly ComposerAttachment[]) => boolean
+}
+
 /** Transport and peer presentation are supplied by the shell; all editor state is owned here. */
 export type ComposerServices = {
   getComposerSkills: (request?: ComposerStateRequest) => Promise<ComposerSkillReference[]>
@@ -142,7 +155,7 @@ export type ComposerProps = {
   workspaceFooterRef: RefObject<HTMLElement | null>
   leadingFooter?: ReactNode
   trailingFooter?: (panelRef: RefObject<HTMLDivElement | null>) => ReactNode
-  conversationActions?: ReactNode
+  composerActions?: (context: ComposerActionContext) => ReactNode
   onListAttachmentEntries: (request: {
     directoryId?: string | null
     path?: string | null

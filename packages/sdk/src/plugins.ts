@@ -8,7 +8,7 @@ import type {
 import type { ComponentType, ReactNode } from 'react'
 import type { ArtifactRendererContribution } from './artifacts-renderer.js'
 import type { ChatRendererProps } from './chat-renderer.js'
-import type { ComposerRendererApi } from './composer-renderer.js'
+import type { ComposerActionContext, ComposerRendererApi } from './composer-renderer.js'
 import type { DictationHost } from './dictation-host.js'
 import type { DraftInputApi } from './draft-input.js'
 import type { GitHost } from './git-host.js'
@@ -74,9 +74,9 @@ export type PluginRendererContribution = {
     onClose: () => void
     onOpenConversation: (conversation: PluginConversation) => void
   }>
-  ConversationActions?: ComponentType<{
+  ComposerActions?: ComponentType<{
     host: PluginRendererHost
-    conversationId: string
+    composer: ComposerActionContext
   }>
   OutputThumbnail?: ComponentType<{ host: PluginRendererHost; id: string }>
   sidebarView?: {

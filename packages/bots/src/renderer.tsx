@@ -1,3 +1,4 @@
+import type { ComposerActionContext } from '@howaboua/howcode-sdk/composer-renderer'
 import type {
   PluginConversation,
   PluginRendererContribution,
@@ -361,12 +362,25 @@ function ConversationActionsContent({
 function WorkspaceSidebar(props: Parameters<typeof WorkspaceSidebarContent>[0]) {
   return <WorkspaceSidebarContent key={props.workspaceId} {...props} />
 }
-function ConversationActions(props: Parameters<typeof ConversationActionsContent>[0]) {
-  return <ConversationActionsContent key={props.conversationId} {...props} />
+function ComposerActions({
+  host,
+  composer,
+}: {
+  host: PluginRendererHost
+  composer: ComposerActionContext
+}) {
+  if (!composer.conversationId) return null
+  return (
+    <ConversationActionsContent
+      key={composer.conversationId}
+      host={host}
+      conversationId={composer.conversationId}
+    />
+  )
 }
 export default {
   Provider,
   WorkspaceActions,
   WorkspaceSidebar,
-  ConversationActions,
+  ComposerActions,
 } satisfies PluginRendererContribution

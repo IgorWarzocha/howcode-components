@@ -24,7 +24,7 @@ type RunComposerAction = (
 export function ComposerPromptFooter({
   leadingFooter,
   trailingFooter,
-  conversationActions,
+  composerActions,
   activeView,
 
   compact,
@@ -42,7 +42,7 @@ export function ComposerPromptFooter({
 }: {
   leadingFooter?: ReactNode
   trailingFooter?: ReactNode
-  conversationActions?: ReactNode
+  composerActions?: ReactNode
   activeView: View
 
   compact: () => Promise<void>
@@ -64,7 +64,7 @@ export function ComposerPromptFooter({
     <ComposerFooter
       leadingFooter={leadingFooter}
       trailingFooter={trailingFooter}
-      conversationActions={conversationActions}
+      composerActions={composerActions}
       availableModels={runtime.availableModels}
       availableThinkingLevels={runtime.availableThinkingLevels}
       model={runtime.currentModel}

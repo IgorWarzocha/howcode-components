@@ -23,7 +23,7 @@ import type {
 type ComposerFooterProps = {
   leadingFooter?: ReactNode
   trailingFooter?: ReactNode
-  conversationActions?: ReactNode
+  composerActions?: ReactNode
   availableModels: ComposerModel[]
   availableThinkingLevels: ComposerThinkingLevel[]
   model: ComposerModel | null
@@ -46,7 +46,7 @@ type ComposerFooterProps = {
 export function ComposerFooter({
   leadingFooter,
   trailingFooter,
-  conversationActions,
+  composerActions,
   availableModels,
   availableThinkingLevels,
   model,
@@ -118,7 +118,7 @@ export function ComposerFooter({
         ) : null}
       </div>
       <div className={workspaceFooterTrailingGroupClass}>
-        {conversationActions}
+        {composerActions}
         {trailingFooter}
       </div>
     </div>

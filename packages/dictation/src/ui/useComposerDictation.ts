@@ -147,6 +147,7 @@ async function startDictationCapture(input: StartDictationCaptureInput) {
     input.setErrorMessage(null)
     return 'started' as const
   } catch (error) {
+    if (requestToken !== input.dictationSessionTokenRef.current) return 'unavailable' as const
     input.clearDictationSession()
     input.setErrorMessage(getErrorMessage(error, 'Could not start local dictation.'))
     return 'unavailable' as const
@@ -220,7 +221,9 @@ export function useComposerDictation({
 
   const stopDictationAndFlush = useCallback(async () => {
     // Submission must not race microphone acquisition already in progress.
+    if (activeDictationScopeKeyRef.current !== dictationScopeKey) return
     if (dictationStartPromiseRef.current) await dictationStartPromiseRef.current
+    if (activeDictationScopeKeyRef.current !== dictationScopeKey) return
     if (dictationFlushPromiseRef.current) {
       await dictationFlushPromiseRef.current
       return
@@ -258,14 +261,23 @@ export function useComposerDictation({
           setErrorMessage(getErrorMessage(error, 'Could not stop local dictation.'))
         }
       } finally {
-        dictationFlushPromiseRef.current = null
-        if (isCurrentDictationSession(refs, identity)) clearDictationSession()
+        if (isCurrentDictationSession(refs, identity)) {
+          dictationFlushPromiseRef.current = null
+          clearDictationSession()
+        }
       }
     })()
 
     dictationFlushPromiseRef.current = flushPromise
     await flushPromise
-  }, [activeDictationScopeKeyRef, clearDictationSession, setDraftValue, setErrorMessage, service])
+  }, [
+    activeDictationScopeKeyRef,
+    dictationScopeKey,
+    clearDictationSession,
+    setDraftValue,
+    setErrorMessage,
+    service,
+  ])
 
   useEffect(() => {
     void dictationScopeKey
