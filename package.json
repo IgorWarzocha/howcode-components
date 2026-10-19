@@ -5,6 +5,7 @@
     "packages/*"
   ],
   "overrides": {
+    "@howaboua/pi-durable-context": "file:../pi-durable-components/dist/context-rebind/howaboua-pi-durable-context-0.5.0-3095dcf0.tgz",
     "@howaboua/pi-durable-gippity-voice": "file:../pi-durable-components/dist/buffered-dictation/howaboua-pi-durable-gippity-voice-0.5.0-0bab9c80.tgz",
     "@howaboua/pi-durable-grok-voice": "file:../pi-durable-components/dist/grok-utterance-fix/howaboua-pi-durable-grok-voice-0.5.0-f7e959be.tgz",
     "@howaboua/pi-durable-agents": "file:../pi-durable-components/dist/howaboua-pi-durable-agents-0.5.0-4babe141.tgz",

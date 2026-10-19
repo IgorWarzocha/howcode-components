@@ -23,6 +23,9 @@
       "path": "packages/board"
     },
     {
+      "path": "packages/context"
+    },
+    {
       "path": "packages/pulses"
     },
     {

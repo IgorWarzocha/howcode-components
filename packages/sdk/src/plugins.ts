@@ -82,7 +82,11 @@ export type PluginRendererContribution = {
   OutputThumbnail?: ComponentType<{ host: PluginRendererHost; id: string }>
   sidebarView?: {
     label: string
-    Content: ComponentType<{ host: PluginRendererHost; onOpenWorkspace: () => void }>
+    Content: ComponentType<{
+      host: PluginRendererHost
+      onOpenWorkspace: () => void
+      onOpenConversation: (conversation: PluginConversation) => void
+    }>
   }
   OutputPreview?: ComponentType<OutputPreviewProps>
   TurnAttachments?: ComponentType<{ conversationId: string; turnId: string }>
@@ -134,6 +138,10 @@ export type PluginConversation = {
 }
 /** Host-owned conversation persistence; feature policy remains in the component. */
 export type PluginConversations = {
+  extensions: (conversationId?: string) => Promise<{
+    available: readonly { name: string; tools: readonly string[] }[]
+    selected: readonly string[]
+  }>
   /** Admit new external input; in-turn tool work and settlement reports retain their admission. */
   admitInput: (conversationId: string) => Promise<void>
   /** Read-only native transcript, including task-owned conversations outside app navigation. */
@@ -203,6 +211,8 @@ export type PluginServiceInstance = {
     storage: Storage
   }) => Promise<() => Promise<void> | void>
   extensions?: readonly Extension[]
+  /** Installed capabilities omitted from new chats unless explicitly selected. */
+  defaultExtensionExclusions?: readonly Extension[]
   beforeInput?: (conversationId: string) => Promise<void>
   outputs?: OutputProducer
   tools?: readonly PluginAgentTool[]
@@ -216,7 +226,7 @@ export type PluginTranscriptMessage = {
   text: string
 }
 export type PluginServiceContribution = {
-  create: (host: PluginServiceHost) => PluginServiceInstance
+  create: (host: PluginServiceHost) => PluginServiceInstance | Promise<PluginServiceInstance>
 }
 export type PluginHostContribution = {
   create: (host: { request: PluginRequest }) => object

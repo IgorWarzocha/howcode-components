@@ -1,0 +1,2 @@
+- Context is opt-in because its rollover policy replaces ordinary compaction, not just its tool inventory. Keep automatic idle rollover off; do not introduce a second notes store or summary service in this adapter.
+- Runtime cleanup follows drained calls and a closed Harness. Unbind the captured Harness without rebuilding the extension, so failed host acquisition can bind the same service to its next Harness.

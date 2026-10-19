@@ -2,10 +2,19 @@ import type { PluginHostContribution, PluginRequest } from '@howaboua/howcode-sd
 
 function create(host: { request: PluginRequest }) {
   return Object.fromEntries(
-    ['view', 'create', 'edit', 'lifecycle', 'main', 'memorise'].map((method) => [
-      method,
-      (payload: unknown) => host.request(method, payload),
-    ]),
+    [
+      'view',
+      'create',
+      'edit',
+      'lifecycle',
+      'main',
+      'memorise',
+      'resident-view',
+      'resident-setup',
+      'resident-edit',
+      'resident-new',
+      'resident-open',
+    ].map((method) => [method, (payload: unknown) => host.request(method, payload)]),
   )
 }
 export default { create } satisfies PluginHostContribution

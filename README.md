@@ -33,6 +33,14 @@ Linked Durable dependencies resolve and load from that same installed package tr
 
 The current development packages use local, unpublished Durable tarballs. After packing, copy each tarball to a filename suffixed with its first eight SHA-256 characters and update Howcode's dependency and override references before `bun install`. The new filenames prevent Bun from reusing stale same-version contents; these local references are not release dependencies.
 
+## Installation assistant
+
+Bots adds an **Assistant** sidebar page alongside workspace bots. Set its name and instructions, then open its conversation. New conversations keep the identity and history links. Notes and Board remain the selected components' responsibility.
+
+The initial selection uses Context for Notes and context windows, Agents for delegation and Board, and Howcode's app-control tool. Install Context and Agents before setup, or choose your own installed replacements under **Tools for new conversations**. This selection applies only to new conversations. The current chat's **Tools** controls remain authoritative.
+
+Context installs as `@howaboua/howcode-context`. It is opt-in for ordinary chats and does not trigger automatic idle rollover.
+
 ## Develop against the SDK
 
 The SDK is the public contract. Component development does not require the Howcode source tree. Declare `@howaboua/howcode-sdk` as a peer dependency for the supported version and install that version as a development dependency. This repository uses `workspace:*` for the development copy and `0.1.0` for the current peer contract. The SDK contains runtime primitives as well as types, so it must not be a development-only requirement.

@@ -1,0 +1,29 @@
+{
+  "name": "@howaboua/howcode-context",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./service": {
+      "types": "./dist/service.d.ts",
+      "default": "./dist/service.js"
+    }
+  },
+  "dependencies": {
+    "@howaboua/pi-durable-context": "file:../../../pi-durable-components/dist/context-rebind/howaboua-pi-durable-context-0.5.0-3095dcf0.tgz"
+  },
+  "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*"
+  },
+  "howcode": {
+    "service": "./service",
+    "durable": [
+      "@howaboua/pi-durable-context"
+    ]
+  }
+}

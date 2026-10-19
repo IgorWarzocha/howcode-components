@@ -5,6 +5,7 @@ import type {
   PluginServiceInstance,
 } from '@howaboua/howcode-sdk/plugins'
 import { type Bot, identityPatch, object, revision, string } from './contracts.js'
+import { createResident } from './resident-service.js'
 import { botStorage } from './storage.js'
 
 const extensionName = 'workspace-bot-identity'
@@ -22,6 +23,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
     queue = result.catch(() => undefined)
     return result
   }
+  const resident = createResident(host, serial)
   async function find(workspaceId: string) {
     return (await storage.load()).find((bot) => bot.workspaceId === workspaceId)
   }
@@ -65,18 +67,20 @@ function create(host: PluginServiceHost): PluginServiceInstance {
     return (await conversations.get(conversationId)).workspaceId
   }
   const requests = {
+    ...resident.requests,
     view: (payload: unknown) =>
       serial(async () => {
         const input = object(payload)
         const conversationId =
           input.conversationId === undefined ? null : string(input.conversationId, 'conversation')
+        if (await resident.owns(conversationId)) return { bot: null, isMain: false }
         const workspaceId = conversationId
           ? await workspaceFor(conversationId)
           : string(input.workspaceId, 'workspace')
         const bot = workspaceId ? await find(workspaceId) : undefined
         return {
           bot: bot?.registered ? bot : null,
-          isMain: Boolean(bot && bot.mainConversationId === conversationId),
+          isMain: bot?.mainConversationId === conversationId,
         }
       }),
     create: (payload: unknown) =>
@@ -151,6 +155,10 @@ function create(host: PluginServiceHost): PluginServiceInstance {
       if (handoffs.has(sourceConversationId))
         return Promise.reject(new Error('This conversation is already being memorised.'))
       const handoff = (async () => {
+        if (await resident.owns(sourceConversationId))
+          throw new Error(
+            'Assistant conversations use their selected Notes and Board tools, not workspace-bot memorisation.',
+          )
         const admitted = await serial(async () => {
           const workspaceId = await workspaceFor(sourceConversationId)
           if (!workspaceId) throw new Error('Conversation has no workspace.')
@@ -181,6 +189,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
     },
   }
   return {
+    bindRuntime: resident.bindRuntime,
     workspaceAgent: (workspaceId: string) =>
       serial(async () => {
         const bot = await find(workspaceId)
@@ -199,6 +208,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
       }),
     requests,
     extensions: [
+      resident.extension,
       {
         name: extensionName,
         sections: [
@@ -206,6 +216,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
             key: 'workspace-bot',
             // Identity reads must not wait on source-turn tool execution or compaction.
             render: async (input) => {
+              if (await resident.owns(String(input.conversationId))) return undefined
               const workspaceId = await workspaceFor(String(input.conversationId))
               const bot = workspaceId ? await find(workspaceId) : undefined
               if (!bot?.registered) return undefined
@@ -217,6 +228,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
     ],
     beforeInput: (conversationId: string) =>
       serial(async () => {
+        if (await resident.owns(conversationId)) return
         const workspaceId = await workspaceFor(conversationId)
         const bot = workspaceId ? await find(workspaceId) : undefined
         if (!bot?.registered) return
@@ -232,6 +244,10 @@ function create(host: PluginServiceHost): PluginServiceInstance {
         execute: async (input: string, context: { conversationId: string }) => {
           try {
             const request = object(JSON.parse(input))
+            if (await resident.owns(context.conversationId))
+              throw new Error(
+                'This is the installation assistant, not a workspace bot. Edit its identity through Assistant settings.',
+              )
             const workspaceId = await workspaceFor(context.conversationId)
             if (!workspaceId) throw new Error('Conversation has no workspace bot.')
             if (request.action === 'read')
@@ -256,6 +272,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
       closed = true
       await queue
       await Promise.allSettled(handoffs.values())
+      resident.dispose()
     },
   } satisfies PluginServiceInstance
 }

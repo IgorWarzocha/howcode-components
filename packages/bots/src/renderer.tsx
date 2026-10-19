@@ -17,6 +17,7 @@ import {
 import { BotControls } from './bot-controls.js'
 import { useBot } from './bot-state.js'
 import { type Bot, decodeBot, decodeConversation, object, string } from './contracts.js'
+import { ResidentSidebar } from './resident-ui.js'
 import './bots.css'
 
 function IdentityForm({
@@ -379,6 +380,7 @@ function ComposerActions({
   )
 }
 export default {
+  sidebarView: { label: 'Assistant', Content: ResidentSidebar },
   Provider,
   WorkspaceActions,
   WorkspaceSidebar,
