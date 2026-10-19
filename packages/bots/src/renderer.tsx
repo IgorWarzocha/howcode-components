@@ -15,9 +15,10 @@ import {
   useState,
 } from 'react'
 import { BotControls } from './bot-controls.js'
+import { BotDialog } from './bot-dialog.js'
 import { useBot } from './bot-state.js'
 import { type Bot, decodeBot, decodeConversation, object, string } from './contracts.js'
-import { ResidentSidebar } from './resident-ui.js'
+import { ResidentNavigation } from './resident-ui.js'
 import './bots.css'
 
 function IdentityForm({
@@ -169,17 +170,7 @@ function ManagementDialog({
   onClose: () => void
 }) {
   const { view, error, busy, perform } = useBot(host, { workspaceId })
-  const dialog = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
   const bot = view?.bot ?? null
-  useEffect(() => {
-    const element = dialog.current
-    element?.showModal()
-    return () => {
-      element?.close()
-      if (returnFocus?.isConnected) returnFocus.focus()
-    }
-  }, [returnFocus])
   async function save(
     identity: { name: string; instructions: string; avatar: string },
     revision: number | undefined,
@@ -204,17 +195,12 @@ function ManagementDialog({
     }
   }
   return (
-    <dialog
-      ref={dialog}
-      className="bots-dialog"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        if (!busy) onClose()
-      }}
+    <BotDialog
+      title={bot ? 'Manage bot' : 'Add bot'}
+      busy={busy}
+      returnFocus={returnFocus}
+      onClose={onClose}
     >
-      <h2 id={titleId}>{bot ? 'Manage bot' : 'Add bot'}</h2>
       {view ? (
         <>
           <IdentityForm
@@ -252,7 +238,7 @@ function ManagementDialog({
           Close
         </Button>
       )}
-    </dialog>
+    </BotDialog>
   )
 }
 
@@ -380,7 +366,7 @@ function ComposerActions({
   )
 }
 export default {
-  sidebarView: { label: 'Assistant', Content: ResidentSidebar },
+  SidebarActions: ResidentNavigation,
   Provider,
   WorkspaceActions,
   WorkspaceSidebar,

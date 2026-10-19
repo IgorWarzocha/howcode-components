@@ -35,7 +35,7 @@ The current development packages use local, unpublished Durable tarballs. After 
 
 ## Installation assistant
 
-Bots adds an **Assistant** sidebar page alongside workspace bots. Set its name and instructions, then open its conversation. New conversations keep the identity and history links. Notes and Board remain the selected components' responsibility.
+Bots adds an **Assistant** sidebar shortcut alongside workspace bots. Select it to set up a name and instructions in a dialog, then chat normally. The shortcut opens the current conversation; its **Manage assistant** button lets you edit the identity, start a new conversation or reopen a previous one. Notes and Board remain the selected components' responsibility.
 
 The initial selection uses Context for Notes and context windows, Agents for delegation and Board, and Howcode's app-control tool. Install Context and Agents before setup, or choose your own installed replacements under **Tools for new conversations**. This selection applies only to new conversations. The current chat's **Tools** controls remain authoritative.
 

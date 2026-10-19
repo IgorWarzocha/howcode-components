@@ -132,11 +132,9 @@ export function ResidentIdentity({
         <Button type="submit" disabled={pending || changed || !name.trim()}>
           {pending ? 'Saving…' : resident ? 'Save' : 'Set up assistant'}
         </Button>
-        {resident && (
-          <Button disabled={pending} onClick={onCancel}>
-            Cancel
-          </Button>
-        )}
+        <Button disabled={pending} onClick={onCancel}>
+          Cancel
+        </Button>
       </div>
     </form>
   )

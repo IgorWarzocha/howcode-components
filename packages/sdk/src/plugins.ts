@@ -69,6 +69,11 @@ export type PluginRendererContribution = {
     workspaceId: string
     onOpenConversation: (conversation: PluginConversation) => void
   }>
+  SidebarActions?: ComponentType<{
+    host: PluginRendererHost
+    conversationId: string | null
+    onOpenConversation: (conversation: PluginConversation) => void
+  }>
   WorkspaceActions?: ComponentType<{
     host: PluginRendererHost
     workspaceId: string

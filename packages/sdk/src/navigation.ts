@@ -66,6 +66,7 @@ export type NavigationProps = {
   host: PluginRendererHost
   activeView: string
   pageViews: readonly { name: string; id: string; label: string }[]
+  sidebarActions: ReactNode
   workspaceNavigationState: NavigationWorkspaceState | null
   workspaceNavigationLoading?: boolean
   inboxChats: NavigationInboxChat[]

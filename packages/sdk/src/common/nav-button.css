@@ -1,0 +1,36 @@
+.sidebar-nav-button {
+  display: flex;
+  min-height: 2rem;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 0 0.625rem;
+  color: var(--muted);
+  text-align: start;
+  font-size: var(--app-type-group-size);
+  line-height: var(--app-type-group-line-height);
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+.sidebar-nav-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.sidebar-nav-button:disabled:hover {
+  background: transparent;
+  color: var(--muted);
+}
+.sidebar-nav-button[data-active="true"],
+.sidebar-nav-button:hover {
+  background: var(--surface-hover);
+  box-shadow: none;
+  color: var(--text);
+}
+.sidebar-nav-button__label {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+}

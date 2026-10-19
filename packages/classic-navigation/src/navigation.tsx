@@ -118,6 +118,7 @@ function SidebarShell(props: NavigationProps) {
                 onClick={() => props.onShowView(id)}
               />
             ))}
+            {props.sidebarActions}
           </nav>
         )}
       </div>

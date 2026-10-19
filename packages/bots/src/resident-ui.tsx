@@ -1,6 +1,8 @@
+import { NavButton } from '@howaboua/howcode-sdk/common/nav-button'
 import type { PluginConversation, PluginRendererHost } from '@howaboua/howcode-sdk/plugins'
 import { Button } from '@howaboua/howcode-sdk/ui/controls'
-import { useId, useRef, useState } from 'react'
+import { useState } from 'react'
+import { BotDialog } from './bot-dialog.js'
 import { decodeConversation } from './contracts.js'
 import { decodeResident } from './resident-contracts.js'
 import { ResidentIdentity } from './resident-identity.js'
@@ -21,11 +23,10 @@ function ConversationHistory({
   pending: boolean
   onOpen: (id: string) => Promise<void>
 }) {
-  const id = useId()
   if (history.length === 0) return null
   return (
-    <section className="bots-resident-history" aria-labelledby={id}>
-      <h3 id={id}>Previous conversations</h3>
+    <details className="bots-resident-history">
+      <summary>Previous conversations</summary>
       <ul>
         {history.map((conversation) => (
           <li key={conversation.id}>
@@ -40,25 +41,21 @@ function ConversationHistory({
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   )
 }
 
-export function ResidentSidebar({
-  host,
+function ResidentManagement({
+  model,
   onOpenConversation,
+  onClose,
 }: {
-  host: PluginRendererHost
+  model: ReturnType<typeof useResident>
   onOpenConversation: (conversation: PluginConversation) => void
+  onClose: () => void
 }) {
-  const { view, error, pending, perform, refresh } = useResident(host)
-  const [editing, setEditing] = useState(false)
-  const editButton = useRef<HTMLButtonElement>(null)
+  const { view, error, pending, perform, refresh } = model
   const resident = view?.resident ?? null
-  function closeEditor() {
-    setEditing(false)
-    editButton.current?.focus()
-  }
   async function save(
     identity: { name: string; instructions: string },
     extensions: string[],
@@ -69,11 +66,20 @@ export function ResidentSidebar({
       resident ? { revision, patch: identity, extensions } : { ...identity, extensions },
       decodeResident,
     )
-    if (saved) closeEditor()
+    if (saved) {
+      if (resident) {
+        onClose()
+      } else {
+        await open(saved.currentConversationId)
+      }
+    }
   }
   async function open(conversationId?: string) {
     const conversation = await perform('resident-open', { conversationId }, decodeConversation)
-    if (conversation) onOpenConversation(conversation)
+    if (conversation) {
+      onClose()
+      onOpenConversation(conversation)
+    }
   }
   async function newConversation() {
     if (!resident) return
@@ -82,38 +88,28 @@ export function ResidentSidebar({
       { revision: resident.revision },
       decodeConversation,
     )
-    if (conversation) onOpenConversation(conversation)
+    if (conversation) {
+      onClose()
+      onOpenConversation(conversation)
+    }
   }
   return (
-    <section className="bots-resident" aria-label="Assistant">
+    <>
       {view ? (
         <>
-          <header className="bots-resident-heading">
-            <h2>{resident?.name ?? 'Set up your assistant'}</h2>
-            {resident && (
-              <Button
-                ref={editButton}
-                variant="ghost"
-                disabled={pending}
-                aria-expanded={editing}
-                onClick={() => setEditing(!editing)}
-              >
-                Edit identity
-              </Button>
-            )}
-          </header>
-          {(!resident || editing) && (
-            <ResidentIdentity
-              key={resident ? 'edit' : 'setup'}
-              resident={resident}
-              availableExtensions={view.availableExtensions}
-              pending={pending}
-              onSave={save}
-              onCancel={closeEditor}
-            />
-          )}
+          <ResidentIdentity
+            key={resident ? 'edit' : 'setup'}
+            resident={resident}
+            availableExtensions={view.availableExtensions}
+            pending={pending}
+            onSave={save}
+            onCancel={onClose}
+          />
           {resident && (
-            <>
+            <div className="bots-lifecycle">
+              <p className="bots-status" role="status">
+                {residentStatus[view.status]}
+              </p>
               <div className="bots-controls">
                 <Button disabled={pending || !view.current} onClick={() => void open()}>
                   Open conversation
@@ -122,9 +118,6 @@ export function ResidentSidebar({
                   New conversation
                 </Button>
               </div>
-              <p className="bots-status" role="status">
-                {residentStatus[view.status]}
-              </p>
               <ConversationHistory
                 history={view.history.filter(
                   (conversation) => conversation.id !== resident.currentConversationId,
@@ -132,7 +125,7 @@ export function ResidentSidebar({
                 pending={pending}
                 onOpen={open}
               />
-            </>
+            </div>
           )}
           {view.warnings.map((warning) => (
             <p className="bots-resident-warning" key={warning}>
@@ -151,6 +144,78 @@ export function ResidentSidebar({
           </Button>
         </div>
       )}
-    </section>
+      {!view && (
+        <Button onClick={onClose} disabled={pending}>
+          Close
+        </Button>
+      )}
+    </>
+  )
+}
+
+export function ResidentNavigation({
+  host,
+  conversationId,
+  onOpenConversation,
+}: {
+  host: PluginRendererHost
+  conversationId: string | null
+  onOpenConversation: (conversation: PluginConversation) => void
+}) {
+  const model = useResident(host)
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null)
+  const resident = model.view?.resident
+  return (
+    <>
+      <div className="bots-resident-shortcut">
+        <NavButton
+          icon={<span aria-hidden="true">🤖</span>}
+          label={resident?.name ?? 'Assistant'}
+          active={Boolean(resident && resident.currentConversationId === conversationId)}
+          disabled={model.pending}
+          onClick={(event) => {
+            if (resident) {
+              void model.perform('resident-open', {}, decodeConversation).then((conversation) => {
+                if (conversation) onOpenConversation(conversation)
+              })
+            } else {
+              setTrigger(event.currentTarget)
+            }
+          }}
+        />
+        {resident && (
+          <Button
+            variant="ghost"
+            className="bots-resident-manage"
+            aria-label="Manage assistant"
+            title="Manage assistant"
+            aria-haspopup="dialog"
+            disabled={model.pending}
+            onClick={(event) => setTrigger(event.currentTarget)}
+          >
+            <span aria-hidden="true">⋯</span>
+          </Button>
+        )}
+      </div>
+      {model.error && !trigger && (
+        <p className="bots-error" role="alert">
+          {model.error}
+        </p>
+      )}
+      {trigger && (
+        <BotDialog
+          title={resident ? 'Manage assistant' : 'Set up assistant'}
+          busy={model.pending}
+          returnFocus={trigger}
+          onClose={() => setTrigger(null)}
+        >
+          <ResidentManagement
+            model={model}
+            onOpenConversation={onOpenConversation}
+            onClose={() => setTrigger(null)}
+          />
+        </BotDialog>
+      )}
+    </>
   )
 }
