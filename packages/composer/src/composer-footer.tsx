@@ -81,11 +81,8 @@ export function ComposerFooter({
           icon={<Bot size={14} />}
           className={cn(workspaceFooterTextClass, 'pr-8')}
           onClick={() => {
-            onSetOpenMenu((current) => {
-              if (current === 'model') return null
-              notifyComposerPopoverOpened('model')
-              return 'model'
-            })
+            if (!modelMenuOpen) notifyComposerPopoverOpened('model')
+            onSetOpenMenu(modelMenuOpen ? null : 'model')
           }}
           aria-haspopup="menu"
           aria-expanded={modelMenuOpen}
