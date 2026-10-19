@@ -1,0 +1,112 @@
+.context-inspector {
+  container-type: inline-size;
+  height: 100%;
+  overflow: auto;
+  background: var(--panel);
+  color: var(--text);
+  padding: 12px;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+.context-inspector header,
+.context-inspector-reader nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.context-inspector h2,
+.context-inspector h3 {
+  font-size: 14px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.context-inspector-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.context-inspector-summary {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.context-inspector-summary meter {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin-block: 6px;
+}
+.context-inspector-workbench {
+  display: grid;
+  grid-template-columns: minmax(180px, 35%) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+}
+.context-inspector-index,
+.context-inspector-reader {
+  min-width: 0;
+}
+.context-inspector-index label {
+  display: block;
+  margin-bottom: 4px;
+}
+.context-inspector-index input {
+  width: 100%;
+}
+.context-inspector ol {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.context-inspector ol ol {
+  padding-left: 14px;
+  margin: 0;
+}
+.context-inspector-row {
+  display: flex;
+  align-items: start;
+}
+.context-inspector-row > button:first-child,
+.context-inspector-leaf {
+  width: 28px;
+  min-width: 28px;
+}
+.context-inspector .context-inspector-entry {
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+  align-items: start;
+  text-align: left;
+  gap: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.context-inspector-entry[aria-pressed="true"] {
+  background: var(--surface-hover);
+  outline: 1px solid var(--border);
+}
+.context-inspector-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.context-inspector-reader pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.5;
+  max-height: 32rem;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--border);
+}
+@container (max-width: 560px) {
+  .context-inspector-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .context-inspector-index {
+    max-height: 260px;
+    overflow: auto;
+  }
+}

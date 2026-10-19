@@ -41,6 +41,14 @@ The initial selection uses Context for Notes and context windows, Agents for del
 
 Context installs as `@howaboua/howcode-context`. It is opt-in for ordinary chats and does not trigger automatic idle rollover.
 
+## Inspect context and tool use
+
+`@howaboua/howcode-context-inspector` adds a Context inspector panel to chats. Browse instructions, tool schemas and committed conversation context, then open an item to read its content. Token sizes are estimates, not provider billing counts. This component is independent of Context's notes and rollover policy.
+
+`@howaboua/howcode-harness-observability` adds a Tool usage panel. Compare enabled tools with recorded use in the current chat, including tools with no recorded calls. Filter by model and enable or disable the extensions that provide those tools. Changes apply to the chat's existing capability selection.
+
+Usage comes from retained Durable records, including nested calls made through Code or Notebook. The panel states its coverage. No recorded use within that scope does not mean a tool is useless, and a completed nested task does not prove its tool result succeeded.
+
 ## Develop against the SDK
 
 The SDK is the public contract. Component development does not require the Howcode source tree. Declare `@howaboua/howcode-sdk` as a peer dependency for the supported version and install that version as a development dependency. This repository uses `workspace:*` for the development copy and `0.1.0` for the current peer contract. The SDK contains runtime primitives as well as types, so it must not be a development-only requirement.

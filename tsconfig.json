@@ -26,6 +26,12 @@
       "path": "packages/context"
     },
     {
+      "path": "packages/context-inspector"
+    },
+    {
+      "path": "packages/harness-observability"
+    },
+    {
       "path": "packages/pulses"
     },
     {
