@@ -1,3 +1,4 @@
+import type { Models } from '@earendil-works/pi-ai'
 import type {
   AgentChange,
   Extension,
@@ -159,6 +160,8 @@ export type PluginConversations = {
   }) => Promise<SettledSubmissionRecord>
 }
 export type PluginServiceHost = {
+  /** Server-only authenticated model access. Never expose credentials to renderers. */
+  models?: () => Promise<Models>
   sidebar?: SidebarServiceHost
   dictation?: DictationHost
   git?: GitHost

@@ -73,7 +73,15 @@ The shell passes a stable `ComposerProps.composerActions` render function into C
 
 Capture providers use the separate `draftInput` contribution and its `DraftInputApi` contract from `@howaboua/howcode-sdk/draft-input`. The shell explicitly selects one provider, passes its admitted host through `ComposerServices.draftInput`, and remounts editors when that binding changes. Missing or conflicting selections must remain visible rather than silently choosing a provider. Ordinary actions do not need a capture provider.
 
-Dictation retains its existing API names. `stopDictationAndFlush()` must await pending microphone acquisition and transcription before submission reads the draft. Cancel capture on scope changes, disablement and unmount, and ignore late results from the old scope or session. Providers own microphone resources, shortcut registration and cleanup. Composer owns draft persistence and error presentation. A provider receives the explicit admitted host, never an ambient registry or another plugin's private state.
+Dictation retains its existing API names. `stopDictationAndFlush()` must await pending microphone acquisition and transcription before submission reads the draft. Cancel capture and pending cloud transcription on scope changes, disablement and unmount, and reject late results from the old scope or session. Providers own microphone resources, shortcut registration and cleanup. Composer owns draft persistence and error presentation. A provider receives the explicit admitted host, never an ambient registry or another plugin's private state.
+
+#### Dictation engines
+
+In Components > Dictation, **Preferred dictation engine** selects Local Whisper, OpenAI Codex or Grok within the same browser capture component. Local Whisper remains the default. Existing settings and downloaded Whisper models are preserved. Local model controls appear only for Local Whisper. The shell's separate **Dictation component** choice selects a capture contribution, not an engine.
+
+Cloud engines use the host's server-only `PluginServiceHost.models()` callback. Configure credentials in Models. Codex uses OpenAI Codex authentication. Grok offers API key authentication by default or an explicit OAuth choice. Readiness checks inspect credentials and may refresh authentication, but do not prove provider access or transcribe audio. Credentials never enter the renderer or Dictation settings.
+
+Audio is sent to the chosen cloud engine only after deliberate dictation. Provider usage may incur charges. A failed engine never falls back to another. Recordings use mono 16 kHz PCM16, with the existing maximum of 10 minutes. Cloud recordings must contain at least 100 ms of audio. The portable engines enforce a 60-second transcription deadline. Feature-owned bounded chunks carry each recording through ordinary component requests, then one final request transcribes it. Engine or authentication changes, cancellation and removal abort pending cloud work. This integration does not start voice calls or export conversation context.
 
 ## Ownership
 

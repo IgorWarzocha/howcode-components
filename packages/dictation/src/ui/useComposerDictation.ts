@@ -1,6 +1,6 @@
 import { getErrorMessage } from '@howaboua/howcode-sdk/errors'
 import { useLatestRef } from '@howaboua/howcode-sdk/hooks/useLatestRef'
-import type { DictationState } from '@howaboua/pi-durable-dictation/contracts'
+import type { DictationModelId } from '@howaboua/pi-durable-dictation/contracts'
 import {
   type Dispatch,
   type SetStateAction,
@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react'
 import { useDictation } from '../context.js'
-import type { DictationService } from '../contracts.js'
+import type { DictationAvailability, DictationEngine, DictationService } from '../contracts.js'
 import {
   appendDictatedText,
   canUseLocalDictationCapture,
@@ -26,8 +26,9 @@ type DictationSessionIdentity = {
 
 type DictationRefs = {
   activeScopeKeyRef: React.MutableRefObject<string>
-  flushPromiseRef: React.MutableRefObject<Promise<void> | null>
   sessionTokenRef: React.MutableRefObject<number>
+  requestIdRef: React.MutableRefObject<string | null>
+  controllerRef: React.MutableRefObject<AbortController | null>
 }
 
 function isCurrentDictationSession(refs: DictationRefs, identity: DictationSessionIdentity) {
@@ -48,6 +49,10 @@ function setDictationTranscribing(input: {
 async function transcribeCapturedAudio(input: {
   service: DictationService
   capture: LocalDictationCaptureSession
+  preferredEngine: DictationEngine
+  grokAccess: 'api_key' | 'oauth'
+  maxDurationSeconds: number
+  modelId: DictationModelId | null
   identity: DictationSessionIdentity
   refs: DictationRefs
   setDraftValue: Dispatch<SetStateAction<string>>
@@ -59,11 +64,23 @@ async function transcribeCapturedAudio(input: {
     input.setErrorMessage('No speech was captured.')
     return
   }
-  const result = await input.service.transcribeDictation({
-    audioBase64: audio.audioBase64,
-    sampleRate: audio.sampleRate,
-    language: navigator.language || null,
-  })
+  const requestId = crypto.randomUUID()
+  input.refs.requestIdRef.current = requestId
+  const controller = new AbortController()
+  input.refs.controllerRef.current = controller
+  const result = await input.service.transcribeDictation(
+    {
+      requestId,
+      preferredEngine: input.preferredEngine,
+      grokAccess: input.grokAccess,
+      maxDurationSeconds: input.maxDurationSeconds,
+      modelId: input.modelId,
+      audioBase64: audio.audioBase64,
+      sampleRate: audio.sampleRate,
+      language: navigator.language || null,
+    },
+    controller.signal,
+  )
   if (!isCurrentDictationSession(input.refs, input.identity)) return
   if (!result?.ok) {
     input.setErrorMessage(result?.error ?? 'Could not transcribe dictation.')
@@ -80,15 +97,15 @@ async function readDictationAvailability(
   setErrorMessage: Dispatch<SetStateAction<string | null>>,
 ) {
   try {
-    return await service.getDictationState()
+    return await service.getEngineAvailability()
   } catch {
-    setErrorMessage('Could not verify local dictation availability in this runtime.')
+    setErrorMessage('Could not verify dictation availability in this runtime.')
     return 'unavailable'
   }
 }
 
 function getUnavailableDictationToggleResult(
-  availability: DictationState | null,
+  availability: DictationAvailability | null,
   setErrorMessage: Dispatch<SetStateAction<string | null>>,
 ) {
   if (!(availability && !availability.available)) return null
@@ -96,7 +113,7 @@ function getUnavailableDictationToggleResult(
     setErrorMessage(null)
     return 'setup-required' as const
   }
-  setErrorMessage(availability.error ?? 'Local dictation is unavailable in this runtime.')
+  setErrorMessage(availability.error ?? 'Dictation is unavailable in this runtime.')
   return 'unavailable' as const
 }
 
@@ -104,12 +121,11 @@ type StartDictationCaptureInput = {
   service: DictationService
   clearDictationSession: () => void
   dictationMaxDurationSeconds: number
-  dictationState: DictationState | null
   dictationCaptureRef: React.MutableRefObject<LocalDictationCaptureSession | null>
   dictationSessionTokenRef: React.MutableRefObject<number>
   setDictationActive: Dispatch<SetStateAction<boolean>>
   setDictationInterimText: Dispatch<SetStateAction<string>>
-  setDictationState: Dispatch<SetStateAction<DictationState | null>>
+  setDictationState: Dispatch<SetStateAction<DictationAvailability | null>>
   setErrorMessage: Dispatch<SetStateAction<string | null>>
 }
 
@@ -117,7 +133,7 @@ async function startDictationCapture(input: StartDictationCaptureInput) {
   if (!canUseLocalDictationCapture()) {
     input.setErrorMessage(
       globalThis.isSecureContext
-        ? 'Local dictation is unavailable in this browser.'
+        ? 'Dictation is unavailable in this browser.'
         : 'Dictation requires HTTPS or localhost for microphone access.',
     )
     return 'unavailable' as const
@@ -149,7 +165,7 @@ async function startDictationCapture(input: StartDictationCaptureInput) {
   } catch (error) {
     if (requestToken !== input.dictationSessionTokenRef.current) return 'unavailable' as const
     input.clearDictationSession()
-    input.setErrorMessage(getErrorMessage(error, 'Could not start local dictation.'))
+    input.setErrorMessage(getErrorMessage(error, 'Could not start dictation.'))
     return 'unavailable' as const
   }
 }
@@ -157,7 +173,9 @@ async function startDictationCapture(input: StartDictationCaptureInput) {
 type UseComposerDictationProps = {
   host: import('@howaboua/howcode-sdk/plugins').PluginRendererHost
   activeView: string
-  dictationModelId: string | null
+  dictationModelId: DictationModelId | null
+  preferredEngine: DictationEngine
+  grokAccess: 'api_key' | 'oauth'
   dictationMaxDurationSeconds: number
   draftChatId: string | null
   directoryId: string
@@ -170,6 +188,8 @@ export function useComposerDictation({
   host: rendererHost,
   activeView,
   dictationModelId,
+  preferredEngine,
+  grokAccess,
   dictationMaxDurationSeconds,
   draftChatId,
   directoryId,
@@ -179,19 +199,31 @@ export function useComposerDictation({
 }: UseComposerDictationProps) {
   const { host, service } = useDictation(rendererHost)
   const enabled = host.enabled
-  const { getDictationState: getDictationStateQuery } = service
+  const { getEngineAvailability: getDictationStateQuery } = service
+  const requestIdRef = useRef<string | null>(null)
+  const controllerRef = useRef<AbortController | null>(null)
   const dictationCaptureRef = useRef<LocalDictationCaptureSession | null>(null)
   const [dictationActive, setDictationActive] = useState(false)
   const [dictationInterimText, setDictationInterimText] = useState('')
-  const [dictationState, setDictationState] = useState<DictationState | null>(null)
+  const [dictationState, setDictationState] = useState<DictationAvailability | null>(null)
   const dictationSessionTokenRef = useRef(0)
   const dictationFlushPromiseRef = useRef<Promise<void> | null>(null)
   const dictationStartPromiseRef = useRef<Promise<
     'started' | 'setup-required' | 'unavailable'
   > | null>(null)
   const dictationScopeKey = useMemo(
-    () => `${activeView}::${directoryId}::${conversationId ?? ''}::${draftChatId ?? ''}`,
-    [activeView, draftChatId, directoryId, conversationId],
+    () =>
+      `${activeView}::${directoryId}::${conversationId ?? ''}::${draftChatId ?? ''}::${preferredEngine}::${grokAccess}::${dictationModelId ?? ''}::${dictationMaxDurationSeconds}`,
+    [
+      activeView,
+      draftChatId,
+      directoryId,
+      conversationId,
+      preferredEngine,
+      grokAccess,
+      dictationModelId,
+      dictationMaxDurationSeconds,
+    ],
   )
   const activeDictationScopeKeyRef = useLatestRef(dictationScopeKey)
 
@@ -207,6 +239,14 @@ export function useComposerDictation({
 
   const abortDictationSession = useCallback(() => {
     dictationSessionTokenRef.current += 1
+    const requestId = requestIdRef.current
+    requestIdRef.current = null
+    controllerRef.current?.abort()
+    controllerRef.current = null
+    if (requestId)
+      void service.cancelTranscription(requestId).catch((error) => {
+        setErrorMessage(getErrorMessage(error, 'Could not cancel dictation.'))
+      })
     clearPendingDictationFlush()
 
     const capture = dictationCaptureRef.current
@@ -217,7 +257,7 @@ export function useComposerDictation({
 
     void capture.abort().catch(() => undefined)
     clearDictationSession()
-  }, [clearDictationSession, clearPendingDictationFlush])
+  }, [clearDictationSession, clearPendingDictationFlush, service, setErrorMessage])
 
   const stopDictationAndFlush = useCallback(async () => {
     // Submission must not race microphone acquisition already in progress.
@@ -242,8 +282,9 @@ export function useComposerDictation({
     }
     const refs = {
       activeScopeKeyRef: activeDictationScopeKeyRef,
-      flushPromiseRef: dictationFlushPromiseRef,
       sessionTokenRef: dictationSessionTokenRef,
+      requestIdRef,
+      controllerRef,
     }
     const flushPromise = (async () => {
       setDictationTranscribing({ setDictationActive, setDictationInterimText })
@@ -251,6 +292,10 @@ export function useComposerDictation({
         await transcribeCapturedAudio({
           service,
           capture,
+          preferredEngine,
+          grokAccess,
+          maxDurationSeconds: dictationMaxDurationSeconds,
+          modelId: dictationModelId,
           identity,
           refs,
           setDraftValue,
@@ -258,10 +303,12 @@ export function useComposerDictation({
         })
       } catch (error) {
         if (isCurrentDictationSession(refs, identity)) {
-          setErrorMessage(getErrorMessage(error, 'Could not stop local dictation.'))
+          setErrorMessage(getErrorMessage(error, 'Could not stop dictation.'))
         }
       } finally {
         if (isCurrentDictationSession(refs, identity)) {
+          requestIdRef.current = null
+          controllerRef.current = null
           dictationFlushPromiseRef.current = null
           clearDictationSession()
         }
@@ -277,6 +324,10 @@ export function useComposerDictation({
     setDraftValue,
     setErrorMessage,
     service,
+    preferredEngine,
+    grokAccess,
+    dictationMaxDurationSeconds,
+    dictationModelId,
   ])
 
   useEffect(() => {
@@ -293,6 +344,8 @@ export function useComposerDictation({
     let disposed = false
 
     void dictationModelId
+    void preferredEngine
+    void grokAccess
 
     if (!enabled) {
       return
@@ -313,9 +366,10 @@ export function useComposerDictation({
     return () => {
       disposed = true
     }
-  }, [dictationModelId, enabled, getDictationStateQuery])
+  }, [dictationModelId, preferredEngine, grokAccess, enabled, getDictationStateQuery])
 
-  const dictationMissingModel = dictationState?.reason === 'missing-model'
+  const dictationMissingModel =
+    preferredEngine === 'local' && dictationState?.reason === 'missing-model'
   const dictationSupported = useMemo(
     () => canUseLocalDictationCapture() && (dictationState?.available ?? true),
     [dictationState],
@@ -342,7 +396,6 @@ export function useComposerDictation({
       service,
       clearDictationSession,
       dictationMaxDurationSeconds,
-      dictationState,
       dictationCaptureRef,
       dictationSessionTokenRef,
       setDictationActive,
@@ -373,12 +426,10 @@ export function useComposerDictation({
 
     if (dictationFlushPromiseRef.current) {
       const pendingFlush = dictationFlushPromiseRef.current
-      dictationSessionTokenRef.current += 1
-      clearPendingDictationFlush()
-      clearDictationSession()
+      abortDictationSession()
       await pendingFlush.catch(() => undefined)
     }
-  }, [abortDictationSession, clearDictationSession, clearPendingDictationFlush])
+  }, [abortDictationSession])
 
   return {
     cancelDictation,

@@ -5,6 +5,8 @@
     "packages/*"
   ],
   "overrides": {
+    "@howaboua/pi-durable-gippity-voice": "file:../pi-durable-components/dist/buffered-dictation/howaboua-pi-durable-gippity-voice-0.5.0-0bab9c80.tgz",
+    "@howaboua/pi-durable-grok-voice": "file:../pi-durable-components/dist/grok-utterance-fix/howaboua-pi-durable-grok-voice-0.5.0-f7e959be.tgz",
     "@howaboua/pi-durable-agents": "file:../pi-durable-components/dist/howaboua-pi-durable-agents-0.5.0-4babe141.tgz",
     "@howaboua/pi-durable-pulses": "file:../pi-durable-components/dist/howaboua-pi-durable-pulses-0.1.0-2b14e367.tgz",
     "@howaboua/pi-durable-ui": "file:../pi-durable-components/dist/howaboua-pi-durable-ui-0.1.0-9aa8bc27.tgz",

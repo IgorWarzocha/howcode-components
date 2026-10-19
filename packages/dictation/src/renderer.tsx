@@ -18,6 +18,8 @@ function useDraftInput(scope: DraftInputScope) {
   return useComposerDictation({
     ...scope,
     dictationModelId: settings.modelId,
+    preferredEngine: settings.preferredEngine,
+    grokAccess: settings.grokAccess,
     dictationMaxDurationSeconds: settings.maxDurationSeconds,
   })
 }
