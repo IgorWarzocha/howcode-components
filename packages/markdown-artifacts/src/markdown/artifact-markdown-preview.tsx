@@ -34,6 +34,19 @@ export function HistoricalMarkdownPreview({ content }: { content: string }) {
           ul: ({ children }) => <ul className="my-2 list-disc pl-5">{children}</ul>,
           ol: ({ children }) => <ol className="my-2 list-decimal pl-5">{children}</ol>,
           li: ({ children }) => <li className="my-1 text-[color:var(--text)]/92">{children}</li>,
+          table: ({ children }) => (
+            <div className="my-3 overflow-x-auto">
+              <table className="w-full border-collapse text-left">{children}</table>
+            </div>
+          ),
+          th: ({ children }) => (
+            <th className="border border-[color:var(--border)] px-3 py-2 font-semibold">
+              {children}
+            </th>
+          ),
+          td: ({ children }) => (
+            <td className="border border-[color:var(--border)] px-3 py-2">{children}</td>
+          ),
           a: ({ children, href }) => (
             <a
               className="text-[color:var(--accent)] underline underline-offset-2"
