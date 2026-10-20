@@ -159,28 +159,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.bots-first-run {
-  min-height: 0;
-  overflow: auto;
-  padding: clamp(1rem, 4vw, 3rem);
-  color: var(--text);
-  font-size: var(--app-type-control-size, 13px);
-}
-.bots-first-run-content {
-  width: min(100%, 36rem);
-  margin-inline: auto;
-}
-.bots-first-run h1 {
-  margin: 0 0 1.5rem;
-  font-size: var(--app-type-heading-size, 22px);
-}
-.bots-setup-access {
-  margin-bottom: 1.25rem;
-}
-.bots-setup-access summary {
-  cursor: pointer;
-  margin-bottom: 0.75rem;
-}
 .bots-setup-model,
 .bots-setup-group {
   display: grid;

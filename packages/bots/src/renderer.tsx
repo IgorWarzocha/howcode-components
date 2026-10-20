@@ -18,7 +18,7 @@ import { BotControls } from './bot-controls.js'
 import { BotDialog } from './bot-dialog.js'
 import { useBot } from './bot-state.js'
 import { type Bot, decodeBot, decodeConversation, object, string } from './contracts.js'
-import { ResidentFirstRun, ResidentNavigation } from './resident-ui.js'
+import { ResidentNavigation } from './resident-ui.js'
 import './bots.css'
 
 function IdentityForm({
@@ -366,7 +366,6 @@ function ComposerActions({
   )
 }
 export default {
-  FirstRun: ResidentFirstRun,
   SidebarActions: ResidentNavigation,
   Provider,
   WorkspaceActions,

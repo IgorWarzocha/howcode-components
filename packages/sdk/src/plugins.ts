@@ -51,12 +51,6 @@ export type PluginRendererHost = {
   subscribeCommand: (command: string, listener: (event: Event) => void) => () => void
 }
 export type PluginRendererContribution = {
-  /** Component-owned first-run state and UI; the shell supplies only authentication and navigation. */
-  FirstRun?: ComponentType<{
-    host: PluginRendererHost
-    modelAccess: ReactNode
-    onOpenConversation: (conversation: PluginConversation) => void
-  }>
   composer?: ComposerRendererApi
   draftInput?: DraftInputApi
   ChatRenderer?: ComponentType<ChatRendererProps>

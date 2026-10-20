@@ -307,20 +307,12 @@ export function createResident(
           const resident = await storage.load()
           if (!resident?.conversationIds.includes(String(input.conversationId))) return undefined
           const progress = resident.setup
-          const facts =
-            progress &&
-            (progress.launchStatus !== 'complete' || progress.initiativeStatus !== 'complete')
-              ? await setup.launchFacts()
-              : null
           return [
             `You are ${resident.name}, the main assistant. Work in your own home workspace; coordinate elsewhere through workspace residents or ordinary chats, never manufacture a persistent bot. Keep each workspace’s context and Board local. Board notices are passive; use an explicit message only when a resident should start work.`,
             'Document useful work and decisions on Board when selected. Notes remain agent-local; look up another agent’s Notes deliberately, not by default. You may pursue related conversational sidequests without an open browser; wind down when useful work is done. Follow standing instructions for proactive work; do not invent a blanket approval policy or recurring app-test ritual.',
             progress
-              ? `Canonical Howcode setup thread: ${JSON.stringify(progress.thread)}. Selected launch: ${JSON.stringify(progress.launch)} (${progress.launchStatus}); selected initiative: ${JSON.stringify(progress.initiative)} (${progress.initiativeStatus}). Establish and verify these actual choices separately, using your tools and the real OS. Record operating conditions, evidence and blockers in this same thread; reuse it on retries. Never silently downgrade unattended launch. Use resident_setup to inspect launch facts, record launch evidence, verify the actual initiative policy or report a blocker.`
-              : 'Your existing identity and conversation history are preserved. Ask the user to choose the missing home and setup preferences in assistant setup.',
-            facts
-              ? `Host launch facts (no secrets): ${JSON.stringify(facts)}. Boot, login, automatic restart and survival after logout are distinct; verify only the selected configuration. Privilege/credential blockers keep setup incomplete.`
-              : '',
+              ? `Saved setup preferences: launch ${JSON.stringify(progress.launch)} (${progress.launchStatus}); initiative ${JSON.stringify(progress.initiative)} (${progress.initiativeStatus}). Canonical Howcode setup thread: ${JSON.stringify(progress.thread)}. These statuses do not block ordinary conversation. Configure startup or investigate unfinished setup only when the user explicitly asks, not as a standing assignment or reminder. For an explicit setup request, resident_setup provides launch facts and records evidence or blockers in the same Board thread; do not claim unverified preferences are established.`
+              : 'Your existing identity and conversation history are preserved. Missing setup preferences do not block ordinary conversation.',
             resident.instructions,
           ]
             .filter(Boolean)

@@ -96,14 +96,6 @@ function setupWarnings(resident: Resident | null) {
     warnings.push(
       `Conversation ${resident.pendingConversationId} is awaiting family enrolment. Retry New conversation to finish it; its transcript has been preserved.`,
     )
-  if (
-    resident?.setup &&
-    (resident.setup.launchStatus !== 'complete' || resident.setup.initiativeStatus !== 'complete')
-  )
-    warnings.push(
-      resident.setup.blocker ??
-        'Launch and initiative setup is incomplete. Continue in the assistant conversation and its Howcode setup Board thread.',
-    )
   return warnings
 }
 

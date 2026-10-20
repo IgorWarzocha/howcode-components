@@ -1,7 +1,7 @@
 import { NavButton } from '@howaboua/howcode-sdk/common/nav-button'
 import type { PluginConversation, PluginRendererHost } from '@howaboua/howcode-sdk/plugins'
 import { Button } from '@howaboua/howcode-sdk/ui/controls'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { BotDialog } from './bot-dialog.js'
 import { decodeConversation } from './contracts.js'
 import { decodeResident, type Resident, type ResidentSetupInput } from './resident-contracts.js'
@@ -18,7 +18,8 @@ function SetupProgress({ resident }: { resident: Resident }) {
   const setup = resident.setup
   if (!setup) return null
   return (
-    <div className="bots-setup-progress" role="status">
+    <details className="bots-setup-progress">
+      <summary>Startup and initiative</summary>
       <p>
         Launch:{' '}
         {setup.launchStatus === 'complete'
@@ -38,10 +39,7 @@ function SetupProgress({ resident }: { resident: Resident }) {
         .
       </p>
       {setup.blocker && <p>{setup.blocker}</p>}
-      {(setup.launchStatus !== 'complete' || setup.initiativeStatus !== 'complete') && (
-        <p>Continue setup in conversation. These choices are not all operational yet.</p>
-      )}
-    </div>
+    </details>
   )
 }
 
@@ -62,78 +60,6 @@ function ResidentFeedback({ model }: { model: ReturnType<typeof useResident> }) 
         </div>
       )}
     </>
-  )
-}
-
-export function ResidentFirstRun({
-  host,
-  modelAccess,
-  onOpenConversation,
-}: {
-  host: PluginRendererHost
-  modelAccess: ReactNode
-  onOpenConversation: (conversation: PluginConversation) => void
-}) {
-  const model = useResident(host)
-  const { view, pending } = model
-  async function setup(input: ResidentSetupInput) {
-    const conversation = await model.setupAndOpen(input)
-    if (conversation) onOpenConversation(conversation)
-  }
-  return (
-    <div className="bots-first-run">
-      <section className="bots-first-run-content" aria-labelledby="bots-first-run-heading">
-        <h1 id="bots-first-run-heading">
-          {view?.resident
-            ? view.setupRequired
-              ? view.resident.homeWorkspaceId
-                ? 'Finish preparing your assistant'
-                : 'Choose your assistant’s home'
-              : `Continue with ${view.resident.name}`
-            : 'Meet your assistant'}
-        </h1>
-        {view ? (
-          view.setupRequired ? (
-            <>
-              {!view.resident && (
-                <details
-                  className="bots-setup-access"
-                  open={view.setupModels.available.length === 0}
-                >
-                  <summary>Connect an AI service</summary>
-                  {modelAccess}
-                </details>
-              )}
-              <ResidentSetup
-                view={view}
-                pending={pending}
-                onSave={setup}
-                onRefreshModels={() => void model.refresh()}
-              />
-            </>
-          ) : view.resident ? (
-            <>
-              <SetupProgress resident={view.resident} />
-              <Button
-                disabled={pending || !view.current}
-                onClick={() =>
-                  void model
-                    .perform('resident-open', {}, decodeConversation)
-                    .then((conversation) => {
-                      if (conversation) onOpenConversation(conversation)
-                    })
-                }
-              >
-                Open conversation
-              </Button>
-            </>
-          ) : null
-        ) : (
-          !model.error && <p role="status">Loading assistant…</p>
-        )}
-        <ResidentFeedback model={model} />
-      </section>
-    </div>
   )
 }
 
@@ -226,7 +152,7 @@ function ResidentManagement({
             <>
               {!resident && view.setupModels.available.length === 0 && (
                 <p>
-                  Connect an AI service on the <a href="/">start page</a>, then choose your
+                  Connect an AI service in <a href="/settings">Settings</a>, then choose your
                   assistant’s model.
                 </p>
               )}
@@ -310,7 +236,7 @@ export function ResidentNavigation({
           active={Boolean(resident && resident.currentConversationId === conversationId)}
           disabled={model.pending}
           onClick={(event) => {
-            if (resident && !model.view?.setupRequired) {
+            if (model.view?.current && resident?.setup?.conversationPrepared !== false) {
               void model.perform('resident-open', {}, decodeConversation).then((conversation) => {
                 if (conversation) onOpenConversation(conversation)
               })
