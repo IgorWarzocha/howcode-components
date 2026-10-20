@@ -91,7 +91,10 @@ export function ToolCallBody({
       >
         <ToolDiffBlock message={message} />
         {getParagraphRenderItems(message.content).map(({ key, paragraph }) => (
-          <p key={key} className="m-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+          <p
+            key={key}
+            className="thread-code m-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
+          >
             {paragraph}
           </p>
         ))}
