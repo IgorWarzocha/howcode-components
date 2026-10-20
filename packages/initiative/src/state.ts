@@ -10,7 +10,6 @@ export type ScopeState = {
   configuredAt: number
   requestedAt: number | null
   lastProactiveAt: number | null
-  lastReceiptId: string | null
   card: SnoozeCard | null
   wakeTaskId: TaskId | null
 }
@@ -48,7 +47,6 @@ export async function scopeState(tx: Tx, workspaceId: string, now: number) {
     configuredAt: now,
     requestedAt: null,
     lastProactiveAt: null,
-    lastReceiptId: null,
     card: null,
     wakeTaskId: null,
   }

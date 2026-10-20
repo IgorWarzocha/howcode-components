@@ -236,11 +236,7 @@ export function ResidentSetup({
             onChange={(event) => {
               const mode = event.target.value
               if (mode === 'manual' || mode === 'login' || mode === 'boot')
-                setLaunch({
-                  ...launch,
-                  mode,
-                  surviveLogout: mode === 'manual' ? false : launch.surviveLogout,
-                })
+                setLaunch({ ...launch, mode })
             }}
           >
             <option value="manual">When I launch it</option>
@@ -256,16 +252,14 @@ export function ResidentSetup({
           />
           Restart automatically after failure
         </label>
-        {launch.mode !== 'manual' && (
-          <label className="bots-setup-check" htmlFor={`${id}-logout`}>
-            <Checkbox
-              id={`${id}-logout`}
-              checked={launch.surviveLogout}
-              onChange={(event) => setLaunch({ ...launch, surviveLogout: event.target.checked })}
-            />
-            Keep running after I sign out
-          </label>
-        )}
+        <label className="bots-setup-check" htmlFor={`${id}-logout`}>
+          <Checkbox
+            id={`${id}-logout`}
+            checked={launch.surviveLogout}
+            onChange={(event) => setLaunch({ ...launch, surviveLogout: event.target.checked })}
+          />
+          Keep running after I sign out
+        </label>
       </fieldset>
       <InitiativePreferences value={initiative} pending={pending} onChange={setInitiative} />
       {!resident && (

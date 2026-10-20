@@ -30,7 +30,7 @@ export function cadenceOperations(handlers: {
     defineFeatureOperation({
       name: 'pulses.configure-concurrency',
       description:
-        'Set the persistent maximum number of concurrently executing Pulse jobs (1 to 32). Does not cancel work already accepted.',
+        'Set the persistent maximum number of concurrently executing Pulse jobs. Does not cancel work already accepted.',
       capability,
       schema: Schema.Struct({ catchUpConcurrency: Schema.Number }),
       execute: (input) => handlers.concurrency(input),

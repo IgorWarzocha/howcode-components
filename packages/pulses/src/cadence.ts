@@ -56,12 +56,9 @@ export function fixedRequest(payload: unknown) {
   const concurrency = input.catchUpConcurrency
   if (
     concurrency !== undefined &&
-    (typeof concurrency !== 'number' ||
-      !Number.isSafeInteger(concurrency) ||
-      concurrency < 1 ||
-      concurrency > 32)
+    (typeof concurrency !== 'number' || !Number.isSafeInteger(concurrency) || concurrency < 1)
   )
-    throw new Error('catchUpConcurrency must be a whole number from 1 to 32.')
+    throw new Error('catchUpConcurrency must be a positive safe integer.')
   return { everyMinutes: minutes, catchUpConcurrency: concurrency }
 }
 

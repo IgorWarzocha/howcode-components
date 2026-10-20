@@ -61,10 +61,6 @@ async function evaluate(tx: Tx, request: InputPolicyRequest) {
 const accepted: InputAdmissionPolicy['accepted'] = async (tx, request) => {
   if (request.kind === 'reminder') return
   const { scope } = await scopeState(tx, request.scopeId, request.now)
-  const receiptId = `task:${request.taskId}`
-  // Native receipt rejoin is authoritative; this guard also makes repeated composed callbacks harmless.
-  if (scope.lastReceiptId === receiptId) return
-  scope.lastReceiptId = receiptId
   scope.lastProactiveAt = Math.max(scope.lastProactiveAt ?? 0, request.now)
 }
 

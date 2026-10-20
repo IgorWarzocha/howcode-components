@@ -76,8 +76,6 @@ export function decodeLaunch(value: unknown): LaunchChoice {
     throw new Error('Choose manual launch, login startup or boot startup.')
   if (typeof item.autoRestart !== 'boolean' || typeof item.surviveLogout !== 'boolean')
     throw new Error('Choose restart and logout behaviour.')
-  if (item.mode === 'manual' && item.surviveLogout)
-    throw new Error('Survival after logout requires an unattended launch mode.')
   return { mode: item.mode, autoRestart: item.autoRestart, surviveLogout: item.surviveLogout }
 }
 export function decodeInitiative(value: unknown): InitiativeChoice {
