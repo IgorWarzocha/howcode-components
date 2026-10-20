@@ -36,6 +36,7 @@ import type {
   TerminalPanelProps,
   TerminalRendererPort,
 } from './terminal-renderer.js'
+import type { ToolPresentationContributions } from './tool-renderer.js'
 import type { PluginWorkspaceHost } from './workspace-host.js'
 import type { PluginWorkspaceLayout } from './workspace-layout-host.js'
 
@@ -54,6 +55,7 @@ export type PluginRendererContribution = {
   composer?: ComposerRendererApi
   draftInput?: DraftInputApi
   ChatRenderer?: ComponentType<ChatRendererProps>
+  toolPresentations?: ToolPresentationContributions
   artifacts?: ArtifactRendererContribution
   /** Git owns this concrete public renderer contract; the shell validates it before admission. */
   git?: unknown

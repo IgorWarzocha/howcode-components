@@ -3,7 +3,6 @@ import type { TimelineRow } from './timeline-row.js'
 type FoldableRow = Extract<TimelineRow, { kind: 'turn' | 'summary' }>
 
 type ReconcileCollapsedRowIdsOptions = {
-  defaultExpandedRowId?: string | null
   forcedExpandedRowId?: string | null
 }
 
@@ -13,7 +12,6 @@ export function reconcileCollapsedRowIds(
   options?: ReconcileCollapsedRowIdsOptions | undefined,
 ) {
   const next: Record<string, boolean> = {}
-  const defaultExpandedRowId = options?.defaultExpandedRowId ?? null
   const forcedExpandedRowId = options?.forcedExpandedRowId ?? null
 
   for (const row of foldableRows) {
@@ -27,7 +25,7 @@ export function reconcileCollapsedRowIds(
       continue
     }
 
-    next[row.id] = row.id !== defaultExpandedRowId
+    next[row.id] = row.kind === 'summary'
   }
 
   return next

@@ -4,9 +4,9 @@ export type ToolCallMessage = Extract<Message, { role: 'toolResult' | 'bashExecu
 
 export type TimelineTurnItem =
   | {
-      kind: 'tool-group'
+      kind: 'work-group'
       id: string
-      messages: ToolCallMessage[]
+      messages: Message[]
     }
   | {
       kind: 'message'
@@ -37,6 +37,13 @@ export function isToolCallMessage(message: Message): message is ToolCallMessage 
   return message.role === 'toolResult' || message.role === 'bashExecution'
 }
 
+/** Live tool slots and committed entries share a call ID, not a transcript message ID. */
+export function getWorkDisclosureId(message: Message) {
+  return message.role === 'toolResult' && message.toolCallId
+    ? `tool:${message.toolCallId}`
+    : `message:${message.id}`
+}
+
 export function isTurnRowCollapsible(row: Extract<TimelineRow, { kind: 'turn' }>) {
   if (row.userMessage) {
     return row.items.length > 0
@@ -55,7 +62,7 @@ export function isTurnRowCollapsible(row: Extract<TimelineRow, { kind: 'turn' }>
     return false
   }
 
-  if (onlyItem.kind === 'tool-group') {
+  if (onlyItem.kind === 'work-group') {
     return true
   }
 

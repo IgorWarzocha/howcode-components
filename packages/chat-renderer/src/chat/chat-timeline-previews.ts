@@ -5,6 +5,8 @@ import type { TimelineRow, TimelineTurnItem } from './timeline-row.js'
 export function getMessagePreview(message: Message) {
   switch (message.role) {
     case 'user':
+      if (message.input?.semantics?.kind === 'operational')
+        return message.input.semantics.label ?? 'Operational input'
       return [message.author?.name, message.content.join(' ').trim()].filter(Boolean).join(' — ')
     case 'branchSummary':
     case 'compactionSummary':
@@ -24,17 +26,13 @@ export function getMessagePreview(message: Message) {
   }
 }
 
-function getToolGroupPreview(item: Extract<TimelineTurnItem, { kind: 'tool-group' }>) {
+function getWorkGroupPreview(item: Extract<TimelineTurnItem, { kind: 'work-group' }>) {
   const firstMessage = item.messages[0]
   if (!firstMessage) {
     return 'Tool call'
   }
 
-  if (firstMessage.role === 'toolResult') {
-    return [firstMessage.toolName, firstMessage.content.join(' ')].filter(Boolean).join(' — ')
-  }
-
-  return `$ ${firstMessage.command}`.trim()
+  return getMessagePreview(firstMessage)
 }
 
 export function getCollapsedTurnPreview(row: Extract<TimelineRow, { kind: 'turn' }>) {
@@ -56,8 +54,8 @@ export function getCollapsedTurnPreview(row: Extract<TimelineRow, { kind: 'turn'
     return { label: 'Continued turn', secondary: null, italicLabel: false }
   }
 
-  if (firstItem.kind === 'tool-group') {
-    return { label: getToolGroupPreview(firstItem), secondary: null, italicLabel: false }
+  if (firstItem.kind === 'work-group') {
+    return { label: getWorkGroupPreview(firstItem), secondary: null, italicLabel: false }
   }
 
   if (firstItem.message.role === 'custom') {

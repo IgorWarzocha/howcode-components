@@ -12,7 +12,9 @@ import { chatScrollableAreaClass } from './chat-layout.js'
 import { getTimelineRowMessageIds } from './chat-message-ids.js'
 import { ChatTimelineRow } from './chat-timeline-row.js'
 import { buildChatTimelineState } from './chat-timeline-state.js'
+import { reconcileCollapsedRowIds } from './reconcileCollapsedRowIds.js'
 import type { TimelineRow } from './timeline-row.js'
+import { ToolDensityControl, useToolDensity } from './tool-density.js'
 import { useChatFindNavigation } from './useChatFindNavigation.js'
 import { useChatTimelineScroll } from './useChatTimelineScroll.js'
 
@@ -42,10 +44,9 @@ export function ChatTimeline({
   onLoadEarlierMessages,
   onLoadAroundMessage,
 }: ChatTimelineProps) {
+  const { density, changeDensity, storageError } = useToolDensity()
   const [collapsedRowIds, setCollapsedRowIds] = useState<Record<string, boolean>>({})
-  const [expandedToolWorkspaceIds, setExpandedToolWorkspaceIds] = useState<Record<string, boolean>>(
-    {},
-  )
+  const [expandedWorkSegmentIds, setExpandedWorkSegmentIds] = useState<Record<string, boolean>>({})
   const containerRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const programmaticScrollFrameRef = useRef<number | null>(null)
@@ -85,11 +86,8 @@ export function ChatTimeline({
     bottomAnchorKey,
     effectiveCollapsedRowIds,
     foldableRows,
-    latestTurnRowId,
     rowStructureSignature,
-    streamingAssistantMessageId,
-    streamingToolWorkspaceId,
-    streamingTurnRowId,
+    streamingWorkSegmentId,
   } = useMemo(
     () =>
       buildChatTimelineState({
@@ -122,20 +120,7 @@ export function ChatTimeline({
 
   useEffect(() => {
     setCollapsedRowIds((current) => {
-      const next = foldableRows.reduce<Record<string, boolean>>((result, row) => {
-        if (row.id === streamingTurnRowId) {
-          result[row.id] = false
-          return result
-        }
-
-        if (Object.hasOwn(current, row.id)) {
-          result[row.id] = current[row.id] as boolean
-          return result
-        }
-
-        result[row.id] = row.id !== latestTurnRowId
-        return result
-      }, {})
+      const next = reconcileCollapsedRowIds(foldableRows, current)
 
       const currentKeys = Object.keys(current)
       const nextKeys = Object.keys(next)
@@ -148,14 +133,14 @@ export function ChatTimeline({
 
       return next
     })
-  }, [foldableRows, latestTurnRowId, streamingTurnRowId])
+  }, [foldableRows])
 
   const handleFoldEverything = useCallback(() => {
     shouldStickToBottomRef.current = true
-    setExpandedToolWorkspaceIds({})
+    setExpandedWorkSegmentIds({})
     setCollapsedRowIds(
       foldableRows.reduce<Record<string, boolean>>((nextCollapsedRowIds, row) => {
-        nextCollapsedRowIds[row.id] = row.id !== streamingTurnRowId
+        nextCollapsedRowIds[row.id] = true
         return nextCollapsedRowIds
       }, {}),
     )
@@ -166,38 +151,30 @@ export function ChatTimeline({
       foldScrollFrameRef.current = null
       scrollToBottom()
     })
-  }, [foldableRows, scrollToBottom, streamingTurnRowId])
+  }, [foldableRows, scrollToBottom])
 
   const handleToggleRowCollapse = useCallback(
     (rowId: string) => {
-      if (rowId === streamingTurnRowId) {
-        return
-      }
-
       stopFollowingBottom()
       setCollapsedRowIds((current) => ({
         ...current,
         [rowId]: !current[rowId],
       }))
     },
-    [stopFollowingBottom, streamingTurnRowId],
+    [stopFollowingBottom],
   )
 
-  const handleToggleToolCallExpansion = stopFollowingBottom
+  const handleDisclosureChange = stopFollowingBottom
 
-  const handleToggleToolGroupExpansion = useCallback(
+  const handleToggleWorkSegmentExpansion = useCallback(
     (workspaceId: string) => {
-      if (workspaceId === streamingToolWorkspaceId) {
-        return
-      }
-
       stopFollowingBottom()
-      setExpandedToolWorkspaceIds((current) => ({
+      setExpandedWorkSegmentIds((current) => ({
         ...current,
-        [workspaceId]: !current[workspaceId],
+        [workspaceId]: !(current[workspaceId] ?? density !== 'compact'),
       }))
     },
-    [stopFollowingBottom, streamingToolWorkspaceId],
+    [density, stopFollowingBottom],
   )
 
   const handleJumpToEarlierMessages = useCallback(() => {
@@ -219,28 +196,28 @@ export function ChatTimeline({
           collapsed={Boolean(effectiveCollapsedRowIds[row.id])}
           activeFindMessageId={activeFindMessageId}
           findQuery={findQuery}
-          streamingAssistantMessageId={streamingAssistantMessageId}
-          streamingToolWorkspaceId={streamingToolWorkspaceId}
-          expandedToolWorkspaceIds={expandedToolWorkspaceIds}
+          density={density}
+          streamingWorkSegmentId={streamingWorkSegmentId}
+          expandedWorkSegmentIds={expandedWorkSegmentIds}
           onToggleRowCollapse={handleToggleRowCollapse}
-          onToggleToolCallExpansion={handleToggleToolCallExpansion}
-          onToggleToolGroupExpansion={handleToggleToolGroupExpansion}
+          onDisclosureChange={handleDisclosureChange}
+          onToggleWorkSegmentExpansion={handleToggleWorkSegmentExpansion}
           onJumpToEarlierMessages={handleJumpToEarlierMessages}
         />
       </div>
     ),
     [
       conversationId,
+      density,
       activeFindMessageId,
       effectiveCollapsedRowIds,
-      expandedToolWorkspaceIds,
+      expandedWorkSegmentIds,
       findQuery,
       handleJumpToEarlierMessages,
       handleToggleRowCollapse,
-      handleToggleToolCallExpansion,
-      handleToggleToolGroupExpansion,
-      streamingAssistantMessageId,
-      streamingToolWorkspaceId,
+      handleDisclosureChange,
+      handleToggleWorkSegmentExpansion,
+      streamingWorkSegmentId,
     ],
   )
 
@@ -275,6 +252,11 @@ export function ChatTimeline({
                 : undefined
             }
           >
+            <ToolDensityControl
+              density={density}
+              onChange={changeDensity}
+              storageError={storageError}
+            />
             <div className="grid min-w-0 gap-3">{rows.map(renderRow)}</div>
             {conversationId ? (
               <InstalledConversationContent conversationId={conversationId} />

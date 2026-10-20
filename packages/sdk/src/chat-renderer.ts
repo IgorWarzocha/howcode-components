@@ -1,6 +1,9 @@
+import type { ToolDiagnostic } from '@earendil-works/pi-durable'
 import * as Schema from 'effect/Schema'
 import type { ComponentType } from 'react'
+import type { InputOrigin, InputSemantics } from './input-delivery.js'
 import type { PluginRendererHost } from './plugins.js'
+import type { ToolPresentationProps, ToolPresentationResolution } from './tool-renderer.js'
 export type MessageAuthor = {
   id: string
   name: string
@@ -42,6 +45,7 @@ export type ToolResultMessage = {
   args?: string | undefined
   rawArgs?: unknown | undefined
   details?: unknown | undefined
+  diagnostics?: readonly ToolDiagnostic[] | undefined
   running?: boolean | undefined
 }
 
@@ -84,13 +88,22 @@ export type SummaryChatMessage = {
   content: string[]
 }
 
-export type Message =
+export type ChatMessageContext = {
+  /** Present only on an input with host-validated, persisted provenance. */
+  input?: { origin: InputOrigin; semantics?: InputSemantics }
+  /** Exact native receipt relations only; absence does not imply unrelated work. */
+  inputEntryIds?: readonly string[]
+}
+
+export type Message = (
   | ProseMessage
   | ToolResultMessage
   | BashExecutionMessage
   | CustomChatMessage
   | SystemChatMessage
   | SummaryChatMessage
+) &
+  ChatMessageContext
 
 export const ChatSearchMatchSchema = Schema.Struct({
   messageId: Schema.String,
@@ -123,6 +136,8 @@ export type ConversationRendererPort = {
   openExternal: (url: string) => Promise<unknown>
   TurnAttachments: ComponentType<{ conversationId: string; turnId: string }>
   ConversationContent: ComponentType<{ conversationId: string }>
+  describeTool?: (message: ToolResultMessage) => ToolPresentationResolution | null
+  ToolPresentation?: ComponentType<ToolPresentationProps & { owner: string }>
 }
 export type ChatRendererProps = {
   host: PluginRendererHost

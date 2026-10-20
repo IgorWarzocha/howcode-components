@@ -1,24 +1,20 @@
 import type { Message } from '@howaboua/howcode-sdk/chat-renderer'
 import { isTurnRowCollapsible, type TimelineRow } from './timeline-row.js'
 
-function isToolCallRole(message: Message | undefined) {
-  return message?.role === 'toolResult' || message?.role === 'bashExecution'
-}
-
-function toolGroupContainsMessage(
-  item: Extract<TimelineRow, { kind: 'tool-group' }> | { kind: 'tool-group'; messages: Message[] },
+function workGroupContainsMessage(
+  item: Extract<TimelineRow, { kind: 'work-group' }> | { kind: 'work-group'; messages: Message[] },
   messageId: string,
 ) {
   return item.messages.some((message) => message.id === messageId)
 }
 
-function getStreamingToolWorkspaceIdFromTurn(
+function getStreamingWorkSegmentIdFromTurn(
   row: Extract<TimelineRow, { kind: 'turn' }>,
   messageId: string,
 ) {
   for (let itemIndex = row.items.length - 1; itemIndex >= 0; itemIndex -= 1) {
     const item = row.items[itemIndex]
-    if (item?.kind === 'tool-group' && toolGroupContainsMessage(item, messageId)) return item.id
+    if (item?.kind === 'work-group' && workGroupContainsMessage(item, messageId)) return item.id
   }
   return null
 }
@@ -58,22 +54,7 @@ export function getMessageRenderSignature(message: Message | undefined) {
   }
 }
 
-export function getStreamingAssistantMessageId(messages: Message[], isStreaming: boolean) {
-  if (!isStreaming) {
-    return null
-  }
-
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const message = messages[index]
-    if (message?.role === 'assistant') {
-      return message.id
-    }
-  }
-
-  return null
-}
-
-export function getStreamingToolWorkspaceId(
+export function getStreamingWorkSegmentId(
   rows: TimelineRow[],
   messages: Message[],
   isStreaming: boolean,
@@ -83,7 +64,7 @@ export function getStreamingToolWorkspaceId(
   }
 
   const latestMessage = messages[messages.length - 1]
-  if (!isToolCallRole(latestMessage)) {
+  if (!latestMessage) {
     return null
   }
 
@@ -93,9 +74,9 @@ export function getStreamingToolWorkspaceId(
       continue
     }
 
-    if (row.kind === 'tool-group' && toolGroupContainsMessage(row, latestMessage.id)) return row.id
+    if (row.kind === 'work-group' && workGroupContainsMessage(row, latestMessage.id)) return row.id
     if (row.kind === 'turn') {
-      const workspaceId = getStreamingToolWorkspaceIdFromTurn(row, latestMessage.id)
+      const workspaceId = getStreamingWorkSegmentIdFromTurn(row, latestMessage.id)
       if (workspaceId) return workspaceId
     }
   }
@@ -120,7 +101,7 @@ function getSingleRowStructureSignature(
   }
   if (row.kind === 'summary')
     return `${row.id}:${collapsedRowIds[row.id] ? 'collapsed' : 'expanded'}`
-  if (row.kind === 'tool-group') return `${row.id}:${row.messages.length}`
+  if (row.kind === 'work-group') return `${row.id}:${row.messages.length}`
   return `${row.id}:${row.message.id}`
 }
 

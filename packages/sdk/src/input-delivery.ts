@@ -5,14 +5,34 @@ import type {
   Tx,
   UserInput,
 } from '@earendil-works/pi-durable'
+import * as Schema from 'effect/Schema'
 
 /** Data only. The host derives this at the transport boundary, never from message arguments. */
-export type InputOrigin =
-  | { readonly kind: 'human-composer' }
-  | { readonly kind: 'human-action'; readonly action: 'assistant-setup' | 'component-request' }
-  | { readonly kind: 'agent'; readonly conversationId: string; readonly taskId?: string }
-  | { readonly kind: 'mcp' }
-  | { readonly kind: 'scheduled'; readonly source: string }
+export const InputOriginSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal('human-composer') }),
+  Schema.Struct({
+    kind: Schema.Literal('human-action'),
+    action: Schema.Literals(['assistant-setup', 'component-request']),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal('agent'),
+    conversationId: Schema.String.check(Schema.isMinLength(1)),
+    taskId: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1))),
+  }),
+  Schema.Struct({ kind: Schema.Literal('mcp') }),
+  Schema.Struct({
+    kind: Schema.Literal('scheduled'),
+    source: Schema.String.check(Schema.isMinLength(1)),
+  }),
+])
+export type InputOrigin = typeof InputOriginSchema.Type
+
+/** Producer-owned meaning, independent of the trusted trigger and model message role. */
+export const InputSemanticsSchema = Schema.Struct({
+  kind: Schema.Literals(['conversation', 'operational']),
+  label: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1))),
+})
+export type InputSemantics = typeof InputSemanticsSchema.Type
 
 export type InputAdmission = {
   readonly source: string
@@ -57,6 +77,7 @@ export type InputDeliveryRequest = {
   readonly conversationId: string
   readonly requestId: string
   readonly content: UserInput
+  readonly semantics?: InputSemantics
   readonly acceptedWork: AcceptedWork
   readonly mode: 'continuation' | 'passive'
   readonly whenBusy?: 'steer' | 'followUp' | 'reject'
@@ -101,6 +122,7 @@ export type InputDelivery = {
   start: (
     request: InputAdmission & {
       readonly content: UserInput
+      readonly semantics?: InputSemantics
       readonly whenBusy?: 'steer' | 'followUp' | 'reject'
     },
   ) => Promise<

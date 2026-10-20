@@ -152,6 +152,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
         conversationId: String(input.conversationId),
         requestId: input.requestId,
         content: input.content,
+        semantics: { kind: 'operational', label: 'Pulse' },
         acceptedWork: {
           taskId: String(input.taskId),
           conversationId: String(input.conversationId),

@@ -12,7 +12,8 @@ import {
   TimelineRowShell,
 } from './chat-timeline-row-chrome.js'
 import { isTurnRowCollapsible, type TimelineRow, type TimelineTurnItem } from './timeline-row.js'
-import { ToolCallsCard } from './tool-calls-card.js'
+import type { ToolDensity } from './tool-density.js'
+import { WorkSegment } from './work-segment.js'
 
 type ChatTimelineRowProps = {
   conversationId: string | null | undefined
@@ -20,12 +21,12 @@ type ChatTimelineRowProps = {
   collapsed: boolean
   activeFindMessageId: string | null
   findQuery: string
-  streamingAssistantMessageId: string | null
-  streamingToolWorkspaceId: string | null
-  expandedToolWorkspaceIds: Record<string, boolean>
+  density: ToolDensity
+  streamingWorkSegmentId: string | null
+  expandedWorkSegmentIds: Record<string, boolean>
   onToggleRowCollapse: (rowId: string) => void
-  onToggleToolCallExpansion: () => void
-  onToggleToolGroupExpansion: (workspaceId: string) => void
+  onDisclosureChange: () => void
+  onToggleWorkSegmentExpansion: (workspaceId: string) => void
   onJumpToEarlierMessages: () => void
 }
 
@@ -63,7 +64,6 @@ function TurnRow({
   onToggleRowCollapse,
   renderTurnItem,
   row,
-  streamingAssistantMessageId,
   activeFindMessageId,
   findQuery,
 }: {
@@ -72,17 +72,12 @@ function TurnRow({
   onToggleRowCollapse: (rowId: string) => void
   renderTurnItem: RenderTurnItem
   row: Extract<TimelineRow, { kind: 'turn' }>
-  streamingAssistantMessageId: string | null
   activeFindMessageId: string | null
   findQuery: string
 }) {
   const canCollapseTurn = isTurnRowCollapsible(row)
-  const isStreamingTurn = row.items.some(
-    (item) => item.kind === 'message' && item.message.id === streamingAssistantMessageId,
-  )
-  const isCollapsed = collapsed && !isStreamingTurn
-  const onToggleTurnCollapse =
-    !canCollapseTurn || isStreamingTurn ? undefined : () => onToggleRowCollapse(row.id)
+  const isCollapsed = collapsed
+  const onToggleTurnCollapse = canCollapseTurn ? () => onToggleRowCollapse(row.id) : undefined
   const preview = isCollapsed ? getCollapsedTurnPreview(row) : null
   return (
     <TimelineRowShell
@@ -103,7 +98,7 @@ function TurnRow({
           />
         ) : (
           <div className="grid min-w-0 gap-2">
-            {row.userMessage ? (
+            {row.userMessage && row.userMessage.input?.semantics?.kind !== 'operational' ? (
               <RowLeadToggleSurface onToggle={onToggleTurnCollapse}>
                 <div data-message-id={row.userMessage.id}>
                   <ChatMessage
@@ -185,29 +180,31 @@ export function ChatTimelineRow({
   conversationId,
   row,
   collapsed,
-  streamingAssistantMessageId,
   activeFindMessageId,
   findQuery,
-  streamingToolWorkspaceId,
-  expandedToolWorkspaceIds,
+  density,
+  streamingWorkSegmentId,
+  expandedWorkSegmentIds,
   onToggleRowCollapse,
-  onToggleToolCallExpansion,
-  onToggleToolGroupExpansion,
+  onDisclosureChange,
+  onToggleWorkSegmentExpansion,
   onJumpToEarlierMessages,
 }: ChatTimelineRowProps) {
   const renderTurnItem = (item: TimelineTurnItem) => {
-    if (item.kind === 'tool-group') {
+    if (item.kind === 'work-group') {
       return (
-        <ToolCallsCard
+        <WorkSegment
           key={item.id}
           id={item.id}
+          conversationId={conversationId}
           messages={item.messages}
-          expanded={
-            item.id === streamingToolWorkspaceId || Boolean(expandedToolWorkspaceIds[item.id])
-          }
-          forceExpanded={item.id === streamingToolWorkspaceId}
-          onToggleGroupExpanded={() => onToggleToolGroupExpansion(item.id)}
-          onToggleToolCallExpanded={onToggleToolCallExpansion}
+          density={density}
+          activeFindMessageId={activeFindMessageId}
+          findQuery={findQuery}
+          running={item.id === streamingWorkSegmentId}
+          expanded={expandedWorkSegmentIds[item.id] ?? density !== 'compact'}
+          onToggleGroupExpanded={() => onToggleWorkSegmentExpansion(item.id)}
+          onDisclosureChange={onDisclosureChange}
         />
       )
     }
@@ -218,8 +215,7 @@ export function ChatTimelineRow({
           message={item.message}
           findActive={item.message.id === activeFindMessageId}
           findQuery={findQuery}
-          autoExpandThinking={item.message.id === streamingAssistantMessageId}
-          onToggleExpanded={onToggleToolCallExpansion}
+          onToggleExpanded={onDisclosureChange}
         />
       </div>
     )
@@ -241,7 +237,6 @@ export function ChatTimelineRow({
         onToggleRowCollapse={onToggleRowCollapse}
         renderTurnItem={renderTurnItem}
         row={row}
-        streamingAssistantMessageId={streamingAssistantMessageId}
         activeFindMessageId={activeFindMessageId}
         findQuery={findQuery}
       />

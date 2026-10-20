@@ -1,10 +1,5 @@
 import type { Message } from '@howaboua/howcode-sdk/chat-renderer'
-import {
-  isToolCallMessage,
-  type TimelineRow,
-  type TimelineTurnItem,
-  type ToolCallMessage,
-} from './timeline-row.js'
+import { isToolCallMessage, type TimelineRow, type TimelineTurnItem } from './timeline-row.js'
 
 type BuildTimelineRowsInput = {
   messages: Message[]
@@ -34,12 +29,23 @@ function isStandaloneStatusMessage(message: Message) {
   return message.role === 'custom'
 }
 
-function getToolGroupMessageKey(message: ToolCallMessage) {
-  if (message.role === 'toolResult') {
-    return message.toolCallId ?? message.id
-  }
+function getOperationalInputIds(messages: Message[]) {
+  return new Set(
+    messages
+      .filter(
+        (message) => message.role === 'user' && message.input?.semantics?.kind === 'operational',
+      )
+      .map((message) => message.id),
+  )
+}
 
-  return message.id
+function isWorkMessage(message: Message, operationalInputIds: Set<string>) {
+  return (
+    isToolCallMessage(message) ||
+    operationalInputIds.has(message.id) ||
+    (Boolean(message.inputEntryIds?.length) &&
+      message.inputEntryIds?.every((id) => operationalInputIds.has(id)))
+  )
 }
 
 export function buildTimelineRows({
@@ -47,36 +53,39 @@ export function buildTimelineRows({
   previousMessageCount,
 }: BuildTimelineRowsInput): TimelineRow[] {
   const nextRows: TimelineRow[] = []
-  let pendingToolMessages: ToolCallMessage[] = []
+  let pendingWorkMessages: Message[] = []
   let currentTurn: Extract<TimelineRow, { kind: 'turn' }> | null = null
   let pendingImplicitTurnId: string | null = null
+  let workTurnAnchor = 'start'
+  let workSegmentIndex = 0
+  const operationalInputIds = getOperationalInputIds(messages)
 
-  const flushPendingToolMessages = () => {
-    if (pendingToolMessages.length === 0) {
+  const flushPendingWorkMessages = () => {
+    if (pendingWorkMessages.length === 0) {
       return
     }
 
-    const firstMessage = pendingToolMessages[0]
-    const toolGroupKey = pendingToolMessages.map(getToolGroupMessageKey).join(':')
-    const toolGroup: Extract<TimelineTurnItem, { kind: 'tool-group' }> = {
-      kind: 'tool-group',
-      id: `tool-group:${toolGroupKey || firstMessage?.id || 'start'}:${pendingToolMessages.length}`,
-      messages: pendingToolMessages,
+    const workGroup: Extract<TimelineTurnItem, { kind: 'work-group' }> = {
+      kind: 'work-group',
+      // Parallel results commit in completion order; no tool member can anchor a group.
+      id: `work-group:${workTurnAnchor}:${workSegmentIndex}`,
+      messages: pendingWorkMessages,
     }
 
     if (currentTurn) {
-      currentTurn.items.push(toolGroup)
+      currentTurn.items.push(workGroup)
     } else {
       currentTurn = {
         kind: 'turn',
-        id: pendingImplicitTurnId ?? `turn:implicit:${firstMessage?.id ?? 'tool-group'}`,
+        id: pendingImplicitTurnId ?? `turn:implicit:${workTurnAnchor}`,
         userMessage: null,
-        items: [toolGroup],
+        items: [workGroup],
       }
       pendingImplicitTurnId = null
     }
 
-    pendingToolMessages = []
+    pendingWorkMessages = []
+    workSegmentIndex += 1
   }
 
   const flushCurrentTurn = () => {
@@ -123,12 +132,24 @@ export function buildTimelineRows({
   }
 
   for (const message of messages) {
-    if (isToolCallMessage(message)) {
-      pendingToolMessages.push(message)
+    if (isUserMessage(message)) {
+      flushPendingWorkMessages()
+      flushCurrentTurn()
+      pendingImplicitTurnId = null
+      workTurnAnchor = message.id
+      workSegmentIndex = 0
+      // Preserve the native turn identity and attachment owner without showing an automated prompt as a human bubble.
+      currentTurn = { kind: 'turn', id: `turn:${message.id}`, userMessage: message, items: [] }
+      if (isWorkMessage(message, operationalInputIds)) pendingWorkMessages.push(message)
       continue
     }
 
-    flushPendingToolMessages()
+    if (isWorkMessage(message, operationalInputIds)) {
+      pendingWorkMessages.push(message)
+      continue
+    }
+
+    flushPendingWorkMessages()
 
     const timelineMessage: Extract<TimelineTurnItem, { kind: 'message' }> = {
       kind: 'message',
@@ -136,19 +157,9 @@ export function buildTimelineRows({
       message,
     }
 
-    if (isUserMessage(message)) {
-      flushCurrentTurn()
-      pendingImplicitTurnId = null
-      currentTurn = {
-        kind: 'turn',
-        id: `turn:${message.id}`,
-        userMessage: message,
-        items: [],
-      }
-      continue
-    }
-
     if (appendStandaloneMessage(timelineMessage)) {
+      workTurnAnchor = message.id
+      workSegmentIndex = 0
       continue
     }
 
@@ -157,7 +168,7 @@ export function buildTimelineRows({
     } else {
       currentTurn = {
         kind: 'turn',
-        id: pendingImplicitTurnId ?? `turn:implicit:${message.id}`,
+        id: pendingImplicitTurnId ?? `turn:implicit:${workTurnAnchor}`,
         userMessage: null,
         items: [timelineMessage],
       }
@@ -165,7 +176,7 @@ export function buildTimelineRows({
     }
   }
 
-  flushPendingToolMessages()
+  flushPendingWorkMessages()
   flushCurrentTurn()
 
   return nextRows

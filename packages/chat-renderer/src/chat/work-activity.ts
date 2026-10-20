@@ -1,0 +1,71 @@
+import type { Message } from '@howaboua/howcode-sdk/chat-renderer'
+import { getToolCallPreview, getToolCallTitle } from '../utils/chat-previews.js'
+import { isToolCallMessage } from './timeline-row.js'
+
+export function isFailedWork(message: Message) {
+  if (message.role === 'bashExecution') {
+    return message.exitCode !== null && message.exitCode !== 0 && !message.cancelled
+  }
+  return (
+    ('isError' in message && Boolean(message.isError)) ||
+    (message.role === 'assistant' && message.stopReason === 'error')
+  )
+}
+
+export function getWorkAttention(message: Message) {
+  if (isFailedWork(message)) return 'error'
+  if (message.role !== 'toolResult') return null
+  if (message.diagnostics?.some((diagnostic) => diagnostic.severity === 'error')) return 'error'
+  if (message.diagnostics?.some((diagnostic) => diagnostic.severity === 'warn')) return 'warn'
+  return null
+}
+
+export function getWorkActionTitle(message: Message) {
+  if (isToolCallMessage(message)) return getToolCallTitle(message)
+  if (message.role === 'user') return message.input?.semantics?.label ?? 'Operational input'
+  if (message.role === 'assistant') return 'Response'
+  if (message.role === 'system') return message.label
+  if (message.role === 'custom') return message.customType
+  return 'Summary'
+}
+
+export function getWorkActionPreview(message: Message) {
+  if (message.role === 'toolResult') {
+    const diagnostic =
+      message.diagnostics?.find((item) => item.severity === 'error') ??
+      message.diagnostics?.find((item) => item.severity === 'warn')
+    if (diagnostic) return diagnostic.message
+    if (message.isError && message.content[0]) return message.content[0]
+  }
+  if (isToolCallMessage(message)) return getToolCallPreview(message)
+  return message.content[0] ?? ''
+}
+
+export function getActivitySummary(titles: string[]) {
+  const counts = new Map<string, number>()
+  for (const title of titles) {
+    counts.set(title, (counts.get(title) ?? 0) + 1)
+  }
+  return [...counts].map(([title, count]) => `${title} × ${count}`).join(' · ')
+}
+
+export function getWorkStatus(messages: Message[]) {
+  const errors = messages.filter((message) => getWorkAttention(message) === 'error')
+  const warnings = messages.filter((message) => getWorkAttention(message) === 'warn')
+  const attentionMessages = messages.filter((message) => getWorkAttention(message) !== null)
+  const runningCount = messages.filter(
+    (message) => message.role === 'toolResult' && message.running,
+  ).length
+  const toolCount = messages.filter(isToolCallMessage).length
+  const entryCount = messages.length - toolCount
+  const status = [
+    toolCount > 0 ? `${toolCount} ${toolCount === 1 ? 'action' : 'actions'}` : '',
+    entryCount > 0 ? `${entryCount} ${entryCount === 1 ? 'entry' : 'entries'}` : '',
+    errors.length > 0 ? `${errors.length} with errors` : '',
+    warnings.length > 0 ? `${warnings.length} with warnings` : '',
+    runningCount > 0 ? `${runningCount} running` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return { errors, attentionMessages, runningCount, status }
+}

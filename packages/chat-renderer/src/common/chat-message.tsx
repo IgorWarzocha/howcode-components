@@ -1,4 +1,5 @@
 import type {
+  ChatMessageContext,
   CustomChatMessage,
   Message,
   ProseMessage,
@@ -13,7 +14,7 @@ import {
   appTypeSmallClass,
   appTypeTinyStrongClass,
 } from '@howaboua/howcode-sdk/ui/typography-scale'
-import { memo, useEffect, useId, useRef, useState } from 'react'
+import { memo, useId, useRef, useState } from 'react'
 import {
   chatSessionErrorStripClass,
   chatSessionStripClass,
@@ -44,7 +45,6 @@ const systemLabelClass = `break-words ${appTypeMetaClass} not-italic uppercase t
 
 type ChatMessageProps = {
   message: Message
-  autoExpandThinking?: boolean | undefined
   findQuery?: string | undefined
   findActive?: boolean | undefined
   onToggleExpanded?: (() => void) | undefined
@@ -68,30 +68,19 @@ function AssistantThinkingBlock({
   thinkingContent,
   thinkingHeaders,
   thinkingRedacted,
-  autoExpandThinking = false,
+  findActive = false,
   onToggleExpanded,
   interactive = true,
 }: {
   thinkingContent: string[]
   thinkingHeaders?: string[] | undefined
   thinkingRedacted?: boolean | undefined
-  autoExpandThinking?: boolean | undefined
+  findActive?: boolean | undefined
   onToggleExpanded?: (() => void) | undefined
   interactive?: boolean | undefined
 }) {
-  const [expanded, setExpanded] = useState(autoExpandThinking)
-  const previousAutoExpandRef = useRef(autoExpandThinking)
+  const [expanded, setExpanded] = useState(false)
   const panelId = useId()
-
-  useEffect(() => {
-    if (autoExpandThinking) {
-      setExpanded(true)
-    } else if (previousAutoExpandRef.current && !autoExpandThinking) {
-      setExpanded(false)
-    }
-
-    previousAutoExpandRef.current = autoExpandThinking
-  }, [autoExpandThinking])
 
   const label =
     thinkingRedacted && thinkingContent.length === 0 ? 'Thinking unavailable' : 'Thinking'
@@ -102,7 +91,7 @@ function AssistantThinkingBlock({
 
   return (
     <ExpandablePanel
-      expanded={expanded}
+      expanded={expanded || findActive}
       onToggle={() => {
         if (!interactive) {
           return
@@ -159,17 +148,36 @@ function SummaryBlock({ label, content }: { label: string; content: string[] }) 
   )
 }
 
-function UserMessageBlock({ message }: { message: ProseMessage }) {
+function getInputLabel(input: ChatMessageContext['input']) {
+  if (!input) return null
+  switch (input.origin.kind) {
+    case 'human-composer':
+      return null
+    case 'human-action':
+      return 'Action input'
+    case 'agent':
+      return 'Agent input'
+    case 'mcp':
+      return 'External input'
+    case 'scheduled':
+      return 'Scheduled input'
+    default:
+      return 'Input'
+  }
+}
+
+function UserMessageBlock({ message }: { message: ProseMessage & ChatMessageContext }) {
+  const label = message.author?.name ?? getInputLabel(message.input)
   return (
     <div
       className={`group/message relative w-full min-w-0 border px-3 py-2 pr-11 ${appTypeReadableClass} text-[color:var(--text)] ${chatUserMessageClass}`}
     >
-      {message.author ? (
+      {label ? (
         <div
           className={`mb-1 break-words ${appTypeMetaStrongClass} text-[color:var(--muted)] [overflow-wrap:anywhere]`}
           data-no-find-highlight="true"
         >
-          {message.author.name}
+          {label}
         </div>
       ) : null}
       <div className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
@@ -190,7 +198,7 @@ function UserMessageBlock({ message }: { message: ProseMessage }) {
 }
 
 function AssistantMessageBlock({
-  autoExpandThinking,
+  findActive,
   message,
   onToggleExpanded,
 }: Omit<ChatMessageProps, 'message'> & { message: ProseMessage }) {
@@ -210,7 +218,7 @@ function AssistantMessageBlock({
           thinkingContent={thinkingContent}
           thinkingHeaders={message.thinkingHeaders}
           thinkingRedacted={message.thinkingRedacted}
-          autoExpandThinking={autoExpandThinking}
+          findActive={findActive}
           onToggleExpanded={onToggleExpanded}
           interactive={thinkingContent.length > 0}
         />

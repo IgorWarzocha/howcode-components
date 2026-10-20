@@ -15,6 +15,7 @@ import { type Artifact, decodeArtifact } from './contracts.js'
 import { HistoricalMarkdownPreview } from './markdown/artifact-markdown-preview.js'
 import { ArtifactPanel } from './panel/artifact-panel.js'
 import { ArtifactHostProvider } from './query.js'
+import { markdownToolPresentation } from './tool-presentation.js'
 import './style.css'
 
 function Panel({ host, ...props }: ArtifactPanelProps & { host: PluginRendererHost }) {
@@ -95,6 +96,7 @@ function OutputPreview({ host, id, surfaceId, revision, onClose }: OutputPreview
   )
 }
 export default {
+  toolPresentations: { markdown_artifact: markdownToolPresentation },
   artifacts: { Panel, ComposerControl },
   OutputPreview,
 } satisfies PluginRendererContribution

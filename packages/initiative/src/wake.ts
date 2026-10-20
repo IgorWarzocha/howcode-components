@@ -88,6 +88,7 @@ export function createWakeTask(conversations: PluginConversations, delivery: Inp
             conversationId: resident.mainConversationId,
             kind: 'generic',
             content: prompt,
+            semantics: { kind: 'operational', label: 'Initiative' },
           })
           if (result.status === 'blocked') {
             problem = result.reason
