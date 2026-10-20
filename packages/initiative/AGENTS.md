@@ -1,0 +1,3 @@
+- Admission hooks can run after native task creation on the same Session line: use document reads only, never table reads or Harness calls. Native receipt rejoin owns deduplication; an unadmitted timer, definition or queued occurrence earns no execution credit.
+- A halt resume advances only that scope's epoch. Preserve its original timed snooze unless `endSnooze` is explicit; timers never clear halt epochs. Keep source reconciliation outside policy transactions.
+- Background deadline observers must cancel even when there is no deadline (Off or an indefinite halt). A document watch alone does not settle an invocation's pending promise on shutdown. Preserve native task checkpoints and user policy on removal.

@@ -121,7 +121,7 @@ function WorkerRow({
       if (method === 'message') {
         setText('')
         messageReceipt.current = null
-        setNotice('Message submitted.')
+        setNotice('Message accepted.')
       } else setNotice('Stop requested; background workers remain independent.')
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure))

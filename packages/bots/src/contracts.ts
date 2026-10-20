@@ -7,6 +7,8 @@ export type Bot = {
   avatar: string
   active: boolean
   registered: boolean
+  /** Board owns membership; this anchor survives replacement of the current main. */
+  familyAnchorConversationId: string | null
   mainConversationId: string | null
   revision: number
 }
@@ -62,6 +64,10 @@ export function decodeBot(value: unknown): Bot {
     avatar: string(item.avatar, 'avatar', true),
     active: item.active,
     registered: item.registered,
+    familyAnchorConversationId:
+      item.familyAnchorConversationId === undefined || item.familyAnchorConversationId === null
+        ? null
+        : string(item.familyAnchorConversationId, 'family anchor conversation'),
     mainConversationId:
       item.mainConversationId === null
         ? null

@@ -1,0 +1,70 @@
+.reminders-sidebar {
+  padding: 0.375rem;
+  color: var(--text);
+  font-size: var(--app-type-control-size, 13px);
+  line-height: var(--app-type-control-line-height, 1.4);
+}
+.reminders-attention {
+  max-block-size: min(45dvh, 24rem);
+  overflow: auto;
+}
+.reminders-sidebar h3 {
+  margin: 0;
+  padding: 0.25rem 0.375rem;
+  font: inherit;
+  font-weight: 600;
+}
+.reminders-sidebar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.reminders-row {
+  padding: 0.625rem 0.375rem;
+  border-block-end: 1px solid var(--border);
+}
+.reminders-row p {
+  margin: 0 0 0.375rem;
+  overflow-wrap: anywhere;
+}
+.reminders-text {
+  white-space: pre-wrap;
+  user-select: text;
+}
+.reminders-due,
+.reminders-notice,
+.reminders-scheduled summary {
+  color: var(--muted);
+  font-size: var(--app-type-meta-size, 11px);
+}
+.reminders-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.reminders-actions button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.reminders-scheduled summary {
+  padding: 0.5rem 0.375rem;
+  cursor: pointer;
+}
+.reminders-sidebar:focus-visible,
+.reminders-sidebar :is(h3, summary):focus-visible,
+.reminders-sidebar :is(.reminders-actions, .reminders-error) button:focus-visible {
+  outline: 2px solid var(--accent, Highlight);
+  outline-offset: 2px;
+}
+.reminders-sidebar [role="alert"] {
+  color: var(--destructive, #c44);
+  overflow-wrap: anywhere;
+}
+.reminders-error p,
+.reminders-sidebar > .reminders-notice {
+  margin: 0.375rem;
+}
+.reminders-notice:empty {
+  margin: 0;
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@howaboua/howcode-workspace-layout",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./service": {
+      "types": "./dist/service.d.ts",
+      "default": "./dist/service.js"
+    }
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "1.3.0",
+    "@earendil-works/pi-durable": "1.3.0"
+  },
+  "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*"
+  },
+  "howcode": {
+    "service": "./service"
+  }
+}

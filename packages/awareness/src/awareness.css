@@ -1,0 +1,121 @@
+.awareness-settings {
+  display: grid;
+  gap: 1.75rem;
+  max-width: 54rem;
+  min-width: 0;
+  font-size: var(--app-type-control-size, 13px);
+}
+.awareness-settings section,
+.awareness-settings form,
+.awareness-fields,
+.awareness-root {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.awareness-settings section + section {
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+}
+.awareness-settings h3,
+.awareness-settings p {
+  margin: 0;
+}
+.awareness-settings h3 {
+  font-size: var(--app-type-body-size, 14px);
+}
+.awareness-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.awareness-root {
+  border: 1px solid var(--border);
+  padding: 0.75rem;
+  margin: 0;
+}
+.awareness-root legend {
+  padding-inline: 0.25rem;
+}
+.awareness-row,
+.awareness-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.awareness-row > .hc-field {
+  flex: 1 1 10rem;
+}
+.awareness-settings .hc-field {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.awareness-settings .hc-input,
+.awareness-settings .hc-select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.awareness-settings .hc-button {
+  height: auto;
+  min-height: 2rem;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.awareness-settings textarea {
+  resize: vertical;
+}
+.awareness-help {
+  color: var(--muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.awareness-settings [role="alert"] {
+  color: var(--destructive, #c44);
+  overflow-wrap: anywhere;
+}
+.awareness-conflict {
+  display: grid;
+  gap: 0.5rem;
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: 0.75rem;
+}
+.awareness-results {
+  display: grid;
+  gap: 0.75rem;
+}
+.awareness-candidates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.awareness-candidates li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.awareness-candidates li > div {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+.awareness-path,
+.awareness-candidates strong,
+.awareness-issues {
+  overflow-wrap: anywhere;
+}
+.awareness-path {
+  margin-block: 0.25rem;
+}
+.awareness-issues {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  line-height: 1.5;
+}

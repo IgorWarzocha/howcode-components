@@ -1,2 +1,3 @@
 - Select Board independently of Agents. Do not enable it alongside portable Agents before 0.6, which already owns the board tool and notice hooks. Upgrade that dependency and migrate saved selections together before resuming affected conversations; preserve board documents.
-- This adapter does not wire Agents' optional `board_thread_id` handoff. Do not introduce a peer-service locator or make Board depend on Agents to supply it.
+- Agents' optional `board_thread_id` handoff uses the explicit host Board port and the worker admission transaction. Do not discover peer services or make Board depend on Agents.
+- The host Board port owns enrolment, designated-resident authority and exact-conversation extra participation. Preserve the stable anchor and canonical setup reference; never merge historical Boards or infer authority from history order. Keep setup narrative in Board, not a second journal.

@@ -35,6 +35,18 @@
       "path": "packages/pulses"
     },
     {
+      "path": "packages/initiative"
+    },
+    {
+      "path": "packages/awareness"
+    },
+    {
+      "path": "packages/reminders"
+    },
+    {
+      "path": "packages/workspace-layout"
+    },
+    {
       "path": "packages/classic-navigation"
     },
     {

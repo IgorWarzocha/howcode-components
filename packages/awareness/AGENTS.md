@@ -1,0 +1,3 @@
+- Folder policies guide the assistant. Never turn them into a direct-input permission gate or claim they isolate trusted tools. Observation-only forbids suggested or initiated extra work, while direct human work remains valid.
+- Keep last-human history sourced exclusively from trusted host provenance. Git timestamps, agent activity and old user-role messages cannot fill unknown human history.
+- Overview Board entries are references, not a second workflow store. Board currently has no review or blocked status to infer from its open threads.

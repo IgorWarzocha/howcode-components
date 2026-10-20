@@ -4,7 +4,10 @@ import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node'
 import type { PluginConversations } from '@howaboua/howcode-sdk/plugins'
 import type { PulseBinding, PulseDefinition } from '@howaboua/pi-durable-pulses'
 
-export type PreparedConfiguration = AgentChange & { cwd: string; instructions: string }
+export type PreparedConfiguration = AgentChange & {
+  cwd: string
+  instructions: string
+}
 
 export function nativeId(value: string): ConversationId {
   const id = Number(value)
@@ -13,7 +16,7 @@ export function nativeId(value: string): ConversationId {
   return id as ConversationId
 }
 
-/** Authorization and environment reads finish before the portable native transaction starts. */
+/** Environment preparation only. Shared policy and execution credit commit with the native task. */
 export async function prepareConfiguration(
   conversations: PluginConversations,
   harness: Harness,
@@ -32,10 +35,11 @@ export async function prepareConfiguration(
     throw new Error('Workspace bot association changed. Try running again.')
   let defaults: AgentChange
   if (owner) {
-    await conversations.admitInput(owner.mainConversationId)
     const parent = await harness.conversation(nativeId(owner.mainConversationId), context)
     if (!parent) throw new Error('Pulse parent conversation is unavailable.')
-    defaults = { instructions: (await parent.agent(context)).instructions ?? null }
+    defaults = {
+      instructions: (await parent.agent(context)).instructions ?? null,
+    }
   } else defaults = await conversations.defaultAgent(binding.key)
   const env = new NodeExecutionEnv({ cwd: binding.root })
   const local = await env.readTextFile(`${definition.pulseHome}/AGENTS.md`, context)

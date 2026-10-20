@@ -159,3 +159,62 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.bots-first-run {
+  min-height: 0;
+  overflow: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  color: var(--text);
+  font-size: var(--app-type-control-size, 13px);
+}
+.bots-first-run-content {
+  width: min(100%, 36rem);
+  margin-inline: auto;
+}
+.bots-first-run h1 {
+  margin: 0 0 1.5rem;
+  font-size: var(--app-type-heading-size, 22px);
+}
+.bots-setup-access {
+  margin-bottom: 1.25rem;
+}
+.bots-setup-access summary {
+  cursor: pointer;
+  margin-bottom: 0.75rem;
+}
+.bots-setup-model,
+.bots-setup-group {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.bots-setup-group {
+  margin: 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.bots-setup-group legend {
+  padding: 0 0.5rem 0 0;
+  font-weight: 600;
+}
+.bots-setup-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.bots-setup-note,
+.bots-setup-progress {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.bots-setup-progress {
+  margin-bottom: 1rem;
+}
+.bots-setup-progress p {
+  margin: 0 0 0.5rem;
+}
+.bots-setup .hc-select {
+  width: 100%;
+  min-width: 0;
+}

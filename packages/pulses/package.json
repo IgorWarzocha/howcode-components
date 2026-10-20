@@ -12,9 +12,10 @@
     }
   },
   "dependencies": {
+    "effect": "4.0.1",
     "@earendil-works/chord": "1.3.0",
     "@earendil-works/pi-durable": "1.3.0",
-    "@howaboua/pi-durable-pulses": "file:../../../pi-durable-components/dist/howaboua-pi-durable-pulses-0.1.0-2b14e367.tgz"
+    "@howaboua/pi-durable-pulses": "0.1.0"
   },
   "peerDependencies": {
     "@howaboua/howcode-sdk": "0.1.0",

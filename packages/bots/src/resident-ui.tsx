@@ -1,17 +1,140 @@
 import { NavButton } from '@howaboua/howcode-sdk/common/nav-button'
 import type { PluginConversation, PluginRendererHost } from '@howaboua/howcode-sdk/plugins'
 import { Button } from '@howaboua/howcode-sdk/ui/controls'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { BotDialog } from './bot-dialog.js'
 import { decodeConversation } from './contracts.js'
-import { decodeResident } from './resident-contracts.js'
-import { ResidentIdentity } from './resident-identity.js'
+import { decodeResident, type Resident, type ResidentSetupInput } from './resident-contracts.js'
+import { ResidentIdentity, ResidentSetup } from './resident-identity.js'
 import { useResident } from './resident-state.js'
 
 const residentStatus = {
   ready: 'Ready',
   working: 'Working… Finish or stop the current turn before starting a new conversation.',
   unavailable: 'Conversation status unavailable. See the details below.',
+}
+
+function SetupProgress({ resident }: { resident: Resident }) {
+  const setup = resident.setup
+  if (!setup) return null
+  return (
+    <div className="bots-setup-progress" role="status">
+      <p>
+        Launch:{' '}
+        {setup.launchStatus === 'complete'
+          ? 'verified'
+          : setup.launchStatus === 'blocked'
+            ? 'blocked'
+            : 'not yet verified'}
+        .
+      </p>
+      <p>
+        Initiative:{' '}
+        {setup.initiativeStatus === 'complete'
+          ? 'configured'
+          : setup.initiativeStatus === 'blocked'
+            ? 'blocked'
+            : 'not yet configured'}
+        .
+      </p>
+      {setup.blocker && <p>{setup.blocker}</p>}
+      {(setup.launchStatus !== 'complete' || setup.initiativeStatus !== 'complete') && (
+        <p>Continue setup in conversation. These choices are not all operational yet.</p>
+      )}
+    </div>
+  )
+}
+
+function ResidentFeedback({ model }: { model: ReturnType<typeof useResident> }) {
+  return (
+    <>
+      {model.view?.warnings.map((warning) => (
+        <p className="bots-resident-warning" key={warning}>
+          {warning}
+        </p>
+      ))}
+      {model.error && (
+        <div className="bots-resident-failure">
+          <p role="alert">{model.error}</p>
+          <Button disabled={model.pending} onClick={() => void model.refresh()}>
+            Refresh
+          </Button>
+        </div>
+      )}
+    </>
+  )
+}
+
+export function ResidentFirstRun({
+  host,
+  modelAccess,
+  onOpenConversation,
+}: {
+  host: PluginRendererHost
+  modelAccess: ReactNode
+  onOpenConversation: (conversation: PluginConversation) => void
+}) {
+  const model = useResident(host)
+  const { view, pending } = model
+  async function setup(input: ResidentSetupInput) {
+    const conversation = await model.setupAndOpen(input)
+    if (conversation) onOpenConversation(conversation)
+  }
+  return (
+    <div className="bots-first-run">
+      <section className="bots-first-run-content" aria-labelledby="bots-first-run-heading">
+        <h1 id="bots-first-run-heading">
+          {view?.resident
+            ? view.setupRequired
+              ? view.resident.homeWorkspaceId
+                ? 'Finish preparing your assistant'
+                : 'Choose your assistant’s home'
+              : `Continue with ${view.resident.name}`
+            : 'Meet your assistant'}
+        </h1>
+        {view ? (
+          view.setupRequired ? (
+            <>
+              {!view.resident && (
+                <details
+                  className="bots-setup-access"
+                  open={view.setupModels.available.length === 0}
+                >
+                  <summary>Connect an AI service</summary>
+                  {modelAccess}
+                </details>
+              )}
+              <ResidentSetup
+                view={view}
+                pending={pending}
+                onSave={setup}
+                onRefreshModels={() => void model.refresh()}
+              />
+            </>
+          ) : view.resident ? (
+            <>
+              <SetupProgress resident={view.resident} />
+              <Button
+                disabled={pending || !view.current}
+                onClick={() =>
+                  void model
+                    .perform('resident-open', {}, decodeConversation)
+                    .then((conversation) => {
+                      if (conversation) onOpenConversation(conversation)
+                    })
+                }
+              >
+                Open conversation
+              </Button>
+            </>
+          ) : null
+        ) : (
+          !model.error && <p role="status">Loading assistant…</p>
+        )}
+        <ResidentFeedback model={model} />
+      </section>
+    </div>
+  )
 }
 
 function ConversationHistory({
@@ -54,24 +177,26 @@ function ResidentManagement({
   onOpenConversation: (conversation: PluginConversation) => void
   onClose: () => void
 }) {
-  const { view, error, pending, perform, refresh } = model
+  const { view, error, pending, perform } = model
   const resident = view?.resident ?? null
   async function save(
     identity: { name: string; instructions: string },
     extensions: string[],
     revision?: number,
   ) {
+    if (!resident) return
     const saved = await perform(
-      resident ? 'resident-edit' : 'resident-setup',
-      resident ? { revision, patch: identity, extensions } : { ...identity, extensions },
+      'resident-edit',
+      { revision, patch: identity, extensions },
       decodeResident,
     )
-    if (saved) {
-      if (resident) {
-        onClose()
-      } else {
-        await open(saved.currentConversationId)
-      }
+    if (saved) onClose()
+  }
+  async function setup(input: ResidentSetupInput) {
+    const conversation = await model.setupAndOpen(input)
+    if (conversation) {
+      onClose()
+      onOpenConversation(conversation)
     }
   }
   async function open(conversationId?: string) {
@@ -97,16 +222,36 @@ function ResidentManagement({
     <>
       {view ? (
         <>
-          <ResidentIdentity
-            key={resident ? 'edit' : 'setup'}
-            resident={resident}
-            availableExtensions={view.availableExtensions}
-            pending={pending}
-            onSave={save}
-            onCancel={onClose}
-          />
+          {view.setupRequired ? (
+            <>
+              {!resident && view.setupModels.available.length === 0 && (
+                <p>
+                  Connect an AI service on the <a href="/">start page</a>, then choose your
+                  assistant’s model.
+                </p>
+              )}
+              <ResidentSetup
+                view={view}
+                pending={pending}
+                onSave={setup}
+                onCancel={onClose}
+                onRefreshModels={() => void model.refresh()}
+              />
+            </>
+          ) : (
+            resident && (
+              <ResidentIdentity
+                resident={resident}
+                availableExtensions={view.availableExtensions}
+                pending={pending}
+                onSave={save}
+                onCancel={onClose}
+              />
+            )
+          )}
           {resident && (
             <div className="bots-lifecycle">
+              <SetupProgress resident={resident} />
               <p className="bots-status" role="status">
                 {residentStatus[view.status]}
               </p>
@@ -114,7 +259,10 @@ function ResidentManagement({
                 <Button disabled={pending || !view.current} onClick={() => void open()}>
                   Open conversation
                 </Button>
-                <Button disabled={pending || view.busy} onClick={() => void newConversation()}>
+                <Button
+                  disabled={pending || view.busy || view.setupRequired}
+                  onClick={() => void newConversation()}
+                >
                   New conversation
                 </Button>
               </div>
@@ -127,23 +275,11 @@ function ResidentManagement({
               />
             </div>
           )}
-          {view.warnings.map((warning) => (
-            <p className="bots-resident-warning" key={warning}>
-              {warning}
-            </p>
-          ))}
         </>
       ) : (
         !error && <p role="status">Loading assistant…</p>
       )}
-      {error && (
-        <div className="bots-resident-failure">
-          <p role="alert">{error}</p>
-          <Button disabled={pending} onClick={() => void refresh()}>
-            Refresh
-          </Button>
-        </div>
-      )}
+      <ResidentFeedback model={model} />
       {!view && (
         <Button onClick={onClose} disabled={pending}>
           Close
@@ -174,7 +310,7 @@ export function ResidentNavigation({
           active={Boolean(resident && resident.currentConversationId === conversationId)}
           disabled={model.pending}
           onClick={(event) => {
-            if (resident) {
+            if (resident && !model.view?.setupRequired) {
               void model.perform('resident-open', {}, decodeConversation).then((conversation) => {
                 if (conversation) onOpenConversation(conversation)
               })
@@ -204,7 +340,13 @@ export function ResidentNavigation({
       )}
       {trigger && (
         <BotDialog
-          title={resident ? 'Manage assistant' : 'Set up assistant'}
+          title={
+            model.view?.setupRequired
+              ? resident
+                ? 'Choose assistant home'
+                : 'Set up assistant'
+              : 'Manage assistant'
+          }
           busy={model.pending}
           returnFocus={trigger}
           onClose={() => setTrigger(null)}

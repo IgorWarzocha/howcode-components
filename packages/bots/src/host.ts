@@ -14,6 +14,7 @@ function create(host: { request: PluginRequest }) {
       'resident-edit',
       'resident-new',
       'resident-open',
+      'resident-resolve',
     ].map((method) => [method, (payload: unknown) => host.request(method, payload)]),
   )
 }

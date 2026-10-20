@@ -1,6 +1,12 @@
 import type { PluginRendererHost } from '@howaboua/howcode-sdk/plugins'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { decodeResidentView, type ResidentView } from './resident-contracts.js'
+import { decodeConversation } from './contracts.js'
+import {
+  decodeResident,
+  decodeResidentView,
+  type ResidentSetupInput,
+  type ResidentView,
+} from './resident-contracts.js'
 
 export function useResident(host: PluginRendererHost) {
   const [view, setView] = useState<ResidentView | null>(null)
@@ -31,13 +37,13 @@ export function useResident(host: PluginRendererHost) {
     }
   }, [host, refresh])
 
-  async function perform<T>(method: string, payload: unknown, decode: (value: unknown) => T) {
+  async function run<T>(operation: () => Promise<T>) {
     if (mutation.current) return undefined
     mutation.current = true
     setPending(true)
     setError('')
     try {
-      const result = decode(await host.request<unknown>(method, payload))
+      const result = await operation()
       await refresh()
       return result
     } catch (failure) {
@@ -49,9 +55,22 @@ export function useResident(host: PluginRendererHost) {
       setPending(false)
     }
   }
+  function perform<T>(method: string, payload: unknown, decode: (value: unknown) => T) {
+    return run(async () => decode(await host.request<unknown>(method, payload)))
+  }
+  function setupAndOpen(input: ResidentSetupInput) {
+    return run(async () => {
+      const resident = decodeResident(await host.request<unknown>('resident-setup', input))
+      return decodeConversation(
+        await host.request<unknown>('resident-open', {
+          conversationId: resident.currentConversationId,
+        }),
+      )
+    })
+  }
   function reload() {
     setError('')
     return refresh()
   }
-  return { view, error: error || loadError, pending, perform, refresh: reload }
+  return { view, error: error || loadError, pending, perform, setupAndOpen, refresh: reload }
 }

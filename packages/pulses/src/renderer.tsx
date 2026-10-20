@@ -97,7 +97,7 @@ function runNotice(value: unknown) {
   const result = object(value)
   if (result.taskId !== null && typeof result.taskId !== 'string')
     throw new Error('Invalid run receipt.')
-  return result.taskId === null ? 'Already running; no new run admitted.' : 'Run admitted.'
+  return result.taskId === null ? 'No new run admitted. Check the Pulse status.' : 'Run admitted.'
 }
 function ConversationHistory({
   host,

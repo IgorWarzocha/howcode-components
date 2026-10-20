@@ -11,7 +11,7 @@ import type {
   PluginServiceHost,
   PluginServiceInstance,
 } from '@howaboua/howcode-sdk/plugins'
-import { createAgents } from '@howaboua/pi-durable-agents'
+import { type AgentsOptions, createAgents } from '@howaboua/pi-durable-agents'
 import { object, string } from './contracts.js'
 
 function conversationId(value: unknown): ConversationId {
@@ -26,6 +26,7 @@ function conversationId(value: unknown): ConversationId {
 function create(host: PluginServiceHost): PluginServiceInstance {
   if (!host.conversations) throw new Error('Agents requires conversation ports.')
   const conversations = host.conversations
+  const board = host.board
   const agents = createAgents({
     profiles: {
       worker: {
@@ -33,6 +34,14 @@ function create(host: PluginServiceHost): PluginServiceInstance {
         agent: {},
       },
     },
+    ...(board
+      ? {
+          board: {
+            threadReference: (tx, callerConversationId, threadId) =>
+              board.threadReference(tx, callerConversationId, threadId),
+          } satisfies NonNullable<AgentsOptions['board']>,
+        }
+      : {}),
   })
   let bound = false
   let runtimeStorage: Storage | undefined
@@ -132,21 +141,23 @@ function create(host: PluginServiceHost): PluginServiceInstance {
         const requestId = string(input.requestId, 'request ID')
         const message = string(input.text, 'message')
         if (!runtimeStorage) throw new Error('Agents runtime is unavailable.')
-        // A retry joins its native receipt, even if workspace admission changed afterwards.
-        if (!(await runtimeStorage.submissionByRequest(id, requestId, BACKGROUND_CONTEXT)))
-          await conversations.admitInput(String(id))
-        const worker = await runtimeHarness?.conversation(id, BACKGROUND_CONTEXT)
-        if (!worker) throw new Error('Worker is unavailable.')
-        const submission = await worker.submit(
-          {
-            type: 'input',
-            content: `[Message from conversation ${parent}]\n${message}`,
-            whenBusy: 'steer',
-            requestId,
-          },
-          BACKGROUND_CONTEXT,
-        )
-        return { submissionId: String(submission.id) }
+        // Rejoin receipts from before shared delivery without admitting the message again.
+        const existing = await runtimeStorage.submissionByRequest(id, requestId, BACKGROUND_CONTEXT)
+        if (existing) return { submissionId: String(existing.id) }
+        if (!host.inputDelivery) throw new Error('Shared worker-message delivery is unavailable.')
+        const worker = await conversations.get(String(id))
+        if (!worker.workspaceId) throw new Error('Worker has no workspace association.')
+        const result = await host.inputDelivery.start({
+          source: 'agents.message',
+          scopeId: worker.workspaceId,
+          occurrenceId: requestId,
+          conversationId: String(id),
+          kind: 'explicit',
+          content: `[Message from conversation ${parent}]\n${message}`,
+          whenBusy: 'steer',
+        })
+        if (result.status === 'blocked') throw new Error(result.reason)
+        return { taskId: result.acceptedWork.taskId }
       },
     },
     dispose: () => release?.(),

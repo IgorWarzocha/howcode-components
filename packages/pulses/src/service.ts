@@ -1,58 +1,34 @@
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context'
-import { configure, type Harness, LiveDoc, type Storage } from '@earendil-works/pi-durable'
+import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context'
+import { configure, type Harness, type Storage } from '@earendil-works/pi-durable'
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node'
+import type { InputTaskAuthorization } from '@howaboua/howcode-sdk/input-delivery'
 import type {
   PluginConversation,
+  PluginRequestContext,
   PluginServiceContribution,
   PluginServiceHost,
   PluginServiceInstance,
+  PluginToolContext,
 } from '@howaboua/howcode-sdk/plugins'
-import { createPulses, type PulseCatalogItem, pulsesSkill } from '@howaboua/pi-durable-pulses'
+import { createPulses, pulsesSkill } from '@howaboua/pi-durable-pulses'
+import { configureFixedDefinition, fixedRequest, inspectFixedDefinition } from './cadence.js'
 import { readDefinitions } from './catalog.js'
 import { createCatalogWatch } from './catalog-watch.js'
 import { nativeId, type PreparedConfiguration, prepareConfiguration } from './configuration.js'
-import { object, type PulseView, string } from './contracts.js'
+import { object, string } from './contracts.js'
+import { createManualAdmission } from './manual-admission.js'
+import { cadenceOperations } from './operations.js'
+import { workspaceFromKey, workspaceView } from './view.js'
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : String(error)
 }
-function workspaceFromKey(value: string): string {
-  const identity: unknown = JSON.parse(value)
-  if (!Array.isArray(identity) || identity.length !== 2 || typeof identity[1] !== 'string')
-    throw new Error('Invalid pulse workspace reference.')
-  return string(identity[0], 'pulse workspace reference')
-}
-function definitionFields(definition: PulseCatalogItem) {
-  if (definition.status === 'invalid')
-    return { body: '', schedule: '', quietHours: null, enabled: false, error: definition.error }
-  const time = (minute: number) =>
-    `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
-  return {
-    body: definition.body,
-    schedule: definition.scheduleText,
-    quietHours: definition.quietHours
-      ? `${time(definition.quietHours.startMinute)}–${time(definition.quietHours.endMinute)}`
-      : null,
-    enabled: definition.enabled,
-    error: null,
-  }
-}
-type Observation = Awaited<ReturnType<ReturnType<typeof createPulses>['observe']>>[number]
-function activity(task: Observation['task'], working: boolean) {
-  if (working) return 'Running'
-  if (task?.state.status === 'terminal') {
-    const outcome = task.state.outcome
-    if (outcome.status !== 'completed') return outcome.status
-    const receipt = object(outcome.result)
-    if (receipt.status === 'done') return 'Completed'
-    if (receipt.status === 'aborted') return 'Aborted'
-    if (receipt.status === 'unanswered')
-      return `Unanswered · ${string(receipt.reason, 'native outcome reason')}`
-    throw new Error('Invalid native pulse outcome.')
-  }
-  return 'Not run yet'
+type ManualAuthority = {
+  authorization?: InputTaskAuthorization
+  authorize?: () => Promise<InputTaskAuthorization>
+  signal?: AbortSignal
 }
 
 function create(host: PluginServiceHost): PluginServiceInstance {
@@ -95,6 +71,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
     }, 100)
   }
   const prepared = new Map<string, PreparedConfiguration>()
+  const manualAdmission = createManualAdmission<ManualAuthority>()
   const ownerErrors = new Map<string, string>()
   const key = (workspaceId: string, pulseId: string) => JSON.stringify([workspaceId, pulseId])
   const runtime = () => {
@@ -133,11 +110,49 @@ function create(host: PluginServiceHost): PluginServiceInstance {
     // Howcode's actual runtime is local Node; this adapter makes that capability explicit.
     readDefinitions: (binding, context) =>
       readDefinitions(new NodeExecutionEnv({ cwd: binding.root }), binding.root, context),
-    admit: async (binding, definition, _trigger, context) => {
+    admit: async (binding, definition, trigger, context) => {
+      const manual = manualAdmission.prepare(binding.key, definition.id, trigger)
+      // Receipt rejoin precedes this lazy host validation; native reads still precede task creation.
+      if (manual?.authorize) manual.authorization = await manual.authorize()
       prepared.set(
         key(binding.key, definition.id),
         await prepareConfiguration(conversations, runtime(), binding, definition, context),
       )
+    },
+    admitTransaction: async (tx, admission) => {
+      if (!host.inputDelivery)
+        return {
+          status: 'blocked',
+          reason: 'Shared proactive admission is unavailable.',
+        }
+      return host.inputDelivery.acceptTask(
+        tx,
+        {
+          source: 'howcode.pulses',
+          scopeId: admission.binding.key,
+          occurrenceId: admission.requestId,
+          conversationId: String(admission.conversationId),
+          taskId: admission.taskId,
+          kind: 'explicit',
+        },
+        manualAdmission.authority(admission)?.authorization,
+      )
+    },
+    submitInput: async (input, context) => {
+      if (!host.inputDelivery) throw new Error('Shared accepted-work delivery is unavailable.')
+      return host.inputDelivery.deliver({
+        source: 'howcode.pulses',
+        conversationId: String(input.conversationId),
+        requestId: input.requestId,
+        content: input.content,
+        acceptedWork: {
+          taskId: String(input.taskId),
+          conversationId: String(input.conversationId),
+        },
+        mode: 'continuation',
+        whenBusy: 'reject',
+        ...(context.abortSignal ? { signal: context.abortSignal } : {}),
+      })
     },
     configure: async (tx, id, binding, definition, { created }) => {
       const config = prepared.get(key(binding.key, definition.id))
@@ -148,50 +163,48 @@ function create(host: PluginServiceHost): PluginServiceInstance {
         created ? config : { cwd: config.cwd, instructions: config.instructions },
       )
     },
-    writeResult: async (delivery) => {
+    writeResult: async (delivery, context) => {
       return conversations.writeContext({
         conversationId: String(delivery.parentConversationId),
         sourceConversationId: String(delivery.conversationId),
         label: `Pulse result · ${delivery.title}`,
         text: delivery.text,
         requestId: delivery.requestId,
+        ...(context.abortSignal ? { signal: context.abortSignal } : {}),
       })
     },
     onError: reportCatalogError,
   })
-  async function view(workspaceId: string) {
+  async function inspectFixed() {
     runtime()
-    const [catalog, observed] = await Promise.all([
-      pulses.catalog(BACKGROUND_CONTEXT),
-      pulses.observe(BACKGROUND_CONTEXT),
-    ])
-    const views: PulseView[] = await Promise.all(
-      catalog
-        .filter((definition) => definition.bindingKey === workspaceId)
-        .map(async (definition) => {
-          const observedPulse = observed.find(
-            (item) => item.key === key(workspaceId, definition.id),
-          )
-          const conversationId = observedPulse?.current?.conversationId
-          const live =
-            conversationId === undefined
-              ? undefined
-              : await runtime().snapshot(LiveDoc, conversationId, BACKGROUND_CONTEXT)
-          const task = observedPulse?.task
-          const working = Boolean(live?.run || (task && task.state.status !== 'terminal'))
-          return {
-            id: definition.id,
-            title: definition.title,
-            path: definition.path,
-            ...definitionFields(definition),
-            conversationId: conversationId === undefined ? null : String(conversationId),
-            history: (observedPulse?.history ?? []).map((item) => String(item.conversationId)),
-            activity: activity(task, working),
-            working,
-          }
-        }),
-    )
-    return { pulses: views, error: ownerErrors.get(workspaceId) ?? scanError }
+    return {
+      ...(await inspectFixedDefinition(conversations, BACKGROUND_CONTEXT)),
+      catchUpConcurrency: (await pulses.configuration(BACKGROUND_CONTEXT)).concurrency,
+    }
+  }
+  async function configureFixed(payload: unknown) {
+    runtime()
+    const request = fixedRequest(payload)
+    await configureFixedDefinition(conversations, request.everyMinutes, BACKGROUND_CONTEXT)
+    if (request.catchUpConcurrency !== undefined)
+      await pulses.setConcurrency(request.catchUpConcurrency, BACKGROUND_CONTEXT)
+    await pulses.scan(BACKGROUND_CONTEXT)
+    host.publishEvent({ type: 'pulses' })
+    return inspectFixed()
+  }
+  async function configureConcurrency(payload: unknown) {
+    runtime()
+    const request = fixedRequest({ ...object(payload), everyMinutes: null })
+    if (request.catchUpConcurrency === undefined) throw new Error('Expected catchUpConcurrency.')
+    await pulses.setConcurrency(request.catchUpConcurrency, BACKGROUND_CONTEXT)
+    await pulses.scan(BACKGROUND_CONTEXT)
+    return {
+      catchUpConcurrency: (await pulses.configuration(BACKGROUND_CONTEXT)).concurrency,
+    }
+  }
+  async function view(workspaceId: string) {
+    const result = await workspaceView(runtime(), pulses, workspaceId)
+    return { ...result, error: ownerErrors.get(workspaceId) ?? scanError }
   }
   async function ownedConversation(payload: unknown) {
     runtime()
@@ -209,18 +222,34 @@ function create(host: PluginServiceHost): PluginServiceInstance {
       throw new Error('Conversation does not belong to this workspace’s pulses.')
     return id
   }
-  async function run(payload: unknown) {
+  async function run(payload: unknown, authority: ManualAuthority) {
     const input = object(payload)
     runtime()
-    const task = await pulses.run(
-      {
-        bindingKey: string(input.workspaceId, 'workspace ID'),
-        pulseId: string(input.pulseId, 'pulse ID'),
-        requestId: string(input.requestId, 'request ID'),
-      },
-      BACKGROUND_CONTEXT,
-    )
+    const request = {
+      bindingKey: string(input.workspaceId, 'workspace ID'),
+      pulseId: string(input.pulseId, 'pulse ID'),
+      requestId: string(input.requestId, 'request ID'),
+    }
+    const context = authority.signal
+      ? withAbortSignal(authority.signal, BACKGROUND_CONTEXT)
+      : BACKGROUND_CONTEXT
+    const task = await manualAdmission.run(request, authority, async () => {
+      context.abortSignal?.throwIfAborted()
+      return pulses.run(request, context)
+    })
     return { taskId: task === undefined ? null : String(task) }
+  }
+  function runFromTool(payload: unknown, context: PluginToolContext) {
+    if (!host.inputDelivery) throw new Error('Shared accepted-work authorization is unavailable.')
+    return host.inputDelivery.withTaskAuthorization(
+      {
+        conversationId: context.conversationId,
+        taskId: context.taskId,
+        ...(context.signal ? { signal: context.signal } : {}),
+      },
+      (authorize) =>
+        run(payload, { authorize, ...(context.signal ? { signal: context.signal } : {}) }),
+    )
   }
   async function stop(payload: unknown) {
     const input = object(payload)
@@ -264,6 +293,18 @@ function create(host: PluginServiceHost): PluginServiceInstance {
   const skill = pulsesSkill(skillPath, dirname(skillPath))
   return {
     extensions: [pulses.extension],
+    inputSource: {
+      explicitReady: (tx, scopeId, now) => pulses.explicitReady(tx, scopeId, now),
+      reconcile: async () => {
+        await pulses.scan(BACKGROUND_CONTEXT)
+      },
+    },
+    fixedInitiative: { inspect: inspectFixed },
+    operations: cadenceOperations({
+      configure: configureFixed,
+      inspect: inspectFixed,
+      concurrency: configureConcurrency,
+    }),
     skills: [
       {
         name: skill.name,
@@ -291,8 +332,11 @@ function create(host: PluginServiceHost): PluginServiceInstance {
                 }),
               }
             }
-            if (request.action === 'run')
-              return { text: JSON.stringify(await run({ ...request, workspaceId })) }
+            if (request.action === 'run') {
+              return {
+                text: JSON.stringify(await runFromTool({ ...request, workspaceId }, context)),
+              }
+            }
             if (request.action !== 'stop') throw new Error('Expected list, run or stop.')
             await assertStopOutsideCaller(
               workspaceId,
@@ -327,7 +371,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
       catalogWatch = createCatalogWatch(catalogChanged, reportCatalogError)
       const unsubscribe = value.subscribeCommits(() => host.publishEvent({ type: 'pulses' }))
       try {
-        pulses.bind(value, BACKGROUND_CONTEXT)
+        await pulses.bind(value, BACKGROUND_CONTEXT)
       } catch (error) {
         catalogWatch.close()
         catalogWatch = undefined
@@ -361,8 +405,15 @@ function create(host: PluginServiceHost): PluginServiceInstance {
       return cleanup
     },
     requests: {
+      configureFixed,
+      inspectFixed,
+      configureConcurrency,
       view: (payload: unknown) => view(string(object(payload).workspaceId, 'workspace ID')),
-      run,
+      run: (payload: unknown, context?: PluginRequestContext) =>
+        run(
+          payload,
+          context?.inputAuthorization ? { authorization: context.inputAuthorization } : {},
+        ),
       stop,
       transcript: async (payload: unknown) =>
         conversations.transcript(await ownedConversation(payload)),

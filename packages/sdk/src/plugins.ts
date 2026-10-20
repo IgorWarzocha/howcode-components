@@ -8,13 +8,25 @@ import type {
 } from '@earendil-works/pi-durable'
 import type { ComponentType, ReactNode } from 'react'
 import type { ArtifactRendererContribution } from './artifacts-renderer.js'
+import type { PluginBoardFamily } from './board-family.js'
 import type { ChatRendererProps } from './chat-renderer.js'
 import type { ComposerActionContext, ComposerRendererApi } from './composer-renderer.js'
 import type { DictationHost } from './dictation-host.js'
 import type { DraftInputApi } from './draft-input.js'
+import type { FeatureOperation } from './feature-operations.js'
+import type { FixedInitiative } from './fixed-initiative.js'
 import type { GitHost } from './git-host.js'
+import type { PluginGitProgress } from './git-progress.js'
+import type { PluginInitiativeConfiguration } from './initiative-configuration.js'
+import type {
+  InputAdmissionPolicy,
+  InputDelivery,
+  InputDeliverySource,
+  InputTaskAuthorization,
+} from './input-delivery.js'
 import type { NavigationProps } from './navigation.js'
 import type { OutputPreviewProps, OutputProducer, OutputProducers } from './outputs.js'
+import type { PluginSetupHost } from './setup-host.js'
 import type { SidebarServiceHost } from './sidebar-host.js'
 import type { SidebarBranchSwitcherProps, SidebarHistoryProps } from './sidebar-worktrees.js'
 import type { SkillsRendererPort } from './skills-renderer.js'
@@ -24,6 +36,8 @@ import type {
   TerminalPanelProps,
   TerminalRendererPort,
 } from './terminal-renderer.js'
+import type { PluginWorkspaceHost } from './workspace-host.js'
+import type { PluginWorkspaceLayout } from './workspace-layout-host.js'
 
 export type PluginRequest = <Result>(method: string, payload: unknown) => Promise<Result>
 export type PluginRendererHost = {
@@ -37,6 +51,12 @@ export type PluginRendererHost = {
   subscribeCommand: (command: string, listener: (event: Event) => void) => () => void
 }
 export type PluginRendererContribution = {
+  /** Component-owned first-run state and UI; the shell supplies only authentication and navigation. */
+  FirstRun?: ComponentType<{
+    host: PluginRendererHost
+    modelAccess: ReactNode
+    onOpenConversation: (conversation: PluginConversation) => void
+  }>
   composer?: ComposerRendererApi
   draftInput?: DraftInputApi
   ChatRenderer?: ComponentType<ChatRendererProps>
@@ -119,7 +139,14 @@ export type PluginTheme = {
   cssVars: Record<string, string>
   colorScheme: 'dark' | 'light'
 }
-export type PluginToolContext = { conversationId: string; turnId: string; signal?: AbortSignal }
+export type PluginToolContext = {
+  conversationId: string
+  taskId: string
+  turnId: string
+  signal?: AbortSignal
+}
+/** Supplied only by the renderer-action ingress, never decoded from a request payload. */
+export type PluginRequestContext = { readonly inputAuthorization?: InputTaskAuthorization }
 export type PluginAgentTool = {
   name: string
   description: string
@@ -129,7 +156,13 @@ export type PluginAgentTool = {
   ) => Promise<{ text: string; details?: { [key: string]: string }; isError?: boolean }>
 }
 export type PluginWorkspace = { id: string; name: string; directoryId: string | null }
-export type PluginWorkspaceAgent = { mainConversationId: string; acceptsNewWork: boolean }
+export type PluginWorkspaceAgent = {
+  mainConversationId: string
+  acceptsNewWork: boolean
+  name: string
+  role: 'installation' | 'workspace'
+  familyAnchorConversationId: string
+}
 export type PluginSkillResource = {
   name: string
   description: string
@@ -152,12 +185,12 @@ export type PluginConversations = {
   /** Read-only native transcript, including task-owned conversations outside app navigation. */
   transcript: (conversationId: string) => Promise<readonly PluginTranscriptMessage[]>
   workspaces: () => Promise<readonly PluginWorkspace[]>
-  workspaceAgent: (workspaceId: string) => Promise<PluginWorkspaceAgent | undefined>
+  workspaceAgent: (workspaceId?: string) => Promise<PluginWorkspaceAgent | undefined>
   /** Native defaults only; never creates an ordinary chat or navigation entry. */
   defaultAgent: (workspaceId: string) => Promise<AgentChange>
   list: (workspaceId: string) => Promise<readonly PluginConversation[]>
   get: (conversationId: string) => Promise<PluginConversation>
-  create: (workspaceId: string) => Promise<PluginConversation>
+  create: (workspaceId: string, options?: { purpose: 'resident' }) => Promise<PluginConversation>
   selectExtension: (
     conversationId: string,
     extensionName: string,
@@ -170,9 +203,17 @@ export type PluginConversations = {
     label: string
     text: string
     requestId?: string
+    signal?: AbortSignal
   }) => Promise<SettledSubmissionRecord>
 }
 export type PluginServiceHost = {
+  setup?: PluginSetupHost
+  fixedInitiative?: FixedInitiative
+  initiativeConfiguration?: PluginInitiativeConfiguration
+  inputDelivery?: InputDelivery
+  board?: PluginBoardFamily
+  workspaces?: PluginWorkspaceHost
+  workspaceLayout?: PluginWorkspaceLayout
   /** Server-only authenticated model access. Never expose credentials to renderers. */
   models?: () => Promise<Models>
   sidebar?: SidebarServiceHost
@@ -193,6 +234,17 @@ export type PluginServiceHost = {
   agent?: { dataDirectory: string; theme: (conversationId: string) => Promise<PluginTheme> }
 }
 export type PluginServiceInstance = {
+  /** Enrol a new ordinary conversation before input/presentation; never reparent native ownership. */
+  conversationCreated?: (conversation: PluginConversation) => Promise<void>
+  fixedInitiative?: FixedInitiative
+  initiativeConfiguration?: PluginInitiativeConfiguration
+  gitProgress?: PluginGitProgress
+  /** Exactly one policy owner; missing policy visibly blocks proactive work. */
+  inputPolicy?: InputAdmissionPolicy
+  inputSource?: InputDeliverySource
+  board?: PluginBoardFamily
+  /** Deliberate semantic operations only; raw renderer requests remain private. */
+  operations?: readonly FeatureOperation[]
   /** Remove feature-owned records before host conversation deletion commits. */
   deleteConversations?: (ids: readonly string[]) => Promise<void>
   terminal?: {
@@ -206,7 +258,7 @@ export type PluginServiceInstance = {
   /** Synchronous activity read. Passive watches/timers are not busy; release when work settles. */
   isBusy?: () => boolean
   /** Read existing association only; absence means no registered workspace agent. */
-  workspaceAgent?: (workspaceId: string) => Promise<PluginWorkspaceAgent | undefined>
+  workspaceAgent?: (workspaceId?: string) => Promise<PluginWorkspaceAgent | undefined>
   /** Feature-owned native association; must not recurse through conversations.get. */
   conversationAssociation?: (conversationId: string) => Promise<PluginConversation | undefined>
   skills?: readonly PluginSkillResource[]
@@ -238,9 +290,14 @@ export type PluginHostContribution = {
 }
 
 /** Trusted plugin dispatch. The plugin owns payload validation and its public protocol. */
-export async function invokePluginRequest(handlers: object, method: string, payload: unknown) {
+export async function invokePluginRequest(
+  handlers: object,
+  method: string,
+  payload: unknown,
+  context?: PluginRequestContext,
+) {
   if (!Object.hasOwn(handlers, method)) throw new Error(`Unknown plugin request: ${method}`)
   const target: unknown = Reflect.get(handlers, method)
   if (typeof target !== 'function') throw new Error(`Invalid plugin request: ${method}`)
-  return target(payload)
+  return target(payload, context)
 }

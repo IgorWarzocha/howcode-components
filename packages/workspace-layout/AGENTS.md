@@ -1,0 +1,2 @@
+- Keep `howcode.workspace-layout` stable: existing native conversations persist this extension selection. Agent access is removable; per-chat records and workspace defaults remain host-owned and must not be deleted on retirement.
+- Keep layout operation validation and geometry semantics in SDK `workspace-layout-state`; agent execution uses the explicit host persistence grant and its revision conflict result, never a parallel layout store.

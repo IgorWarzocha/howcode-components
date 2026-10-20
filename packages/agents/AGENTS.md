@@ -1,2 +1,4 @@
 - LAN HTTP is supported: generate request IDs with `crypto.getRandomValues`, not secure-context-only `randomUUID`. Keep fallible preparation inside action cleanup and retain the same request ID after an uncertain send.
-- External messages check the native submission receipt before host admission. In-turn delegation and completion reports retain portable behavior; do not gate them through renderer policy.
+- External messages rejoin native receipts before starting shared host delivery with a stable occurrence ID. New messages require atomic admission, not an `admitInput` preflight followed by unchecked submission. In-turn delegation and completion reports retain portable behavior; do not gate them through renderer policy.
+- Agents 0.6 no longer supplies Board. Upgrade saved roots' and workers' selections with the standalone Board composition before resume; leave Board documents and native ownership intact. Never infer Board selection from Agents after that cutover.
+- Optional `board_thread_id` handoffs use the captured host Board port in the spawn transaction. Do not discover peer services or make ordinary delegation require Board.
