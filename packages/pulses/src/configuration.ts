@@ -23,7 +23,7 @@ export async function prepareConfiguration(
   binding: PulseBinding,
   definition: PulseDefinition,
   context: Context,
-): Promise<PreparedConfiguration> {
+): Promise<PreparedConfiguration | undefined> {
   const workspace = (await conversations.workspaces()).find((item) => item.id === binding.key)
   if (workspace?.directoryId !== binding.root)
     throw new Error('Workspace directory changed. Try running again.')
@@ -33,6 +33,7 @@ export async function prepareConfiguration(
   const parentId = owner ? nativeId(owner.mainConversationId) : undefined
   if (parentId !== binding.parentConversationId)
     throw new Error('Workspace bot association changed. Try running again.')
+  if (definition.target === 'resident') return undefined
   let defaults: AgentChange
   if (owner) {
     const parent = await harness.conversation(nativeId(owner.mainConversationId), context)

@@ -114,10 +114,16 @@ function create(host: PluginServiceHost): PluginServiceInstance {
       const manual = manualAdmission.prepare(binding.key, definition.id, trigger)
       // Receipt rejoin precedes this lazy host validation; native reads still precede task creation.
       if (manual?.authorize) manual.authorization = await manual.authorize()
-      prepared.set(
-        key(binding.key, definition.id),
-        await prepareConfiguration(conversations, runtime(), binding, definition, context),
+      const config = await prepareConfiguration(
+        conversations,
+        runtime(),
+        binding,
+        definition,
+        context,
       )
+      const configKey = key(binding.key, definition.id)
+      if (config === undefined) prepared.delete(configKey)
+      else prepared.set(configKey, config)
     },
     admitTransaction: async (tx, admission) => {
       if (!host.inputDelivery)
