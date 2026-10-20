@@ -91,8 +91,38 @@
   padding-block: 0.5rem;
 }
 
+.thread-work-action--surface {
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--code-block-bg);
+}
+
+.thread-work-action--surface .thread-action-trigger {
+  border-radius: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--code-block-header-bg);
+}
+
+.thread-work-action--surface .thread-action-trigger:hover,
+.thread-work-action--surface .thread-action-trigger:focus-visible {
+  background: var(--surface-hover);
+}
+
+.thread-work-action--surface .thread-tool-body {
+  border-block-start: 1px solid var(--border-strong);
+  padding: 0.625rem 0.75rem;
+}
+
+.thread-work-action--surface > [role="status"] {
+  margin: 0;
+  padding: 0 0.75rem 0.625rem;
+}
+
 .thread-tool-raw-output {
   min-width: 0;
+  margin-block-start: 0.25rem;
+  border-block-start: 1px solid var(--border);
   padding-block-start: 0.5rem;
 }
 

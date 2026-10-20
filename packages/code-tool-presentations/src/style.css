@@ -6,6 +6,8 @@
 
 .code-tool-result pre {
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 13px;
   line-height: 1.6;
@@ -15,19 +17,39 @@
 
 .code-tool-command,
 .code-tool-source {
-  color: var(--text);
+  color: var(--code-block-text, var(--text));
 }
 
 .code-tool-command > span {
-  color: var(--muted);
+  color: var(--accent);
 }
 
 .code-tool-output {
-  color: var(--muted);
+  color: var(--code-block-text, var(--text));
+}
+
+.code-tool-command + .code-tool-output,
+.code-tool-source + .code-tool-output {
+  border-top: 1px solid var(--border-strong);
+  padding-top: 8px;
+}
+
+.code-tool-result .code-tool-source,
+.code-tool-result .code-tool-diff {
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.code-tool-result .code-tool-diff {
+  color: var(--code-block-text, var(--text));
 }
 
 .code-tool-diff > span {
   display: block;
+  min-width: 100%;
+  width: max-content;
+  padding-inline: 8px;
 }
 
 .code-tool-added {

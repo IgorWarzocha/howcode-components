@@ -112,7 +112,14 @@ export function WorkAction({
         : getWorkActionPreview(message)
 
   return (
-    <div ref={rootRef} data-message-id={message.id} className="thread-work-action min-w-0">
+    <div
+      ref={rootRef}
+      data-message-id={message.id}
+      className={cn(
+        'thread-work-action min-w-0',
+        bodyVisible && isToolCallMessage(message) && 'thread-work-action--surface',
+      )}
+    >
       <ExpandablePanel
         expanded={bodyVisible}
         onToggle={onToggle}
