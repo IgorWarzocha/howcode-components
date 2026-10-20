@@ -1,4 +1,7 @@
+import { isComposerThinkingLevel } from '@howaboua/howcode-sdk/composer-thinking-level'
+import type { ComposerThinkingLevel } from '@howaboua/howcode-sdk/desktop-composer-contracts'
 import type { PluginConversation } from '@howaboua/howcode-sdk/plugins'
+import type { SetupModel as AvailableSetupModel } from '@howaboua/howcode-sdk/setup-host'
 import { decodeConversation, identityPatch, object, revision, string } from './contracts.js'
 
 export type LaunchChoice = {
@@ -21,7 +24,21 @@ export type SetupProgress = {
   initiativeStatus: 'pending' | 'complete' | 'blocked'
   blocker: string | null
 }
-export type SetupModel = { provider: string; modelId: string }
+export type SetupModel = {
+  provider: string
+  modelId: string
+  thinkingLevel?: ComposerThinkingLevel
+}
+export function decodeSetupModel(value: unknown): SetupModel {
+  const item = object(value)
+  if (item.thinkingLevel !== undefined && !isComposerThinkingLevel(item.thinkingLevel))
+    throw new Error('Invalid reasoning level.')
+  return {
+    provider: string(item.provider, 'model provider'),
+    modelId: string(item.modelId, 'model'),
+    ...(item.thinkingLevel === undefined ? {} : { thinkingLevel: item.thinkingLevel }),
+  }
+}
 export type ResidentSetupInput = {
   homeDirectory: string
   revision?: number
@@ -54,7 +71,7 @@ export type ResidentView = {
   availableExtensions: { name: string; tools: string[] }[]
   selectedExtensions: string[]
   setupRequired: boolean
-  setupModels: { available: (SetupModel & { name: string })[]; selected: SetupModel | null }
+  setupModels: { available: AvailableSetupModel[]; selected: SetupModel | null }
 }
 export const RESIDENT_EXTENSION = 'installation-resident-identity'
 export const RESIDENT_DEFAULT_EXTENSIONS = [
@@ -108,13 +125,7 @@ function decodeProgress(value: unknown): SetupProgress {
   return {
     conversationPrepared: item.conversationPrepared !== false,
     kickoffStarted: item.kickoffStarted === true,
-    model:
-      item.model == null
-        ? null
-        : {
-            provider: string(object(item.model).provider, 'model provider'),
-            modelId: string(object(item.model).modelId, 'model'),
-          },
+    model: item.model == null ? null : decodeSetupModel(item.model),
     launch: decodeLaunch(item.launch),
     initiative: decodeInitiative(item.initiative),
     thread: thread
@@ -197,18 +208,17 @@ export function decodeResidentView(value: unknown): ResidentView {
 export function decodeSetupModels(value: unknown): ResidentView['setupModels'] {
   const item = object(value)
   if (!Array.isArray(item.available)) throw new Error('Invalid setup model list.')
-  const model = (input: unknown): SetupModel => {
-    const entry = object(input)
-    return {
-      provider: string(entry.provider, 'model provider'),
-      modelId: string(entry.modelId, 'model'),
-    }
-  }
+  const thinkingLevels = (input: unknown) =>
+    strings(input, 'reasoning levels').map((level) => {
+      if (!isComposerThinkingLevel(level)) throw new Error('Invalid reasoning level.')
+      return level
+    })
   return {
     available: item.available.map((entry) => ({
-      ...model(entry),
+      ...decodeSetupModel(entry),
       name: string(object(entry).name, 'model name'),
+      thinkingLevels: thinkingLevels(object(entry).thinkingLevels),
     })),
-    selected: item.selected === null ? null : model(item.selected),
+    selected: item.selected === null ? null : decodeSetupModel(item.selected),
   }
 }

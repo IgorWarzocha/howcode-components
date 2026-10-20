@@ -1,8 +1,11 @@
+import type { ComposerThinkingLevel } from './desktop-composer-contracts.js'
+
 /** Credential-free model identity from the host's currently available local catalogue. */
 export type SetupModel = {
   readonly provider: string
   readonly modelId: string
   readonly name: string
+  readonly thinkingLevels: readonly ComposerThinkingLevel[]
 }
 
 /** A standalone app command, not the backend IPC worker's invocation. */
@@ -27,6 +30,7 @@ export type PluginSetupHost = {
     conversationId: string
     provider: string
     modelId: string
+    thinkingLevel?: ComposerThinkingLevel
   }) => Promise<void>
   /** Paths and safe arguments only: never credentials or a copy of the process environment. */
   launchFacts: () => Promise<SetupLaunchFacts>

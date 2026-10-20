@@ -7,6 +7,7 @@ import { object, string } from './contracts.js'
 import {
   decodeInitiative,
   decodeLaunch,
+  decodeSetupModel,
   type InitiativeChoice,
   type Resident,
   type SetupModel,
@@ -64,18 +65,16 @@ export function residentSetup(
     return host.setup.models()
   }
   async function model(payload: unknown): Promise<SetupModel> {
-    const item = object(object(payload).model)
-    const selected = {
-      provider: string(item.provider, 'model provider'),
-      modelId: string(item.modelId, 'model'),
-    }
-    if (
-      !(await models()).some(
-        (available) =>
-          available.provider === selected.provider && available.modelId === selected.modelId,
-      )
+    const selected = decodeSetupModel(object(payload).model)
+    const available = (await models()).find(
+      (entry) => entry.provider === selected.provider && entry.modelId === selected.modelId,
     )
-      throw new Error('Choose an available model after setting up model access.')
+    if (!available) throw new Error('Choose an available model after setting up model access.')
+    if (
+      selected.thinkingLevel === undefined ||
+      !available.thinkingLevels.includes(selected.thinkingLevel)
+    )
+      throw new Error('Choose a supported reasoning level before starting the assistant.')
     return selected
   }
   async function family(resident: Resident): Promise<Resident> {

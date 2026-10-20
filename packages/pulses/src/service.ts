@@ -20,6 +20,7 @@ import { nativeId, type PreparedConfiguration, prepareConfiguration } from './co
 import { object, string } from './contracts.js'
 import { createManualAdmission } from './manual-admission.js'
 import { cadenceOperations } from './operations.js'
+import { pulseTranscript } from './transcript.js'
 import { workspaceFromKey, workspaceView } from './view.js'
 
 function message(error: unknown) {
@@ -211,22 +212,6 @@ function create(host: PluginServiceHost): PluginServiceInstance {
   async function view(workspaceId: string) {
     const result = await workspaceView(runtime(), pulses, workspaceId)
     return { ...result, error: ownerErrors.get(workspaceId) ?? scanError }
-  }
-  async function ownedConversation(payload: unknown) {
-    runtime()
-    const input = object(payload)
-    const workspaceId = string(input.workspaceId, 'workspace ID')
-    const id = string(input.conversationId, 'conversation ID')
-    const refs = await pulses.observe(BACKGROUND_CONTEXT)
-    if (
-      !refs.some(
-        (item) =>
-          workspaceFromKey(item.key) === workspaceId &&
-          item.history.some((ref) => String(ref.conversationId) === id),
-      )
-    )
-      throw new Error('Conversation does not belong to this workspace’s pulses.')
-    return id
   }
   async function run(payload: unknown, authority: ManualAuthority) {
     const input = object(payload)
@@ -421,8 +406,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
           context?.inputAuthorization ? { authorization: context.inputAuthorization } : {},
         ),
       stop,
-      transcript: async (payload: unknown) =>
-        conversations.transcript(await ownedConversation(payload)),
+      transcript: (payload: unknown) => pulseTranscript(runtime(), pulses, conversations, payload),
     },
     dispose: async () => {
       await release?.()

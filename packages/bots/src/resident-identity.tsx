@@ -1,3 +1,5 @@
+import { isComposerThinkingLevel } from '@howaboua/howcode-sdk/composer-thinking-level'
+import type { ComposerThinkingLevel } from '@howaboua/howcode-sdk/desktop-composer-contracts'
 import { Button, Checkbox, Field, Input, Select } from '@howaboua/howcode-sdk/ui/controls'
 import { useEffect, useId, useRef, useState } from 'react'
 import {
@@ -135,6 +137,15 @@ function InitiativePreferences({
   )
 }
 
+function selectedReasoning(
+  model: ResidentView['setupModels']['available'][number] | undefined,
+  level: ComposerThinkingLevel | null,
+) {
+  if (!model) return null
+  if (level && model.thinkingLevels.includes(level)) return level
+  return model.thinkingLevels.length === 1 ? model.thinkingLevels[0] : null
+}
+
 export function ResidentSetup({
   view,
   pending,
@@ -152,6 +163,7 @@ export function ResidentSetup({
   const resident = view.resident
   const [homeDirectory, setHomeDirectory] = useState(view.homeDirectory ?? '')
   const [model, setModel] = useState(view.setupModels.selected)
+  const [thinkingLevel, setThinkingLevel] = useState<ComposerThinkingLevel | null>(null)
   const [launch, setLaunch] = useState<LaunchChoice>(
     resident?.setup?.launch ?? { mode: 'manual', autoRestart: false, surviveLogout: false },
   )
@@ -163,6 +175,7 @@ export function ResidentSetup({
   const selectedModel = view.setupModels.available.find(
     (item) => model && modelKey(item) === modelKey(model),
   )
+  const selectedThinkingLevel = selectedReasoning(selectedModel, thinkingLevel)
   return (
     <form
       className="bots-identity bots-setup"
@@ -171,7 +184,16 @@ export function ResidentSetup({
         event.preventDefault()
         const choices = { homeDirectory: homeDirectory.trim(), launch, initiative }
         if (resident) void onSave({ ...choices, revision: resident.revision })
-        else if (selectedModel) void onSave({ ...choices, model: selectedModel, extensions })
+        else if (selectedModel && selectedThinkingLevel)
+          void onSave({
+            ...choices,
+            model: {
+              provider: selectedModel.provider,
+              modelId: selectedModel.modelId,
+              thinkingLevel: selectedThinkingLevel,
+            },
+            extensions,
+          })
       }}
     >
       {resident ? (
@@ -204,6 +226,29 @@ export function ResidentSetup({
               ))}
             </Select>
           </Field>
+          {selectedModel && (
+            <Field htmlFor={`${id}-reasoning`}>
+              Reasoning
+              <Select
+                id={`${id}-reasoning`}
+                required
+                disabled={pending}
+                value={selectedThinkingLevel ?? ''}
+                onChange={(event) =>
+                  setThinkingLevel(
+                    isComposerThinkingLevel(event.target.value) ? event.target.value : null,
+                  )
+                }
+              >
+                <option value="">Choose a reasoning level</option>
+                {selectedModel.thinkingLevels.map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
           <Button disabled={pending} onClick={onRefreshModels}>
             Refresh models
           </Button>
@@ -280,7 +325,10 @@ export function ResidentSetup({
             Cancel
           </Button>
         )}
-        <Button type="submit" disabled={pending || !(resident || selectedModel)}>
+        <Button
+          type="submit"
+          disabled={pending || !(resident || (selectedModel && selectedThinkingLevel))}
+        >
           {pending ? 'Preparing conversation…' : 'Continue to conversation'}
         </Button>
       </div>

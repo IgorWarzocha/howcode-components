@@ -19,6 +19,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
   let queue: Promise<unknown> = Promise.resolve()
   let closed = false
   const handoffs = new Map<string, Promise<{ mainConversationId: string }>>()
+  const participationWarnings = new Map<string, string>()
   function serial<T>(run: () => Promise<T>): Promise<T> {
     if (closed) return Promise.reject(new Error('Bots is closed.'))
     const result = queue.then(run)
@@ -125,6 +126,7 @@ function create(host: PluginServiceHost): PluginServiceInstance {
       agentName: `/root/workspace-${await familyAnchor(await registered(bot.workspaceId))}`,
     }
     await board.grantParticipation(participation)
+    participationWarnings.delete(bot.workspaceId)
   }
   async function ensureMain(bot: Bot, replace = false) {
     requireBoard()
@@ -198,17 +200,32 @@ function create(host: PluginServiceHost): PluginServiceInstance {
   function resolveResident(workspaceId?: string) {
     return workspaceId === undefined ? resident.resolve() : resolveWorkspaceAgent(workspaceId)
   }
+  async function reconcileParticipation(bot: Bot) {
+    if (!(bot.registered && bot.mainConversationId)) return
+    try {
+      await mainBoardParticipation(bot, bot.mainConversationId, 'grant')
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
+      participationWarnings.set(
+        bot.workspaceId,
+        `Workspace ${bot.workspaceId} (${bot.name}) cannot participate on the main Board: ${detail}`,
+      )
+    }
+  }
   const requests = {
     ...resident.requests,
+    'resident-view': async () => {
+      const view = await resident.requests['resident-view']()
+      return { ...view, warnings: [...view.warnings, ...participationWarnings.values()] }
+    },
     'resident-setup': async (payload: unknown) => {
       const configured = await resident.requests['resident-setup'](payload)
       // Existing residents predate the main home; grant only their designated mains,
       // never sweep their historical conversations into the installation family.
       await serial(async () => {
-        for (const bot of await storage.load()) {
-          if (bot.registered && bot.mainConversationId)
-            await mainBoardParticipation(bot, bot.mainConversationId, 'grant')
-        }
+        // The main setup must be valid; unrelated workspace failures remain local.
+        await resident.resolve()
+        for (const bot of await storage.load()) await reconcileParticipation(bot)
       })
       return configured
     },

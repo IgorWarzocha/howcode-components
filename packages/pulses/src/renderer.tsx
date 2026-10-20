@@ -9,6 +9,7 @@ function useResource<T>(
   method: string,
   workspaceId: string,
   conversationId: string | null,
+  pulseId: string | null,
   decode: (value: unknown) => T,
 ) {
   const [value, setValue] = useState<T | null>(null)
@@ -19,7 +20,9 @@ function useResource<T>(
     let dirty = false
     async function load() {
       try {
-        const result = decode(await host.request<unknown>(method, { workspaceId, conversationId }))
+        const result = decode(
+          await host.request<unknown>(method, { workspaceId, conversationId, pulseId }),
+        )
         if (!closed) {
           setValue(result)
           setError('')
@@ -47,7 +50,7 @@ function useResource<T>(
       closed = true
       unsubscribe()
     }
-  }, [host, method, workspaceId, conversationId, decode])
+  }, [host, method, workspaceId, conversationId, pulseId, decode])
   return { value, error }
 }
 
@@ -55,16 +58,19 @@ function Transcript({
   host,
   workspaceId,
   conversationId,
+  pulseId,
 }: {
   host: PluginRendererHost
   workspaceId: string
   conversationId: string
+  pulseId: string
 }) {
   const { value, error } = useResource(
     host,
     'transcript',
     workspaceId,
     conversationId,
+    pulseId,
     decodeTranscript,
   )
   return (
@@ -137,6 +143,7 @@ function ConversationHistory({
           host={host}
           workspaceId={workspaceId}
           conversationId={selected}
+          pulseId={pulse.id}
         />
       )}
     </>
@@ -285,7 +292,7 @@ function WorkspaceSidebarContent({
   host: PluginRendererHost
   workspaceId: string
 }) {
-  const { value, error } = useResource(host, 'view', workspaceId, null, decodeView)
+  const { value, error } = useResource(host, 'view', workspaceId, null, null, decodeView)
   const [expanded, setExpanded] = useState(false)
   const sectionId = useId()
   if (!(error || value?.error || value?.pulses.length)) return null

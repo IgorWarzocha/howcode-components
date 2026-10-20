@@ -10,7 +10,7 @@
     "@howaboua/pi-durable-grok-voice": "file:../pi-durable-components/dist/grok-runtime-deps/howaboua-pi-durable-grok-voice-0.5.0-982210af.tgz",
     "@howaboua/pi-durable-agents": "file:../pi-durable-components/dist/howaboua-pi-durable-agents-0.6.0-f34120f9.tgz",
     "@howaboua/pi-durable-board": "file:../pi-durable-components/dist/assistant-first-board/howaboua-pi-durable-board-0.1.0-47a23786.tgz",
-    "@howaboua/pi-durable-pulses": "file:../pi-durable-components/dist/assistant-first-pulses/howaboua-pi-durable-pulses-0.1.0-0a60329d.tgz",
+    "@howaboua/pi-durable-pulses": "file:../pi-durable-components/dist/pulses-execution/howaboua-pi-durable-pulses-0.1.0-64133a98.tgz",
     "@howaboua/pi-durable-ui": "file:../pi-durable-components/dist/howaboua-pi-durable-ui-0.1.0-9aa8bc27.tgz",
     "@howaboua/pi-durable-git": "file:../pi-durable-components/dist/howaboua-pi-durable-git-0.1.0-322f984e.tgz",
     "@howaboua/pi-durable-dictation": "file:../pi-durable-components/dist/howaboua-pi-durable-dictation-0.1.0-cd45fe11.tgz"

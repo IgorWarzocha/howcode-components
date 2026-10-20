@@ -1,2 +1,3 @@
 - Keep deadline tasks durable and background, never `abandonOnRestart`. Native missing-definition blocking resumes when the component returns; do not recreate terminal/orphaned tasks automatically, because their abort mark can represent explicit cancellation.
 - Publish due reminders through passive admission and the reminder record in one transaction. Generic activity suppression and proactive execution credit do not apply; a reminder must never submit the underlying work as conversation input.
+- Project nested tracked values, including Board thread references, into plain DTOs inside the native commit before returning them to transport. A shallow root copy does not detach nested transaction proxies.

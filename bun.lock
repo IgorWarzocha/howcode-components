@@ -432,7 +432,7 @@
     "@howaboua/pi-durable-gippity-voice": "file:../pi-durable-components/dist/buffered-dictation/howaboua-pi-durable-gippity-voice-0.5.0-0bab9c80.tgz",
     "@howaboua/pi-durable-git": "file:../pi-durable-components/dist/howaboua-pi-durable-git-0.1.0-322f984e.tgz",
     "@howaboua/pi-durable-grok-voice": "file:../pi-durable-components/dist/grok-runtime-deps/howaboua-pi-durable-grok-voice-0.5.0-982210af.tgz",
-    "@howaboua/pi-durable-pulses": "file:../pi-durable-components/dist/assistant-first-pulses/howaboua-pi-durable-pulses-0.1.0-0a60329d.tgz",
+    "@howaboua/pi-durable-pulses": "file:../pi-durable-components/dist/pulses-execution/howaboua-pi-durable-pulses-0.1.0-64133a98.tgz",
     "@howaboua/pi-durable-ui": "file:../pi-durable-components/dist/howaboua-pi-durable-ui-0.1.0-9aa8bc27.tgz",
   },
   "packages": {
@@ -712,7 +712,7 @@
 
     "@howaboua/pi-durable-grok-voice": ["@howaboua/pi-durable-grok-voice@../pi-durable-components/dist/grok-runtime-deps/howaboua-pi-durable-grok-voice-0.5.0-982210af.tgz", { "dependencies": { "@types/ws": "8.18.1", "typebox": "1.3.27", "ws": "8.21.3" }, "peerDependencies": { "@earendil-works/chord": "1.3.0", "@earendil-works/pi-ai": "1.3.0", "@earendil-works/pi-durable": "1.3.0", "@modelcontextprotocol/sdk": "1.25.2" } }, "sha512-UUIt3hnYOScZbQTSiv8fzlSBY1T+O7teoKR626k9plEodHN6As0o6g6wev82t9Zos4XML4xyEl6UDnwcIbRXaQ=="],
 
-    "@howaboua/pi-durable-pulses": ["@howaboua/pi-durable-pulses@../pi-durable-components/dist/assistant-first-pulses/howaboua-pi-durable-pulses-0.1.0-0a60329d.tgz", { "peerDependencies": { "@earendil-works/chord": "1.3.0", "@earendil-works/pi-ai": "1.3.0", "@earendil-works/pi-durable": "1.3.0", "@modelcontextprotocol/sdk": "1.25.2" } }, "sha512-D+z6bCTCAcnUFUF+QSakGQhntnLmIPYmJItGDK7vzE/BlZAPkkiMHq0gTnMm9pDMN/JbPnyv4jzYG4AzLHZdhg=="],
+    "@howaboua/pi-durable-pulses": ["@howaboua/pi-durable-pulses@../pi-durable-components/dist/pulses-execution/howaboua-pi-durable-pulses-0.1.0-64133a98.tgz", { "peerDependencies": { "@earendil-works/chord": "1.3.0", "@earendil-works/pi-ai": "1.3.0", "@earendil-works/pi-durable": "1.3.0", "@modelcontextprotocol/sdk": "1.25.2" } }, "sha512-V4thAsNAcX3YIDYISBO35craFaLrnmzNVRaax6maPinEP/eSYkVeBNcKluSEz13SbAgBFuKGZ5OsCIJz65elng=="],
 
     "@howaboua/pi-durable-ui": ["@howaboua/pi-durable-ui@../pi-durable-components/dist/howaboua-pi-durable-ui-0.1.0-9aa8bc27.tgz", { "peerDependencies": { "@howaboua/pi-durable-git": "0.1.0", "@pierre/diffs": "1.4.3", "react": "19.3.0", "react-dom": "19.3.0" }, "optionalPeers": ["@howaboua/pi-durable-git", "@pierre/diffs", "react", "react-dom"] }, "sha512-t7r4tPNrbGUXLzdBKvgL4VwKumZ63E5cj0Hr/FpAJuK6H+/7oJOSPFoY0T5kwLJAD1k8qo9jY5M937dxW0J0+w=="],
 

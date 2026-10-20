@@ -51,13 +51,16 @@ export function settleReminder(
 }
 
 export function reminderView(record: ReminderRecord): ReminderView {
+  const boardThread = record.boardThread
   return {
     id: record.id,
     workspaceId: record.workspaceId,
     text: record.text,
     dueAt: record.dueAt,
     conversationId: record.conversationId,
-    ...(record.boardThread ? { boardThread: record.boardThread } : {}),
+    ...(boardThread
+      ? { boardThread: { boardId: boardThread.boardId, threadId: boardThread.threadId } }
+      : {}),
     ...record.delivery,
   }
 }
