@@ -13,6 +13,7 @@ import type {
   NavigationWorkspaceState,
 } from '@howaboua/howcode-sdk/navigation'
 import { DEFAULT_WORKSPACE_ID } from '@howaboua/howcode-sdk/navigation'
+import { useSidebarShortcutConversationIds } from '@howaboua/howcode-sdk/sidebar-renderer'
 import { type DragEvent, useMemo, useRef, useState } from 'react'
 import { workspaceChatDragType } from './workspace-chat-item.js'
 import { workspaceDisplayName } from './workspace-name.js'
@@ -45,10 +46,20 @@ export function useWorkspaceNavigationController({
   })
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }))
   const normalizedSearchQuery = searchQuery.trim().toLowerCase()
+  const shortcutConversationIds = useSidebarShortcutConversationIds()
   const sourceWorkspaces = chatState?.workspaces ?? EMPTY_WORKSPACES
+  const listedWorkspaces = useMemo(() => {
+    if (shortcutConversationIds.size === 0) return sourceWorkspaces
+    return sourceWorkspaces.map((workspace) => ({
+      ...workspace,
+      chats: workspace.chats.filter(
+        (chat) => !(chat.conversationId && shortcutConversationIds.has(chat.conversationId)),
+      ),
+    }))
+  }, [sourceWorkspaces, shortcutConversationIds])
   const workspaces = useMemo(() => {
-    if (!normalizedSearchQuery) return sourceWorkspaces
-    return sourceWorkspaces.flatMap((workspace) => {
+    if (!normalizedSearchQuery) return listedWorkspaces
+    return listedWorkspaces.flatMap((workspace) => {
       const workspaceMatches = workspaceDisplayName(workspace)
         .toLowerCase()
         .includes(normalizedSearchQuery)
@@ -58,12 +69,14 @@ export function useWorkspaceNavigationController({
       if (!workspaceMatches && matchingChats.length === 0) return []
       return [{ ...workspace, chats: workspaceMatches ? workspace.chats : matchingChats }]
     })
-  }, [normalizedSearchQuery, sourceWorkspaces])
+  }, [normalizedSearchQuery, listedWorkspaces])
   const unassignedChats = useMemo(() => {
-    const chats = chatState?.unassignedChats ?? []
+    const chats = (chatState?.unassignedChats ?? []).filter(
+      (chat) => !(chat.conversationId && shortcutConversationIds.has(chat.conversationId)),
+    )
     if (!normalizedSearchQuery) return chats
     return chats.filter((chat) => chat.title.toLowerCase().includes(normalizedSearchQuery))
-  }, [chatState?.unassignedChats, normalizedSearchQuery])
+  }, [chatState?.unassignedChats, normalizedSearchQuery, shortcutConversationIds])
   const workspaceIds = useMemo(
     () =>
       workspaces

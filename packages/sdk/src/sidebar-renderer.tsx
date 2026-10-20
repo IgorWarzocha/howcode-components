@@ -32,9 +32,15 @@ export function getSidebarRepositorySnapshot() {
 function createSidebarBridge() {
   let input: { owner: symbol; value: SidebarDirectoryTools | undefined } | null = null
   let repository: { owner: symbol; value: SidebarRepositorySnapshot } | null = null
+  const conversationShortcuts = new Map<symbol, string>()
+  let shortcutConversationIds: ReadonlySet<string> = new Set()
   const listeners = new Set<() => void>()
   const notify = () => {
     for (const listener of listeners) listener()
+  }
+  const publishShortcutIds = () => {
+    shortcutConversationIds = new Set(conversationShortcuts.values())
+    notify()
   }
   return {
     subscribe(listener: () => void) {
@@ -45,6 +51,19 @@ function createSidebarBridge() {
     },
     input: () => input?.value,
     repository: () => repository?.value ?? empty,
+    shortcutConversationIds: () => shortcutConversationIds,
+    setConversationShortcut(owner: symbol, conversationId: string | null) {
+      if (conversationId === null) {
+        if (!conversationShortcuts.delete(owner)) return
+      } else {
+        if (conversationShortcuts.get(owner) === conversationId) return
+        conversationShortcuts.set(owner, conversationId)
+      }
+      publishShortcutIds()
+    },
+    releaseConversationShortcut(owner: symbol) {
+      if (conversationShortcuts.delete(owner)) publishShortcutIds()
+    },
     setInput(owner: symbol, value: SidebarDirectoryTools | undefined) {
       input = { owner, value }
       notify()
@@ -112,4 +131,18 @@ export function usePublishSidebarRepository(value: SidebarRepositorySnapshot, en
 export function useSidebarRepositorySnapshot() {
   const bridge = useSidebarBridge()
   return useSyncExternalStore(bridge.subscribe, bridge.repository)
+}
+
+/** Mounted shortcuts represent these conversations outside the ordinary workspace chat list. */
+export function usePublishSidebarConversationShortcut(conversationId: string | null) {
+  const bridge = useSidebarBridge()
+  const [owner] = useState(() => Symbol('sidebar-conversation-shortcut'))
+  useLayoutEffect(() => {
+    bridge.setConversationShortcut(owner, conversationId)
+  }, [bridge, owner, conversationId])
+  useLayoutEffect(() => () => bridge.releaseConversationShortcut(owner), [bridge, owner])
+}
+export function useSidebarShortcutConversationIds() {
+  const bridge = useSidebarBridge()
+  return useSyncExternalStore(bridge.subscribe, bridge.shortcutConversationIds)
 }

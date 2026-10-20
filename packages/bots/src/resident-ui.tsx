@@ -1,6 +1,8 @@
 import { NavButton } from '@howaboua/howcode-sdk/common/nav-button'
 import type { PluginConversation, PluginRendererHost } from '@howaboua/howcode-sdk/plugins'
+import { usePublishSidebarConversationShortcut } from '@howaboua/howcode-sdk/sidebar-renderer'
 import { Button } from '@howaboua/howcode-sdk/ui/controls'
+import { Bot } from 'lucide-react'
 import { useState } from 'react'
 import { BotDialog } from './bot-dialog.js'
 import { decodeConversation } from './contracts.js'
@@ -227,11 +229,12 @@ export function ResidentNavigation({
   const model = useResident(host)
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null)
   const resident = model.view?.resident
+  usePublishSidebarConversationShortcut(model.view?.current?.id ?? null)
   return (
     <>
       <div className="bots-resident-shortcut">
         <NavButton
-          icon={<span aria-hidden="true">🤖</span>}
+          icon={<Bot size={16} aria-hidden="true" />}
           label={resident?.name ?? 'Assistant'}
           active={Boolean(resident && resident.currentConversationId === conversationId)}
           disabled={model.pending}
