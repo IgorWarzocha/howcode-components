@@ -107,7 +107,9 @@ export function WorkAction({
   const preview =
     presentation?.status === 'ready'
       ? presentation.summary.description
-      : getWorkActionPreview(message)
+      : bodyVisible
+        ? undefined
+        : getWorkActionPreview(message)
 
   return (
     <div ref={rootRef} data-message-id={message.id} className="thread-work-action min-w-0">
