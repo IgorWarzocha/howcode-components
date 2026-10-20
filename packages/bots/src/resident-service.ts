@@ -220,7 +220,7 @@ export function createResident(
   }
   const requests = {
     'resident-view': () =>
-      serial(async () => readResidentView(host, await storage.load(), busy, setup.models)),
+      serial(async () => readResidentView(host, await storage.load(), setup.models)),
     'resident-setup': async (payload: unknown) => {
       const configured = await serial(async () => {
         const input = object(payload)

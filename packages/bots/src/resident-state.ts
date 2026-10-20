@@ -58,7 +58,7 @@ export function useResident(host: PluginRendererHost) {
   function perform<T>(method: string, payload: unknown, decode: (value: unknown) => T) {
     return run(async () => decode(await host.request<unknown>(method, payload)))
   }
-  function setupAndOpen(input: ResidentSetupInput) {
+  function createAndOpen(input: ResidentSetupInput) {
     return run(async () => {
       const resident = decodeResident(await host.request<unknown>('resident-setup', input))
       return decodeConversation(
@@ -72,5 +72,5 @@ export function useResident(host: PluginRendererHost) {
     setError('')
     return refresh()
   }
-  return { view, error: error || loadError, pending, perform, setupAndOpen, refresh: reload }
+  return { view, error: error || loadError, pending, perform, createAndOpen, refresh: reload }
 }

@@ -3,64 +3,21 @@ import type {
   PluginConversations,
   PluginServiceHost,
 } from '@howaboua/howcode-sdk/plugins'
-import {
-  RESIDENT_DEFAULT_EXTENSIONS,
-  type Resident,
-  type ResidentView,
-} from './resident-contracts.js'
+import type { Resident, ResidentView } from './resident-contracts.js'
 
-async function readHistory(
+async function readCurrent(
   conversations: PluginConversations,
-  ids: readonly string[],
-  warnings: string[],
-) {
-  const history: PluginConversation[] = []
-  for (const id of ids) {
-    try {
-      history.push(await conversations.get(id))
-    } catch (error) {
-      warnings.push(
-        `Conversation ${id} is unavailable; its binding has been preserved. ${error instanceof Error ? error.message : String(error)}`,
-      )
-    }
-  }
-  return history
-}
-
-function extensionWarnings(
-  names: readonly string[],
-  available: readonly string[],
-  selected: readonly string[] | null,
-) {
-  const warnings: string[] = []
-  for (const name of names) {
-    if (!available.includes(name))
-      warnings.push(
-        `Extension ${name} is unavailable. Install it or choose a substitute in assistant settings.`,
-      )
-    else if (selected && !selected.includes(name))
-      warnings.push(
-        `Extension ${name} is not selected in the current conversation. Use Tools to choose your implementation.`,
-      )
-  }
-  return warnings
-}
-
-async function readStatus(
   resident: Resident | null,
-  current: PluginConversation | null,
-  isWorking: (resident: Resident) => Promise<boolean>,
   warnings: string[],
-): Promise<Pick<ResidentView, 'busy' | 'status'>> {
-  if (!resident) return { busy: false, status: 'ready' }
-  if (!current || resident.setup?.conversationPrepared === false)
-    return { busy: false, status: 'unavailable' }
+): Promise<PluginConversation | null> {
+  if (!resident) return null
   try {
-    const working = await isWorking(resident)
-    return { busy: working, status: working ? 'working' : 'ready' }
+    return await conversations.get(resident.currentConversationId)
   } catch (error) {
-    warnings.push(error instanceof Error ? error.message : String(error))
-    return { busy: true, status: 'unavailable' }
+    warnings.push(
+      `Assistant conversation ${resident.currentConversationId} is unavailable; its binding has been preserved. ${error instanceof Error ? error.message : String(error)}`,
+    )
+    return null
   }
 }
 
@@ -86,15 +43,13 @@ async function homeDirectory(
   }
 }
 
-function setupWarnings(resident: Resident | null) {
+function conversationWarnings(resident: Resident | null) {
   const warnings: string[] = []
   if (resident?.setup?.conversationPrepared === false)
-    warnings.push(
-      'Assistant conversation preparation is incomplete. Retry setup; its conversation has been preserved.',
-    )
+    warnings.push('Assistant creation did not finish. Its conversation has been preserved.')
   if (resident?.pendingConversationId)
     warnings.push(
-      `Conversation ${resident.pendingConversationId} is awaiting family enrolment. Retry New conversation to finish it; its transcript has been preserved.`,
+      'Another assistant conversation is awaiting Board access. Its transcript has been preserved.',
     )
   return warnings
 }
@@ -102,50 +57,35 @@ function setupWarnings(resident: Resident | null) {
 export async function readResidentView(
   host: PluginServiceHost,
   resident: Resident | null,
-  isWorking: (resident: Resident) => Promise<boolean>,
   models: () => Promise<ResidentView['setupModels']['available']>,
 ): Promise<ResidentView> {
   const conversations = host.conversations
   if (!conversations) throw new Error('Resident requires conversation ports.')
   const warnings: string[] = []
   const inventory = await conversations.extensions()
-  const history = await readHistory(conversations, resident?.conversationIds ?? [], warnings)
-  const current = history.find((chat) => chat.id === resident?.currentConversationId) ?? null
-  const selected = current ? await conversations.extensions(current.id) : inventory
-  const status = await readStatus(resident, current, isWorking, warnings)
+  const current = await readCurrent(conversations, resident, warnings)
+  const creationRequired =
+    !resident?.homeWorkspaceId || resident.setup?.conversationPrepared === false
   let availableModels: ResidentView['setupModels']['available'] = []
-  try {
-    availableModels = await models()
-  } catch (error) {
-    warnings.push(error instanceof Error ? error.message : String(error))
+  if (creationRequired) {
+    try {
+      availableModels = await models()
+    } catch (error) {
+      warnings.push(error instanceof Error ? error.message : String(error))
+    }
   }
-  warnings.push(
-    ...setupWarnings(resident),
-    ...extensionWarnings(
-      resident?.extensions ?? RESIDENT_DEFAULT_EXTENSIONS,
-      inventory.available.map((item) => item.name),
-      current ? selected.selected : null,
-    ),
-  )
+  warnings.push(...conversationWarnings(resident))
   const home = await homeDirectory(host, resident, warnings)
   return {
     resident,
     current,
-    history: history.reverse(),
-    ...status,
     warnings: [...new Set(warnings)],
     homeDirectory: home,
     availableExtensions: inventory.available.map((item) => ({
       name: item.name,
       tools: [...item.tools],
     })),
-    selectedExtensions: [...selected.selected],
-    setupRequired: !(
-      resident?.homeWorkspaceId &&
-      resident.setup?.thread &&
-      resident.setup.conversationPrepared &&
-      resident.setup.kickoffStarted
-    ),
+    creationRequired,
     setupModels: { available: availableModels, selected: null },
   }
 }

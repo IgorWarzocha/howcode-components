@@ -6,44 +6,9 @@ import { Bot } from 'lucide-react'
 import { useState } from 'react'
 import { BotDialog } from './bot-dialog.js'
 import { decodeConversation } from './contracts.js'
-import { decodeResident, type Resident, type ResidentSetupInput } from './resident-contracts.js'
-import { ResidentIdentity, ResidentSetup } from './resident-identity.js'
+import { decodeResident, type ResidentSetupInput } from './resident-contracts.js'
+import { ResidentCreation, ResidentIdentity } from './resident-identity.js'
 import { useResident } from './resident-state.js'
-
-const residentStatus = {
-  ready: 'Ready',
-  working: 'Working… Finish or stop the current turn before starting a new conversation.',
-  unavailable: 'Conversation status unavailable. See the details below.',
-}
-
-function SetupProgress({ resident }: { resident: Resident }) {
-  const setup = resident.setup
-  if (!setup) return null
-  return (
-    <details className="bots-setup-progress">
-      <summary>Startup and initiative</summary>
-      <p>
-        Launch:{' '}
-        {setup.launchStatus === 'complete'
-          ? 'verified'
-          : setup.launchStatus === 'blocked'
-            ? 'blocked'
-            : 'not yet verified'}
-        .
-      </p>
-      <p>
-        Initiative:{' '}
-        {setup.initiativeStatus === 'complete'
-          ? 'configured'
-          : setup.initiativeStatus === 'blocked'
-            ? 'blocked'
-            : 'not yet configured'}
-        .
-      </p>
-      {setup.blocker && <p>{setup.blocker}</p>}
-    </details>
-  )
-}
 
 function ResidentFeedback({ model }: { model: ReturnType<typeof useResident> }) {
   return (
@@ -62,37 +27,6 @@ function ResidentFeedback({ model }: { model: ReturnType<typeof useResident> }) 
         </div>
       )}
     </>
-  )
-}
-
-function ConversationHistory({
-  history,
-  pending,
-  onOpen,
-}: {
-  history: PluginConversation[]
-  pending: boolean
-  onOpen: (id: string) => Promise<void>
-}) {
-  if (history.length === 0) return null
-  return (
-    <details className="bots-resident-history">
-      <summary>Previous conversations</summary>
-      <ul>
-        {history.map((conversation) => (
-          <li key={conversation.id}>
-            <Button
-              variant="ghost"
-              disabled={pending}
-              title={conversation.id}
-              onClick={() => void onOpen(conversation.id)}
-            >
-              Conversation {conversation.id}
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </details>
   )
 }
 
@@ -120,27 +54,8 @@ function ResidentManagement({
     )
     if (saved) onClose()
   }
-  async function setup(input: ResidentSetupInput) {
-    const conversation = await model.setupAndOpen(input)
-    if (conversation) {
-      onClose()
-      onOpenConversation(conversation)
-    }
-  }
-  async function open(conversationId?: string) {
-    const conversation = await perform('resident-open', { conversationId }, decodeConversation)
-    if (conversation) {
-      onClose()
-      onOpenConversation(conversation)
-    }
-  }
-  async function newConversation() {
-    if (!resident) return
-    const conversation = await perform(
-      'resident-new',
-      { revision: resident.revision },
-      decodeConversation,
-    )
+  async function create(input: ResidentSetupInput) {
+    const conversation = await model.createAndOpen(input)
     if (conversation) {
       onClose()
       onOpenConversation(conversation)
@@ -149,61 +64,34 @@ function ResidentManagement({
   return (
     <>
       {view ? (
-        <>
-          {view.setupRequired ? (
-            <>
-              {!resident && view.setupModels.available.length === 0 && (
-                <p>
-                  Connect an AI service in <a href="/settings">Settings</a>, then choose your
-                  assistant’s model.
-                </p>
-              )}
-              <ResidentSetup
-                view={view}
-                pending={pending}
-                onSave={setup}
-                onCancel={onClose}
-                onRefreshModels={() => void model.refresh()}
-              />
-            </>
-          ) : (
-            resident && (
-              <ResidentIdentity
-                resident={resident}
-                availableExtensions={view.availableExtensions}
-                pending={pending}
-                onSave={save}
-                onCancel={onClose}
-              />
-            )
-          )}
-          {resident && (
-            <div className="bots-lifecycle">
-              <SetupProgress resident={resident} />
-              <p className="bots-status" role="status">
-                {residentStatus[view.status]}
+        view.creationRequired ? (
+          <>
+            {!resident && view.setupModels.available.length === 0 && (
+              <p>
+                Connect an AI service in <a href="/settings">Settings</a>, then choose your
+                assistant’s model.
               </p>
-              <div className="bots-controls">
-                <Button disabled={pending || !view.current} onClick={() => void open()}>
-                  Open conversation
-                </Button>
-                <Button
-                  disabled={pending || view.busy || view.setupRequired}
-                  onClick={() => void newConversation()}
-                >
-                  New conversation
-                </Button>
-              </div>
-              <ConversationHistory
-                history={view.history.filter(
-                  (conversation) => conversation.id !== resident.currentConversationId,
-                )}
-                pending={pending}
-                onOpen={open}
-              />
-            </div>
-          )}
-        </>
+            )}
+            <ResidentCreation
+              view={view}
+              pending={pending}
+              onSave={create}
+              onCancel={onClose}
+              onRefreshModels={() => void model.refresh()}
+            />
+          </>
+        ) : (
+          resident && (
+            <ResidentIdentity
+              resident={resident}
+              homeDirectory={view.homeDirectory}
+              availableExtensions={view.availableExtensions}
+              pending={pending}
+              onSave={save}
+              onCancel={onClose}
+            />
+          )
+        )
       ) : (
         !error && <p role="status">Loading assistant…</p>
       )}
@@ -270,10 +158,12 @@ export function ResidentNavigation({
       {trigger && (
         <BotDialog
           title={
-            model.view?.setupRequired
+            model.view?.creationRequired
               ? resident
-                ? 'Choose assistant home'
-                : 'Set up assistant'
+                ? resident.homeWorkspaceId
+                  ? 'Finish creating assistant'
+                  : 'Choose assistant home'
+                : 'Create assistant'
               : 'Manage assistant'
           }
           busy={model.pending}

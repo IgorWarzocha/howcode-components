@@ -64,13 +64,9 @@ export type ResidentView = {
   resident: Resident | null
   homeDirectory: string | null
   current: PluginConversation | null
-  history: PluginConversation[]
-  busy: boolean
-  status: 'ready' | 'working' | 'unavailable'
   warnings: string[]
   availableExtensions: { name: string; tools: string[] }[]
-  selectedExtensions: string[]
-  setupRequired: boolean
+  creationRequired: boolean
   setupModels: { available: AvailableSetupModel[]; selected: SetupModel | null }
 }
 export const RESIDENT_EXTENSION = 'installation-resident-identity'
@@ -179,25 +175,14 @@ export function decodeResident(value: unknown): Resident {
 }
 export function decodeResidentView(value: unknown): ResidentView {
   const item = object(value)
-  if (
-    typeof item.busy !== 'boolean' ||
-    !Array.isArray(item.history) ||
-    !Array.isArray(item.availableExtensions)
-  )
-    throw new Error('Invalid resident view.')
-  if (item.status !== 'ready' && item.status !== 'working' && item.status !== 'unavailable')
-    throw new Error('Invalid resident status.')
+  if (!Array.isArray(item.availableExtensions)) throw new Error('Invalid resident view.')
   return {
     resident: item.resident === null ? null : decodeResident(item.resident),
     homeDirectory:
       item.homeDirectory === null ? null : string(item.homeDirectory, 'assistant home folder'),
     current: item.current === null ? null : decodeConversation(item.current),
-    history: item.history.map(decodeConversation),
-    busy: item.busy,
-    status: item.status,
     warnings: strings(item.warnings, 'warnings'),
-    selectedExtensions: strings(item.selectedExtensions, 'selected extensions'),
-    setupRequired: item.setupRequired === true,
+    creationRequired: item.creationRequired === true,
     setupModels: decodeSetupModels(item.setupModels),
     availableExtensions: item.availableExtensions.map((entry) => {
       const extension = object(entry)

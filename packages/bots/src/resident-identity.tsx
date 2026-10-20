@@ -13,6 +13,32 @@ import {
   type SetupModel,
 } from './resident-contracts.js'
 
+const capabilityLabels: Record<string, string> = {
+  'coding-tools': 'Files and commands',
+  'howaboua.context': 'Notes and context',
+  'howaboua.agents': 'Delegation',
+  'howaboua.board': 'Board',
+  'howcode.app-control': 'Howcode controls',
+  'howcode.initiative': 'Initiative controls',
+  'workspace-awareness': 'Workspace overview',
+  '@howaboua/howcode-bots.resident_setup': 'Assistant configuration',
+  '@howaboua/howcode-bots.workspace_bot': 'Workspace identity',
+  '@howaboua/howcode-pulses.workspace_pulses': 'Schedules',
+  '@howaboua/howcode-reminders.reminders': 'Reminders',
+}
+const packageScopePattern = /^@[^/]+\//
+const builtinNamespacePattern = /^(howcode[-.]|howaboua\.)/
+const capabilityWordSeparator = /[._/-]+/g
+function capabilityLabel(name: string) {
+  const known = capabilityLabels[name]
+  if (known) return known
+  const words = name
+    .replace(packageScopePattern, '')
+    .replace(builtinNamespacePattern, '')
+    .replace(capabilityWordSeparator, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 function ResidentCapabilities({
   availableExtensions,
   extensions,
@@ -27,22 +53,19 @@ function ResidentCapabilities({
   const id = useId()
   return (
     <details className="bots-resident-tools">
-      <summary>Capabilities for new conversations</summary>
-      <p>
-        Prepared for context, delegation, Board and setup. Each conversation keeps its own Tools
-        selection.
-      </p>
+      <summary>Default capabilities</summary>
+      <p>For new assistant conversations. Use Tools in a chat to change its current access.</p>
       <fieldset disabled={pending}>
         <legend className="bots-visually-hidden">Available capabilities</legend>
-        {Array.from(new Set([...extensions, ...availableExtensions.map((item) => item.name)])).map(
-          (name) => {
+        {Array.from(new Set([...extensions, ...availableExtensions.map((item) => item.name)]))
+          .filter((name) => name !== RESIDENT_EXTENSION)
+          .map((name) => {
             const available = availableExtensions.find((item) => item.name === name)
             return (
               <label key={name} htmlFor={`${id}-${name}`} title={available?.tools.join(', ')}>
                 <Checkbox
                   id={`${id}-${name}`}
                   checked={extensions.includes(name)}
-                  disabled={name === RESIDENT_EXTENSION}
                   onChange={(event) =>
                     onChange(
                       event.target.checked
@@ -52,14 +75,12 @@ function ResidentCapabilities({
                   }
                 />
                 <span>
-                  {name}
-                  {name === RESIDENT_EXTENSION && ' (required)'}
+                  {capabilityLabel(name)}
                   {!available && ' (unavailable)'}
                 </span>
               </label>
             )
-          },
-        )}
+          })}
       </fieldset>
     </details>
   )
@@ -123,9 +144,9 @@ function InitiativePreferences({
                 onChange({ mode: 'adaptive', level })
             }}
           >
-            <option value="low">Low · at least 2 hours apart</option>
-            <option value="normal">Normal · at least 1 hour apart</option>
-            <option value="high">High · at least 30 minutes apart</option>
+            <option value="low">Low</option>
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
           </Select>
         </Field>
       )}
@@ -146,7 +167,7 @@ function selectedReasoning(
   return model.thinkingLevels.length === 1 ? model.thinkingLevels[0] : null
 }
 
-export function ResidentSetup({
+export function ResidentCreation({
   view,
   pending,
   onSave,
@@ -156,7 +177,7 @@ export function ResidentSetup({
   view: ResidentView
   pending: boolean
   onSave: (input: ResidentSetupInput) => Promise<void>
-  onCancel?: () => void
+  onCancel: () => void
   onRefreshModels: () => void
 }) {
   const id = useId()
@@ -176,6 +197,7 @@ export function ResidentSetup({
     (item) => model && modelKey(item) === modelKey(model),
   )
   const selectedThinkingLevel = selectedReasoning(selectedModel, thinkingLevel)
+  const submitLabel = resident ? 'Save and open assistant' : 'Create assistant'
   return (
     <form
       className="bots-identity bots-setup"
@@ -198,8 +220,7 @@ export function ResidentSetup({
     >
       {resident ? (
         <p className="bots-setup-note">
-          Choose a home for {resident.name}. Your identity, conversations, models and tools stay
-          unchanged. Existing conversations will not be moved.
+          Choose where {resident.name} works. Existing conversations stay where they are.
         </p>
       ) : (
         <div className="bots-setup-model">
@@ -264,12 +285,13 @@ export function ResidentSetup({
           value={homeDirectory}
           required
           disabled={pending}
+          readOnly={Boolean(resident?.homeWorkspaceId)}
           aria-describedby={`${id}-home-help`}
           onChange={(event) => setHomeDirectory(event.target.value)}
         />
       </Field>
       <p id={`${id}-home-help`} className="bots-setup-note">
-        A folder on the server. This becomes an ordinary workspace, not your Pi credentials folder.
+        A folder on the server for your assistant’s work.
       </p>
       <fieldset className="bots-setup-group" disabled={pending}>
         <legend>Launch</legend>
@@ -315,21 +337,15 @@ export function ResidentSetup({
           onChange={setExtensions}
         />
       )}
-      <p className="bots-setup-note">
-        These are choices, not completed configuration. Your assistant will configure and verify
-        launch and initiative in conversation, recording progress on its Howcode setup Board thread.
-      </p>
       <div className="bots-controls">
-        {onCancel && (
-          <Button disabled={pending} onClick={onCancel}>
-            Cancel
-          </Button>
-        )}
+        <Button disabled={pending} onClick={onCancel}>
+          Cancel
+        </Button>
         <Button
           type="submit"
           disabled={pending || !(resident || (selectedModel && selectedThinkingLevel))}
         >
-          {pending ? 'Preparing conversation…' : 'Continue to conversation'}
+          {pending ? 'Saving…' : submitLabel}
         </Button>
       </div>
     </form>
@@ -338,12 +354,14 @@ export function ResidentSetup({
 
 export function ResidentIdentity({
   resident,
+  homeDirectory,
   availableExtensions,
   pending,
   onSave,
   onCancel,
 }: {
   resident: Resident
+  homeDirectory: string | null
   availableExtensions: ResidentView['availableExtensions']
   pending: boolean
   onSave: (
@@ -387,6 +405,12 @@ export function ResidentIdentity({
           onChange={(event) => setName(event.target.value)}
         />
       </Field>
+      {homeDirectory && (
+        <Field htmlFor={`${id}-home`}>
+          Home folder
+          <Input id={`${id}-home`} value={homeDirectory} readOnly />
+        </Field>
+      )}
       <Field htmlFor={`${id}-instructions`}>
         Instructions
         <textarea
