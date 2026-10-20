@@ -65,7 +65,6 @@ export type ResidentView = {
   homeDirectory: string | null
   current: PluginConversation | null
   warnings: string[]
-  availableExtensions: { name: string; tools: string[] }[]
   creationRequired: boolean
   setupModels: { available: AvailableSetupModel[]; selected: SetupModel | null }
 }
@@ -175,7 +174,6 @@ export function decodeResident(value: unknown): Resident {
 }
 export function decodeResidentView(value: unknown): ResidentView {
   const item = object(value)
-  if (!Array.isArray(item.availableExtensions)) throw new Error('Invalid resident view.')
   return {
     resident: item.resident === null ? null : decodeResident(item.resident),
     homeDirectory:
@@ -184,10 +182,6 @@ export function decodeResidentView(value: unknown): ResidentView {
     warnings: strings(item.warnings, 'warnings'),
     creationRequired: item.creationRequired === true,
     setupModels: decodeSetupModels(item.setupModels),
-    availableExtensions: item.availableExtensions.map((entry) => {
-      const extension = object(entry)
-      return { name: string(extension.name, 'extension'), tools: strings(extension.tools, 'tools') }
-    }),
   }
 }
 export function decodeSetupModels(value: unknown): ResidentView['setupModels'] {

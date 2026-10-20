@@ -6,85 +6,11 @@ import {
   type InitiativeChoice,
   type LaunchChoice,
   RESIDENT_DEFAULT_EXTENSIONS,
-  RESIDENT_EXTENSION,
   type Resident,
   type ResidentSetupInput,
   type ResidentView,
   type SetupModel,
 } from './resident-contracts.js'
-
-const capabilityLabels: Record<string, string> = {
-  'coding-tools': 'Files and commands',
-  'howaboua.context': 'Notes and context',
-  'howaboua.agents': 'Delegation',
-  'howaboua.board': 'Board',
-  'howcode.app-control': 'Howcode controls',
-  'howcode.initiative': 'Initiative controls',
-  'workspace-awareness': 'Workspace overview',
-  '@howaboua/howcode-bots.resident_setup': 'Assistant configuration',
-  '@howaboua/howcode-bots.workspace_bot': 'Workspace identity',
-  '@howaboua/howcode-pulses.workspace_pulses': 'Schedules',
-  '@howaboua/howcode-reminders.reminders': 'Reminders',
-}
-const packageScopePattern = /^@[^/]+\//
-const builtinNamespacePattern = /^(howcode[-.]|howaboua\.)/
-const capabilityWordSeparator = /[._/-]+/g
-function capabilityLabel(name: string) {
-  const known = capabilityLabels[name]
-  if (known) return known
-  const words = name
-    .replace(packageScopePattern, '')
-    .replace(builtinNamespacePattern, '')
-    .replace(capabilityWordSeparator, ' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-function ResidentCapabilities({
-  availableExtensions,
-  extensions,
-  pending,
-  onChange,
-}: {
-  availableExtensions: ResidentView['availableExtensions']
-  extensions: string[]
-  pending: boolean
-  onChange: (extensions: string[]) => void
-}) {
-  const id = useId()
-  return (
-    <details className="bots-resident-tools">
-      <summary>Default capabilities</summary>
-      <p>For new assistant conversations. Use Tools in a chat to change its current access.</p>
-      <fieldset disabled={pending}>
-        <legend className="bots-visually-hidden">Available capabilities</legend>
-        {Array.from(new Set([...extensions, ...availableExtensions.map((item) => item.name)]))
-          .filter((name) => name !== RESIDENT_EXTENSION)
-          .map((name) => {
-            const available = availableExtensions.find((item) => item.name === name)
-            return (
-              <label key={name} htmlFor={`${id}-${name}`} title={available?.tools.join(', ')}>
-                <Checkbox
-                  id={`${id}-${name}`}
-                  checked={extensions.includes(name)}
-                  onChange={(event) =>
-                    onChange(
-                      event.target.checked
-                        ? [...extensions, name]
-                        : extensions.filter((item) => item !== name),
-                    )
-                  }
-                />
-                <span>
-                  {capabilityLabel(name)}
-                  {!available && ' (unavailable)'}
-                </span>
-              </label>
-            )
-          })}
-      </fieldset>
-    </details>
-  )
-}
 
 function InitiativePreferences({
   value,
@@ -191,7 +117,6 @@ export function ResidentCreation({
   const [initiative, setInitiative] = useState<InitiativeChoice>(
     resident?.setup?.initiative ?? { mode: 'sidequests' },
   )
-  const [extensions, setExtensions] = useState(RESIDENT_DEFAULT_EXTENSIONS)
   const modelKey = (value: SetupModel) => `${value.provider}/${value.modelId}`
   const selectedModel = view.setupModels.available.find(
     (item) => model && modelKey(item) === modelKey(model),
@@ -214,7 +139,7 @@ export function ResidentCreation({
               modelId: selectedModel.modelId,
               thinkingLevel: selectedThinkingLevel,
             },
-            extensions,
+            extensions: RESIDENT_DEFAULT_EXTENSIONS,
           })
       }}
     >
@@ -329,14 +254,6 @@ export function ResidentCreation({
         </label>
       </fieldset>
       <InitiativePreferences value={initiative} pending={pending} onChange={setInitiative} />
-      {!resident && (
-        <ResidentCapabilities
-          availableExtensions={view.availableExtensions}
-          extensions={extensions}
-          pending={pending}
-          onChange={setExtensions}
-        />
-      )}
       <div className="bots-controls">
         <Button disabled={pending} onClick={onCancel}>
           Cancel
@@ -355,20 +272,14 @@ export function ResidentCreation({
 export function ResidentIdentity({
   resident,
   homeDirectory,
-  availableExtensions,
   pending,
   onSave,
   onCancel,
 }: {
   resident: Resident
   homeDirectory: string | null
-  availableExtensions: ResidentView['availableExtensions']
   pending: boolean
-  onSave: (
-    identity: { name: string; instructions: string },
-    extensions: string[],
-    revision?: number,
-  ) => Promise<void>
+  onSave: (identity: { name: string; instructions: string }, revision?: number) => Promise<void>
   onCancel: () => void
 }) {
   const id = useId()
@@ -376,11 +287,8 @@ export function ResidentIdentity({
   const [name, setName] = useState(resident.name)
   const [instructions, setInstructions] = useState(resident.instructions)
   const [original, setOriginal] = useState(resident)
-  const [extensions, setExtensions] = useState(resident.extensions)
   const changed = Boolean(
-    resident.name !== original.name ||
-      resident.instructions !== original.instructions ||
-      resident.extensions.join('\n') !== original.extensions.join('\n'),
+    resident.name !== original.name || resident.instructions !== original.instructions,
   )
   useEffect(() => {
     nameInput.current?.focus()
@@ -391,7 +299,7 @@ export function ResidentIdentity({
       aria-busy={pending}
       onSubmit={(event) => {
         event.preventDefault()
-        if (!changed) void onSave({ name, instructions }, extensions, resident.revision)
+        if (!changed) void onSave({ name, instructions }, resident.revision)
       }}
     >
       <Field htmlFor={`${id}-name`}>
@@ -422,12 +330,6 @@ export function ResidentIdentity({
           onChange={(event) => setInstructions(event.target.value)}
         />
       </Field>
-      <ResidentCapabilities
-        availableExtensions={availableExtensions}
-        extensions={extensions}
-        pending={pending}
-        onChange={setExtensions}
-      />
       {changed && (
         <div>
           <p role="status">
@@ -439,7 +341,6 @@ export function ResidentIdentity({
               onClick={() => {
                 setName(resident.name)
                 setInstructions(resident.instructions)
-                setExtensions(resident.extensions)
                 setOriginal(resident)
               }}
             >

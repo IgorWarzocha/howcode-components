@@ -41,17 +41,9 @@ function ResidentManagement({
 }) {
   const { view, error, pending, perform } = model
   const resident = view?.resident ?? null
-  async function save(
-    identity: { name: string; instructions: string },
-    extensions: string[],
-    revision?: number,
-  ) {
+  async function save(identity: { name: string; instructions: string }, revision?: number) {
     if (!resident) return
-    const saved = await perform(
-      'resident-edit',
-      { revision, patch: identity, extensions },
-      decodeResident,
-    )
+    const saved = await perform('resident-edit', { revision, patch: identity }, decodeResident)
     if (saved) onClose()
   }
   async function create(input: ResidentSetupInput) {
@@ -85,7 +77,6 @@ function ResidentManagement({
             <ResidentIdentity
               resident={resident}
               homeDirectory={view.homeDirectory}
-              availableExtensions={view.availableExtensions}
               pending={pending}
               onSave={save}
               onCancel={onClose}

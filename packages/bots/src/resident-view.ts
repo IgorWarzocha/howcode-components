@@ -62,7 +62,6 @@ export async function readResidentView(
   const conversations = host.conversations
   if (!conversations) throw new Error('Resident requires conversation ports.')
   const warnings: string[] = []
-  const inventory = await conversations.extensions()
   const current = await readCurrent(conversations, resident, warnings)
   const creationRequired =
     !resident?.homeWorkspaceId || resident.setup?.conversationPrepared === false
@@ -81,10 +80,6 @@ export async function readResidentView(
     current,
     warnings: [...new Set(warnings)],
     homeDirectory: home,
-    availableExtensions: inventory.available.map((item) => ({
-      name: item.name,
-      tools: [...item.tools],
-    })),
     creationRequired,
     setupModels: { available: availableModels, selected: null },
   }
