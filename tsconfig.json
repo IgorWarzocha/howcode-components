@@ -59,6 +59,9 @@
       "path": "packages/chat-renderer"
     },
     {
+      "path": "packages/code-tool-presentations"
+    },
+    {
       "path": "packages/composer"
     },
     {

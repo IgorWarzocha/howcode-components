@@ -5,15 +5,7 @@ import type {
   ProseMessage,
   SystemChatMessage,
 } from '@howaboua/howcode-sdk/chat-renderer'
-import {
-  appTypeCodeClass,
-  appTypeControlStrongClass,
-  appTypeMetaClass,
-  appTypeMetaStrongClass,
-  appTypeReadableClass,
-  appTypeSmallClass,
-  appTypeTinyStrongClass,
-} from '@howaboua/howcode-sdk/ui/typography-scale'
+import { appTypeReadableClass } from '@howaboua/howcode-sdk/ui/typography-scale'
 import { memo, useId, useRef, useState } from 'react'
 import {
   chatSessionErrorStripClass,
@@ -31,17 +23,20 @@ import { ExpandablePanel } from './expandable-panel.js'
 import { MarkdownContent } from './markdown-content.js'
 import { useChatFindHighlight } from './useChatFindHighlight.js'
 
-const assistantStatusLabelClass = `mb-2 ${appTypeMetaStrongClass} tracking-[0.08em] uppercase opacity-85`
+const assistantStatusLabelClass = 'thread-meta-text mb-2 font-medium'
 
-const customMessageTypeClass = `break-words ${appTypeSmallClass} uppercase tracking-[0.08em] text-[color:var(--muted)] [overflow-wrap:anywhere]`
+const customMessageTypeClass =
+  'thread-meta-text break-words font-medium text-[color:var(--muted)] [overflow-wrap:anywhere]'
 
-const systemStatusClass = `inline-flex max-w-full items-center gap-1.5 px-1 ${appTypeMetaClass} text-[color:var(--muted-2)]/78`
+const systemStatusClass =
+  'thread-meta-text inline-flex max-w-full items-center gap-1.5 px-1 text-[color:var(--muted)]'
 
-const systemStatusLabelClass = `shrink-0 ${appTypeTinyStrongClass} tracking-[0.06em] uppercase opacity-80`
+const systemStatusLabelClass = 'shrink-0 font-medium'
 
-const systemStatusValueClass = `min-w-0 truncate ${appTypeCodeClass} not-italic text-[color:var(--muted)]/82`
+const systemStatusValueClass = 'min-w-0 truncate'
 
-const systemLabelClass = `break-words ${appTypeMetaClass} not-italic uppercase tracking-[0.08em] text-[color:var(--muted-2)]/84 [overflow-wrap:anywhere]`
+const systemLabelClass =
+  'thread-meta-text break-words font-medium text-[color:var(--muted)] [overflow-wrap:anywhere]'
 
 type ChatMessageProps = {
   message: Message
@@ -108,19 +103,13 @@ function AssistantThinkingBlock({
       showChevron={interactive}
       header={
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 overflow-hidden">
-          <span
-            className={`shrink-0 truncate ${appTypeControlStrongClass} text-[color:var(--muted)]/92`}
-          >
+          <span className="thread-body-text shrink-0 truncate text-[color:var(--muted)]">
             {label}
           </span>
           {preview ? (
             <>
-              <span className={`shrink-0 ${appTypeMetaClass} text-[color:var(--muted-2)]/80`}>
-                —
-              </span>
-              <span
-                className={`min-w-0 flex-[1_1_16rem] whitespace-normal break-words ${appTypeMetaClass} italic text-[color:var(--muted-2)]/90`}
-              >
+              <span className="thread-meta-text shrink-0 text-[color:var(--muted)]">—</span>
+              <span className="thread-meta-text min-w-0 flex-[1_1_16rem] whitespace-normal break-words text-[color:var(--muted)]">
                 {preview}
               </span>
             </>
@@ -131,7 +120,7 @@ function AssistantThinkingBlock({
       {thinkingContent.length > 0 ? (
         <div data-no-find-highlight="true">{renderThinking(thinkingContent)}</div>
       ) : (
-        <div className={`${appTypeSmallClass} italic text-[color:var(--muted-2)]/82`}>
+        <div className="thread-meta-text text-[color:var(--muted)]">
           This provider redacted the reasoning trace.
         </div>
       )}
@@ -142,7 +131,7 @@ function AssistantThinkingBlock({
 function SummaryBlock({ label, content }: { label: string; content: string[] }) {
   return (
     <div className={`w-full overflow-hidden ${chatSessionStripClass}`}>
-      <div className={`${appTypeControlStrongClass} text-[color:var(--muted)]/92`}>{label}</div>
+      <div className="thread-body-text font-medium text-[color:var(--muted)]">{label}</div>
       <div>{renderThinking(content)}</div>
     </div>
   )
@@ -174,7 +163,7 @@ function UserMessageBlock({ message }: { message: ProseMessage & ChatMessageCont
     >
       {label ? (
         <div
-          className={`mb-1 break-words ${appTypeMetaStrongClass} text-[color:var(--muted)] [overflow-wrap:anywhere]`}
+          className="thread-meta-text mb-1 break-words font-medium text-[color:var(--muted)] [overflow-wrap:anywhere]"
           data-no-find-highlight="true"
         >
           {label}
@@ -255,11 +244,11 @@ function getAssistantStatusClassName(message: ProseMessage) {
   }
 
   if (message.stopReason === 'length') {
-    return 'bg-[color:var(--warning-bg)] text-[color:var(--warning)]/50'
+    return 'bg-[color:var(--warning-bg)] text-[color:var(--warning)]'
   }
 
   if (message.stopReason === 'aborted') {
-    return 'bg-[color:var(--warning-bg)] text-[color:var(--warning)]/50'
+    return 'bg-[color:var(--warning-bg)] text-[color:var(--warning)]'
   }
 
   return null
@@ -306,9 +295,7 @@ function SystemMessageBlock({ message }: { message: SystemChatMessage }) {
   }
 
   return (
-    <div
-      className={`${chatSessionStripClass} ${appTypeControlStrongClass} italic text-[color:var(--muted)]/92`}
-    >
+    <div className={`${chatSessionStripClass} text-[color:var(--muted)]`}>
       <div className={systemLabelClass}>{message.label}</div>
       {renderProse(message.content, 'prose', 'system')}
     </div>

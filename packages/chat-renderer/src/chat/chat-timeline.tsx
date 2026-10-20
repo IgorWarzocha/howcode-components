@@ -223,7 +223,12 @@ export function ChatTimeline({
 
   return (
     // An automatic grid row grows to transcript height instead of bounding the scroll owner.
-    <div className={cn('relative grid-rows-[minmax(0,1fr)] h-full', WORKSPACE_RAIL_ROOT_CLASS)}>
+    <div
+      className={cn(
+        'thread-chat relative grid-rows-[minmax(0,1fr)] h-full',
+        WORKSPACE_RAIL_ROOT_CLASS,
+      )}
+    >
       <ChatFindBar
         conversationId={conversationId}
         onActiveMatchChange={revealFindMatch}

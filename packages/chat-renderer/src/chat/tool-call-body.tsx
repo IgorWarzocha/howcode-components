@@ -1,16 +1,38 @@
 import type { Message } from '@howaboua/howcode-sdk/chat-renderer'
-import {
-  appToneDangerClass,
-  appToneSubtleClass,
-  appTypeCodeClass,
-  appTypeGroupTextClass,
-  appTypeTinyStrongClass,
-} from '@howaboua/howcode-sdk/ui/typography-scale'
+import { appToneDangerClass } from '@howaboua/howcode-sdk/ui/typography-scale'
 import { getParagraphRenderItems } from '../common/chat-message-utils.js'
-import { processLedgerDetailBlockClass } from '../ui/classes.js'
 import { ToolDiffBlock, ToolDiffSummary } from './tool-diff-block.js'
 
 type ToolCallMessage = Extract<Message, { role: 'toolResult' | 'bashExecution' }>
+
+function ToolArguments({
+  args,
+  raw,
+  findActive,
+  onInteract,
+}: {
+  args: string
+  raw: boolean
+  findActive: boolean
+  onInteract: (() => void) | undefined
+}) {
+  const body = (
+    <pre className="thread-code m-0 overflow-auto whitespace-pre-wrap break-words">{args}</pre>
+  )
+  if (raw) return body
+  return (
+    <details
+      open={findActive || undefined}
+      onToggle={onInteract}
+      className="thread-tool-raw-output"
+    >
+      <summary className="thread-meta-text cursor-pointer text-[color:var(--muted)]">
+        Raw arguments
+      </summary>
+      {body}
+    </details>
+  )
+}
 
 export function ToolDiagnostics({
   message,
@@ -19,7 +41,7 @@ export function ToolDiagnostics({
 }) {
   if (!message.diagnostics?.length) return null
   return (
-    <ul className={`m-0 grid list-none gap-1 p-0 ${appTypeGroupTextClass}`}>
+    <ul className="thread-body-text m-0 grid list-none gap-1 p-0">
       {message.diagnostics.map((diagnostic) => (
         <li
           key={`${diagnostic.severity}:${diagnostic.code ?? ''}:${diagnostic.message}`}
@@ -45,28 +67,28 @@ export function ToolDiagnostics({
   )
 }
 
-export function ToolCallBody({ message }: { message: ToolCallMessage }) {
+export function ToolCallBody({
+  message,
+  previewing = false,
+  findActive = false,
+  rawArguments = false,
+  onInteract,
+}: {
+  message: ToolCallMessage
+  previewing?: boolean
+  findActive?: boolean
+  rawArguments?: boolean
+  onInteract?: () => void
+}) {
   if (message.role === 'toolResult') {
     return (
       <div
         className={
           message.isError
-            ? `grid min-w-0 gap-2 ${appTypeGroupTextClass} ${appToneDangerClass}`
-            : `grid min-w-0 gap-2 ${appTypeGroupTextClass} ${appToneSubtleClass}`
+            ? `thread-body-text grid min-w-0 gap-2 ${appToneDangerClass}`
+            : 'thread-body-text grid min-w-0 gap-2 text-[color:var(--text)]'
         }
       >
-        {message.args ? (
-          <div className={processLedgerDetailBlockClass}>
-            <div
-              className={`${appTypeTinyStrongClass} tracking-[0.08em] text-[color:var(--muted-2)]/70 uppercase`}
-            >
-              Arguments
-            </div>
-            <pre className="m-0 max-h-44 overflow-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-              {message.args}
-            </pre>
-          </div>
-        ) : null}
         <ToolDiffBlock message={message} />
         {getParagraphRenderItems(message.content).map(({ key, paragraph }) => (
           <p key={key} className="m-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
@@ -85,12 +107,20 @@ export function ToolCallBody({ message }: { message: ToolCallMessage }) {
             ))}
           </div>
         ) : null}
+        {message.args && !previewing ? (
+          <ToolArguments
+            args={message.args}
+            raw={rawArguments}
+            findActive={findActive}
+            onInteract={onInteract}
+          />
+        ) : null}
       </div>
     )
   }
 
   return (
-    <div className={`grid min-w-0 gap-2 ${appTypeCodeClass} text-[color:var(--muted-2)]/84`}>
+    <div className="thread-code grid min-w-0 gap-2 text-[color:var(--text)]">
       <div className="whitespace-pre-wrap break-all text-[color:var(--muted-2)]/88">
         $ {message.command}
       </div>
@@ -105,7 +135,7 @@ export function ToolCallBody({ message }: { message: ToolCallMessage }) {
       ) : (
         <div className="text-[color:var(--muted-2)]/80">No output</div>
       )}
-      <div className="text-[color:var(--muted-2)]/80">
+      <div className="thread-meta-text text-[color:var(--muted)]">
         exit {message.exitCode ?? '?'}
         {message.cancelled ? ' · cancelled' : ''}
         {message.truncated ? ' · truncated' : ''}
@@ -128,18 +158,16 @@ export function ToolCallBadges({
   return (
     <>
       {isError ? (
-        <span className={`shrink-0 ${appTypeTinyStrongClass} ${appToneDangerClass}`}>Error</span>
+        <span className={`thread-meta-text shrink-0 ${appToneDangerClass}`}>Error</span>
       ) : null}
       {warningCount > 0 ? (
-        <span className={`shrink-0 ${appTypeTinyStrongClass} text-[color:var(--warning)]`}>
+        <span className="thread-meta-text shrink-0 text-[color:var(--warning)]">
           {warningCount} {warningCount === 1 ? 'warning' : 'warnings'}
         </span>
       ) : null}
       {message ? <ToolDiffSummary message={message} /> : null}
       {isRunning ? (
-        <span className={`shrink-0 ${appTypeTinyStrongClass} text-[color:var(--accent)]`}>
-          Running
-        </span>
+        <span className="thread-meta-text shrink-0 text-[color:var(--accent)]">Running</span>
       ) : null}
     </>
   )

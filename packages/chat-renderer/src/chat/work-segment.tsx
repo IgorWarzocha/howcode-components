@@ -1,14 +1,10 @@
 import type { Message } from '@howaboua/howcode-sdk/chat-renderer'
-import {
-  appTypeMetaClass,
-  appTypeMetaStrongClass,
-  appTypeSmallClass,
-} from '@howaboua/howcode-sdk/ui/typography-scale'
 import { cn } from '@howaboua/howcode-sdk/utils/cn'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { ExpandablePanel } from '../common/expandable-panel.js'
 import { useRendererHost } from '../renderer-host.js'
-import { processLedgerClass, processLedgerRowClass } from '../ui/classes.js'
+import { chatDisclosureRowClass } from '../ui/classes.js'
 import { getWorkDisclosureId } from './timeline-row.js'
 import type { ToolDensity } from './tool-density.js'
 import { type BodyDisclosure, WorkAction } from './work-action.js'
@@ -56,14 +52,11 @@ export function WorkSegment({
     presentation:
       message.role === 'toolResult' ? (conversationRenderer.describeTool?.(message) ?? null) : null,
   }))
-  const summary = getActivitySummary(
-    actions.map(({ message, presentation }) =>
-      presentation?.status === 'ready' ? presentation.summary.title : getWorkActionTitle(message),
-    ),
-  )
+  const summary = getActivitySummary(messages.map(getWorkActionTitle))
   const inputLabel = messages.find((message) => message.role === 'user')?.input?.semantics?.label
   const groupExpanded = expanded || findWithin
-  const actionsExpanded = findWithin || (aggregateExpanded ?? density !== 'compact')
+  const compact = density === 'compact'
+  const actionsExpanded = !compact || findWithin || Boolean(aggregateExpanded)
 
   return (
     <div className="thread-work-segment min-w-0" data-work-segment-id={id}>
@@ -72,66 +65,70 @@ export function WorkSegment({
         onToggle={onToggleGroupExpanded}
         panelId={`work-segment-${id}`}
         wrapperClassName="min-w-0 max-w-full"
-        triggerClassName={cn(processLedgerRowClass, appTypeMetaStrongClass)}
+        triggerClassName={`${chatDisclosureRowClass} thread-work-trigger thread-body-text`}
         bodyClassName="!border-0 min-w-0 max-w-full px-0 py-1"
         header={
           <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[color:var(--muted)]">
             <span>{running || runningCount > 0 ? 'Working' : 'Worked'}</span>
             {inputLabel ? <span className="min-w-0 break-words">{inputLabel}</span> : null}
             <span
-              className={cn(appTypeMetaClass, errors.length > 0 && 'text-[color:var(--danger)]')}
+              className={cn('thread-meta-text', errors.length > 0 && 'text-[color:var(--danger)]')}
             >
               {status}
             </span>
           </span>
         }
       >
-        <ExpandablePanel
-          expanded={actionsExpanded}
-          onToggle={() => {
-            onDisclosureChange()
-            setAggregateExpanded(!actionsExpanded)
-          }}
-          panelId={`work-activity-${id}`}
-          wrapperClassName={processLedgerClass}
-          triggerClassName={cn(
-            processLedgerRowClass,
-            appTypeMetaClass,
-            'text-[color:var(--muted)]',
-          )}
-          bodyClassName="!border-0 min-w-0 max-w-full px-0 py-0"
-          header={<span className="min-w-0 break-words">{summary}</span>}
-        >
-          {actions.map(({ message, disclosureId, presentation }) => {
-            const disclosure =
-              disclosures[disclosureId] ?? (density === 'detailed' ? 'preview' : 'collapsed')
-            return (
-              <WorkAction
-                key={disclosureId}
-                message={message}
-                presentation={presentation}
-                conversationId={conversationId}
-                density={density}
-                disclosure={disclosure}
-                findActive={message.id === activeFindMessageId}
-                findQuery={findQuery}
-                onInteract={onDisclosureChange}
-                onToggle={() => {
-                  onDisclosureChange()
-                  setDisclosures((current) => ({
-                    ...current,
-                    [disclosureId]:
-                      disclosure === 'expanded'
-                        ? density === 'detailed'
-                          ? 'preview'
-                          : 'collapsed'
-                        : 'expanded',
-                  }))
-                }}
-              />
-            )
-          })}
-        </ExpandablePanel>
+        {compact ? (
+          <button
+            type="button"
+            className={`${chatDisclosureRowClass} thread-work-trigger thread-meta-text flex w-full items-center gap-2 text-[color:var(--muted)]`}
+            aria-expanded={actionsExpanded}
+            aria-controls={`work-activity-${id}`}
+            onClick={() => {
+              onDisclosureChange()
+              setAggregateExpanded(!actionsExpanded)
+            }}
+          >
+            <span className="min-w-0 break-words">{summary}</span>
+            <span aria-hidden="true" className="shrink-0">
+              {actionsExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </span>
+          </button>
+        ) : null}
+        {actionsExpanded ? (
+          <div id={`work-activity-${id}`} className="thread-work-actions">
+            {actions.map(({ message, disclosureId, presentation }) => {
+              const disclosure =
+                disclosures[disclosureId] ?? (density === 'detailed' ? 'preview' : 'collapsed')
+              return (
+                <WorkAction
+                  key={disclosureId}
+                  message={message}
+                  presentation={presentation}
+                  conversationId={conversationId}
+                  density={density}
+                  disclosure={disclosure}
+                  findActive={message.id === activeFindMessageId}
+                  findQuery={findQuery}
+                  onInteract={onDisclosureChange}
+                  onToggle={() => {
+                    onDisclosureChange()
+                    setDisclosures((current) => ({
+                      ...current,
+                      [disclosureId]:
+                        disclosure === 'expanded'
+                          ? density === 'detailed'
+                            ? 'preview'
+                            : 'collapsed'
+                          : 'expanded',
+                    }))
+                  }}
+                />
+              )
+            })}
+          </div>
+        ) : null}
       </ExpandablePanel>
       {groupExpanded && actionsExpanded
         ? null
@@ -140,8 +137,8 @@ export function WorkSegment({
               key={getWorkDisclosureId(message)}
               type="button"
               className={cn(
-                processLedgerRowClass,
-                appTypeSmallClass,
+                chatDisclosureRowClass,
+                'thread-work-trigger thread-meta-text',
                 'flex w-full gap-2',
                 getWorkAttention(message) === 'error'
                   ? 'text-[color:var(--danger)]'

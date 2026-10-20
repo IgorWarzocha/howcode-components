@@ -29,7 +29,6 @@ export function getToolCallTitle(message: ToolCallMessage) {
 export function getToolCallPreview(message: ToolCallMessage) {
   if (message.role === 'toolResult') {
     return (
-      message.args ??
       message.content[0] ??
       (message.running ? 'Running…' : message.isError ? 'Tool failed.' : 'Tool finished.')
     )

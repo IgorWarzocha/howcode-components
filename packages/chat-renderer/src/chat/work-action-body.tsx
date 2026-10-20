@@ -36,7 +36,14 @@ export function WorkActionBody({
     )
   }
   if (message.role !== 'toolResult' || presentation?.status !== 'ready' || !ToolPresentation) {
-    return <ToolCallBody message={message} />
+    return (
+      <ToolCallBody
+        message={message}
+        previewing={previewing}
+        findActive={findActive}
+        onInteract={onInteract}
+      />
+    )
   }
 
   return (
@@ -47,16 +54,18 @@ export function WorkActionBody({
         mode={previewing ? 'preview' : 'detail'}
         {...(conversationId === undefined ? {} : { conversationId })}
       />
-      <details
-        open={findActive || undefined}
-        onToggle={onInteract}
-        className="thread-tool-raw-output"
-      >
-        <summary className="cursor-pointer py-2 text-[color:var(--muted)]">
-          Raw output and arguments
-        </summary>
-        <ToolCallBody message={message} />
-      </details>
+      {previewing ? null : (
+        <details
+          open={findActive || undefined}
+          onToggle={onInteract}
+          className="thread-tool-raw-output"
+        >
+          <summary className="thread-meta-text cursor-pointer py-1 text-[color:var(--muted)]">
+            Raw output
+          </summary>
+          <ToolCallBody message={message} rawArguments />
+        </details>
+      )}
     </>
   )
 }

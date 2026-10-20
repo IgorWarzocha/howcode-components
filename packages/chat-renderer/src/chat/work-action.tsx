@@ -1,16 +1,21 @@
 import type { Message } from '@howaboua/howcode-sdk/chat-renderer'
 import type { ToolPresentationResolution } from '@howaboua/howcode-sdk/tool-renderer'
-import { appTypeMetaClass, appTypeSmallClass } from '@howaboua/howcode-sdk/ui/typography-scale'
 import { cn } from '@howaboua/howcode-sdk/utils/cn'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useRef } from 'react'
 import { ExpandablePanel } from '../common/expandable-panel.js'
 import { useChatFindHighlight } from '../common/useChatFindHighlight.js'
-import { processLedgerRowClass, processLedgerRowExpandedClass } from '../ui/classes.js'
+import { chatDisclosureRowClass } from '../ui/classes.js'
 import { getWorkDisclosureId, isToolCallMessage } from './timeline-row.js'
 import { ToolCallBadges, ToolDiagnostics } from './tool-call-body.js'
 import type { ToolDensity } from './tool-density.js'
 import { WorkActionBody } from './work-action-body.js'
-import { getWorkActionPreview, getWorkActionTitle, getWorkAttention } from './work-activity.js'
+import {
+  getWorkActionPreview,
+  getWorkActionTitle,
+  getWorkAttention,
+  hasWorkActionBody,
+} from './work-activity.js'
 
 export type BodyDisclosure = 'collapsed' | 'preview' | 'expanded'
 
@@ -18,6 +23,51 @@ function getBodyClass(density: ToolDensity, disclosure: BodyDisclosure, findActi
   if (findActive) return 'thread-tool-body--full'
   if (density === 'balanced') return 'thread-tool-body--bounded'
   return disclosure === 'preview' ? 'thread-tool-body--preview' : 'thread-tool-body--full'
+}
+
+function WorkActionHeader({
+  message,
+  title,
+  preview,
+  hasBody,
+  bodyVisible,
+  previewing,
+}: {
+  message: Message
+  title: string
+  preview: string | undefined
+  hasBody: boolean
+  bodyVisible: boolean
+  previewing: boolean
+}) {
+  return (
+    <>
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span title={title} className="truncate text-[color:var(--text)]">
+          {title}
+        </span>
+        {preview && preview !== title ? (
+          <span className="thread-meta-text truncate text-[color:var(--muted)]">{preview}</span>
+        ) : null}
+      </span>
+      <ToolCallBadges
+        message={message.role === 'toolResult' ? message : null}
+        isError={getWorkAttention(message) === 'error'}
+        isRunning={message.role === 'toolResult' && Boolean(message.running)}
+      />
+      {hasBody ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'thread-action-disclosure shrink-0 text-[color:var(--muted)]',
+            bodyVisible && !previewing && 'thread-action-disclosure--open',
+          )}
+        >
+          {bodyVisible && !previewing ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        </span>
+      ) : null}
+    </>
+  )
 }
 
 export function WorkAction({
@@ -48,9 +98,10 @@ export function WorkAction({
     rootRef,
   })
   const isError = getWorkAttention(message) === 'error'
-  const isRunning = message.role === 'toolResult' && Boolean(message.running)
   const previewing = disclosure === 'preview' && !findActive
   const bounded = density === 'balanced' && !findActive
+  const hasBody = presentation?.status === 'ready' || hasWorkActionBody(message)
+  const bodyVisible = hasBody && (findActive || disclosure !== 'collapsed')
   const title =
     presentation?.status === 'ready' ? presentation.summary.title : getWorkActionTitle(message)
   const preview =
@@ -59,41 +110,33 @@ export function WorkAction({
       : getWorkActionPreview(message)
 
   return (
-    <div ref={rootRef} data-message-id={message.id} className="min-w-0">
+    <div ref={rootRef} data-message-id={message.id} className="thread-work-action min-w-0">
       <ExpandablePanel
-        expanded={findActive || disclosure !== 'collapsed'}
+        expanded={bodyVisible}
         onToggle={onToggle}
         panelId={`work-action-${getWorkDisclosureId(message)}`}
-        wrapperClassName="min-w-0 max-w-full overflow-hidden rounded-lg"
-        triggerClassName={cn(processLedgerRowClass, isError && 'text-[color:var(--danger)]')}
+        wrapperClassName="min-w-0 max-w-full"
+        triggerClassName={cn(
+          chatDisclosureRowClass,
+          'thread-work-trigger thread-action-trigger thread-body-text',
+          isError && 'text-[color:var(--danger)]',
+        )}
         bodyClassName="!border-0 min-w-0 max-w-full px-0 py-0"
-        {...(previewing ? { ariaLabel: `Expand full ${title} output` } : {})}
+        interactive={hasBody}
+        showChevron={false}
         header={
-          <>
-            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-              <span className={`${appTypeSmallClass} break-words text-[color:var(--muted)]`}>
-                {title}
-              </span>
-              <span
-                className={`min-w-0 flex-[1_1_12rem] truncate ${appTypeMetaClass} text-[color:var(--muted-2)]`}
-              >
-                {preview}
-              </span>
-            </span>
-            <ToolCallBadges
-              message={message.role === 'toolResult' ? message : null}
-              isError={isError}
-              isRunning={isRunning}
-            />
-          </>
+          <WorkActionHeader
+            message={message}
+            title={title}
+            preview={preview}
+            hasBody={hasBody}
+            bodyVisible={bodyVisible}
+            previewing={previewing}
+          />
         }
       >
         <section
-          className={cn(
-            processLedgerRowExpandedClass,
-            'thread-tool-body',
-            getBodyClass(density, disclosure, findActive),
-          )}
+          className={cn('thread-tool-body', getBodyClass(density, disclosure, findActive))}
           tabIndex={bounded ? 0 : undefined}
           aria-label={`${title} output`}
         >
@@ -108,18 +151,9 @@ export function WorkAction({
             onInteract={onInteract}
           />
         </section>
-        {previewing ? (
-          <button
-            type="button"
-            className={`thread-tool-expand ${processLedgerRowClass} ${appTypeMetaClass}`}
-            onClick={onToggle}
-          >
-            Expand full output
-          </button>
-        ) : null}
       </ExpandablePanel>
       {presentation?.status === 'error' ? (
-        <p role="status" className={`${appTypeMetaClass} px-2 text-[color:var(--danger)]`}>
+        <p role="status" className="thread-meta-text text-[color:var(--danger)]">
           Tool presentation unavailable: {presentation.message}. Raw output is available.
         </p>
       ) : null}

@@ -1,4 +1,3 @@
-import { appTypeCodeClass, appTypeTinyStrongClass } from '@howaboua/howcode-sdk/ui/typography-scale'
 import {
   getToolDiffSummary,
   getToolDiffs,
@@ -11,7 +10,7 @@ export function ToolDiffSummary({ message }: { message: ToolResultMessage }) {
   const summary = getToolDiffSummary(message)
   if (!summary) return null
   return (
-    <span className={`shrink-0 ${appTypeTinyStrongClass}`}>
+    <span className="thread-meta-text shrink-0">
       <span className="text-[color:var(--green)]">+{summary.added}</span>
       <span className="px-1 text-[color:var(--muted-2)]/70">/</span>
       <span className="text-[color:var(--danger)]">-{summary.removed}</span>
@@ -38,14 +37,14 @@ export function ToolDiffBlock({ message }: { message: ToolResultMessage }) {
 
   return (
     <div className="grid min-w-0 gap-2">
-      <div className={`grid min-w-0 gap-2 ${appTypeCodeClass}`}>
+      <div className="thread-code grid min-w-0 gap-2">
         {diffs.map((diff) => (
           <div
             key={`${diff.path ?? 'diff'}:${diff.status ?? ''}:${diff.diff}`}
             className="min-w-0 overflow-hidden"
           >
             {diff.path ? (
-              <div className="truncate pb-0.5 pl-1 text-[color:var(--muted)]/84">
+              <div className="thread-meta-text truncate pb-0.5 text-[color:var(--muted)]">
                 {diff.status ? `${diff.status} ` : ''}
                 {diff.path}
               </div>

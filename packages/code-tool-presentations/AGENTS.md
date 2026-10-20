@@ -1,0 +1,2 @@
+- Present the installed Durable `coding-tools` public inputs and retained results, not guessed command output or file contents read from the current filesystem. Edit diffs come from retained `EditToolDetails`; diagnostics and failure visibility remain the chat renderer's responsibility.
+- This renderer-only component changes no agent capabilities or tool selection. Unrecognized inputs return no presentation so generic raw data remains available when this component cannot render or is removed.

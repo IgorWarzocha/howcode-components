@@ -1,6 +1,25 @@
 import type { Message } from '@howaboua/howcode-sdk/chat-renderer'
 import { getToolCallPreview, getToolCallTitle } from '../utils/chat-previews.js'
 import { isToolCallMessage } from './timeline-row.js'
+import { getToolDiffs } from './tool-diff.js'
+
+export function hasWorkActionBody(message: Message) {
+  if (message.role === 'bashExecution') return true
+  if (message.role === 'toolResult') {
+    return Boolean(
+      message.args ||
+        message.content.length > 0 ||
+        message.images?.length ||
+        message.diagnostics?.length ||
+        getToolDiffs(message).length > 0,
+    )
+  }
+  return (
+    message.content.length > 0 ||
+    (message.role === 'assistant' &&
+      Boolean(message.thinkingContent?.length || message.thinkingRedacted))
+  )
+}
 
 export function isFailedWork(message: Message) {
   if (message.role === 'bashExecution') {

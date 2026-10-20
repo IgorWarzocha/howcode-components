@@ -1,0 +1,47 @@
+.code-tool-result {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.code-tool-result pre {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-tool-command,
+.code-tool-source {
+  color: var(--text);
+}
+
+.code-tool-command > span {
+  color: var(--muted);
+}
+
+.code-tool-output {
+  color: var(--muted);
+}
+
+.code-tool-diff > span {
+  display: block;
+}
+
+.code-tool-added {
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+  color: var(--green);
+}
+
+.code-tool-removed {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.code-tool-image {
+  max-width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+}

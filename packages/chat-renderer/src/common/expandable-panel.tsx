@@ -26,7 +26,7 @@ export function ExpandablePanel({
   className,
   wrapperClassName = 'overflow-hidden rounded-xl',
   triggerClassName,
-  bodyClassName,
+  bodyClassName = 'border-t px-3 py-3',
   ariaLabel,
   interactive = true,
   showChevron = true,
@@ -71,7 +71,7 @@ export function ExpandablePanel({
       )}
 
       {interactive && expanded ? (
-        <div id={panelId} className={cn('border-t px-3 py-3', bodyClassName)}>
+        <div id={panelId} className={bodyClassName}>
           {children}
         </div>
       ) : null}

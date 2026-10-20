@@ -243,15 +243,7 @@ export function ChatFindBar({
                 data-active={index === matchIndex ? 'true' : 'false'}
                 onClick={() => selectMatch(index)}
               >
-                <span
-                  className={cn(
-                    'uppercase tracking-[0.08em]',
-                    appTypeMetaClass,
-                    appToneSubtleClass,
-                  )}
-                >
-                  {match.role}
-                </span>
+                <span className={cn(appTypeMetaClass, appToneSubtleClass)}>{match.role}</span>
                 <span className="line-clamp-2">
                   <HighlightedSnippet match={match} />
                 </span>

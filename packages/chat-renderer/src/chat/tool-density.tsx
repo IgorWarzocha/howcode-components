@@ -1,4 +1,3 @@
-import { appTypeMetaClass } from '@howaboua/howcode-sdk/ui/typography-scale'
 import { useState } from 'react'
 
 export type ToolDensity = 'compact' | 'balanced' | 'detailed'
@@ -42,9 +41,7 @@ export function ToolDensityControl({
   storageError: boolean
 }) {
   return (
-    <div
-      className={`thread-tool-density flex flex-wrap items-center justify-end gap-2 ${appTypeMetaClass}`}
-    >
+    <div className="thread-tool-density thread-meta-text flex flex-wrap items-center justify-end gap-2">
       <label className="flex items-center gap-2 text-[color:var(--muted)]">
         Tool detail
         <select
