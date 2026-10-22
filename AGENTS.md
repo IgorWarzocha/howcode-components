@@ -1,4 +1,7 @@
-- This workspace owns Howcode-specific plugins and actual shared host primitives. Portable Durable capabilities belong in `../pi-durable-components`; no imports from Howcode's private source or source aliases.
+- Howcode Components owns Howcode-specific feature UI, backend services, adapters, settings, state and cleanup, plus the public host SDK.
+- Howcode core in `../howcode` owns host transport, runtime composition, execution-environment grants, native identity, global user paths and capability selection.
+- Pi Durable Components in `../pi-durable-components` owns reusable agent capabilities, tools, resources and prompt sections, including their implementation, state and lifecycle. They must work without Howcode.
+- Consume installed public packages with explicit host options. Do not copy portable engines or protocol parsers here, import Howcode's private source or use source aliases.
 - Build and pack with Bun; published service code must run under stock Node, renderer code under Vite. React is a host peer, never a bundled second renderer.
 - Each public renderer, host and service export must `satisfies` its SDK contribution type at its owning source. Components declare the SDK as a peer and install it for development. Keep TypeScript project references to the SDK so `bun run check` rebuilds changed declarations before checking consumers; never substitute sibling-shell scripts or source aliases for this contract.
 - Package metadata's `howcode` public exports distinguish renderer, host and service contributions. Optional `durable` names reference ordinary dependencies; npm owns identities and versions. Standalone plugins need no Durable dependency.

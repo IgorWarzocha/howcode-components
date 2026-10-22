@@ -14,7 +14,7 @@
     "@howaboua/pi-durable-ui": "file:../pi-durable-components/dist/pierre-ui-upgrade/howaboua-pi-durable-ui-0.1.0-839dbfaf.tgz",
     "@howaboua/pi-durable-git": "file:../pi-durable-components/dist/howaboua-pi-durable-git-0.1.0-820d78f6.tgz",
     "@howaboua/pi-durable-dictation": "file:../pi-durable-components/dist/howaboua-pi-durable-dictation-0.1.0-cd45fe11.tgz",
-    "@howaboua/pi-durable-notebook": "file:../pi-durable-components/dist/howaboua-pi-durable-notebook-0.7.1-8384fbd8.tgz"
+    "@howaboua/pi-durable-notebook": "file:../pi-durable-components/dist/prompt-sections/howaboua-pi-durable-notebook-0.7.1-a5ce6480.tgz"
   },
   "scripts": {
     "build": "bun scripts/build.ts",
