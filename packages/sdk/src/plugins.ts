@@ -68,6 +68,9 @@ export type PluginRendererContribution = {
   settings?: {
     label: string
     description: string
+    /** Omit for the package catalogue; `tab` creates a package-owned settings tab. */
+    placement?: 'general' | 'chat' | 'shortcuts' | 'tab'
+    keywords?: string
     Content: ComponentType<{ host: PluginRendererHost }>
   }
   navigation?: {

@@ -1,4 +1,9 @@
-export type SettingsCategoryId = 'general' | 'chat' | 'shortcuts' | 'components'
+export type SettingsCategoryId =
+  | 'general'
+  | 'chat'
+  | 'shortcuts'
+  | 'components'
+  | `component:${string}`
 
 export type SettingsOpenTarget = {
   category?: SettingsCategoryId | undefined

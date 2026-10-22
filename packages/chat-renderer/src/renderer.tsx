@@ -18,6 +18,8 @@ export default {
   settings: {
     label: 'Chat',
     description: 'Tool activity and output detail.',
+    placement: 'chat',
+    keywords: 'tool detail compact balanced detailed activity output',
     Content: ChatRendererSettings,
   },
 } satisfies PluginRendererContribution

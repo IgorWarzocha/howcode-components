@@ -1,4 +1,5 @@
 import type { PluginRendererHost } from './plugins.js'
+import type { SettingsOpenTarget } from './settings-navigation.js'
 export type Chat = {
   id: string
   title: string
@@ -69,11 +70,7 @@ export type SidebarSettings = {
   preferredDirectoryLocation: string | null
   hideSidebarSessionCounts: boolean
 }
-export type SidebarSettingsTarget = {
-  category?: 'general' | 'chat' | 'shortcuts' | 'components' | undefined
-  componentId?: string | undefined
-  settingId?: string | undefined
-}
+export type SidebarSettingsTarget = SettingsOpenTarget
 export type SidebarActionResult = {
   ok: boolean
   result?: {
