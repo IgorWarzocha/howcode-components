@@ -18,7 +18,11 @@ export function createReminderTask(
     initial: (input) => ({ phase: 'wait', after: input.dueAt }),
     phases: {
       wait: async (task, runtime, context) => {
-        await runtime.sleepUntil(task.state.checkpoint.after, { phase: 'deliver' }, context)
+        await runtime.sleepUntil(
+          Math.max(0, task.state.checkpoint.after),
+          { phase: 'deliver' },
+          context,
+        )
       },
       deliver: async (task, runtime, context) => {
         await runtime.commit(async (tx) => {
