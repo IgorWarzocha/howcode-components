@@ -168,6 +168,7 @@ export function WorkAction({
             message={message}
             presentation={presentation}
             labelStyle={labelStyle}
+            density={density}
             conversationId={conversationId}
             previewing={previewing}
             findActive={findActive}

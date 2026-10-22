@@ -5,6 +5,7 @@ import type {
 } from '@howaboua/howcode-sdk/tool-renderer'
 import { ChatMessage } from '../common/chat-message.js'
 import { useRendererHost } from '../renderer-host.js'
+import type { ToolDensity } from './chat-presentation-settings.js'
 import { isToolCallMessage } from './timeline-row.js'
 import { ToolCallBody } from './tool-call-body.js'
 
@@ -12,6 +13,7 @@ export function WorkActionBody({
   message,
   presentation,
   labelStyle,
+  density,
   conversationId,
   previewing,
   findActive,
@@ -21,6 +23,7 @@ export function WorkActionBody({
   message: Message
   presentation: ToolPresentationResolution | null
   labelStyle: NonNullable<ToolPresentationProps['labelStyle']>
+  density: ToolDensity
   conversationId: string | null | undefined
   previewing: boolean
   findActive: boolean
@@ -60,7 +63,7 @@ export function WorkActionBody({
         labelStyle={labelStyle}
         {...(conversationId === undefined ? {} : { conversationId })}
       />
-      {previewing ? null : (
+      {previewing || density === 'compact' ? null : (
         <details
           open={findActive || undefined}
           onToggle={onInteract}
