@@ -5,7 +5,7 @@ import {
   inlineEmptyNoteClass,
   viewCloseButtonClass,
 } from '@howaboua/howcode-sdk/ui/classes'
-import { Checkbox, Field, Input } from '@howaboua/howcode-sdk/ui/controls'
+import { Input } from '@howaboua/howcode-sdk/ui/controls'
 import {
   appToneDangerClass,
   appTypeGroupTextClass,
@@ -19,7 +19,6 @@ import { useSkillsHost } from '../../host.js'
 import { desktopQueryKeys } from '../../query-keys'
 import {
   skillsActionColumnClass,
-  skillsBrowsePreferenceButtonClass,
   skillsHeaderActionRailClass,
   skillsListClass,
   skillsPreviewListClass,
@@ -83,18 +82,14 @@ function BrowseSectionContent({
 const EMPTY_CATALOG_ITEMS: [] = []
 
 type BrowseSkillsSectionProps = {
-  useAgentsSkillsPaths: boolean
   installedSkillSlugs: Set<string>
-  onUseAgentsSkillsPathsChange: (enabled: boolean) => void
   onInstall: (source: string) => Promise<boolean>
   isPendingInstall: (source: string) => boolean
   hasPendingInstall: boolean
 }
 
 export function BrowseSkillsSection({
-  useAgentsSkillsPaths,
   installedSkillSlugs,
-  onUseAgentsSkillsPathsChange,
   onInstall,
   isPendingInstall,
   hasPendingInstall,
@@ -159,17 +154,6 @@ export function BrowseSkillsSection({
       forceMountContent
       chevronPosition="right"
       actionsClassName={skillsHeaderActionRailClass}
-      actions={
-        <Field className={skillsBrowsePreferenceButtonClass}>
-          <span>Use .agents instead of .pi?</span>
-          <Checkbox
-            checked={useAgentsSkillsPaths}
-            onChange={(event) => {
-              onUseAgentsSkillsPathsChange(event.currentTarget.checked)
-            }}
-          />
-        </Field>
-      }
     >
       <div className={skillsSearchControlRowClass}>
         <form

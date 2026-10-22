@@ -1,6 +1,6 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import type { PiConfiguredSkill } from '../../../contracts.js'
+import type { PiConfiguredSkill, SkillsPreferencesUpdate } from '../../../contracts.js'
 import { useSkillsHost } from '../../host.js'
 import { desktopQueryKeys } from '../../query-keys'
 import { usePiResourceInstallScope } from '../../scope/use-pi-resource-install-scope'
@@ -29,6 +29,21 @@ export function useSkillsController({
   })
   const { finishPendingAction, hasPendingInstall, isPendingAction, startPendingAction } =
     usePiResourcePendingActions()
+
+  const settingsQuery = useQuery({
+    queryKey: desktopQueryKeys.skillsSettings(directoryPath),
+    queryFn: () => service.getSkillsSettings({ directoryPath }),
+    enabled: desktopSkillsAvailable,
+  })
+  const settingsMutation = useMutation({
+    mutationFn: (request: SkillsPreferencesUpdate & { directoryPath: string | null }) =>
+      service.updateSkillsSettings(request),
+    onSuccess: (settings, request) => {
+      queryClient.setQueryData(desktopQueryKeys.skillsSettings(request.directoryPath), settings)
+      void queryClient.invalidateQueries({ queryKey: ['skills', 'settings'] })
+      void queryClient.invalidateQueries({ queryKey: ['skills', 'configured'] })
+    },
+  })
 
   const configuredSkillsQuery = useQuery({
     queryKey: desktopQueryKeys.configuredPiSkills(directoryPath),
@@ -110,7 +125,17 @@ export function useSkillsController({
   }
 
   return {
-    actionError,
+    actionError:
+      actionError ??
+      (settingsMutation.error
+        ? getActionError(settingsMutation.error)
+        : configuredSkillsQuery.error
+          ? getActionError(configuredSkillsQuery.error)
+          : null),
+    settingsQuery,
+    settingsMutation,
+    saveSettings: (update: SkillsPreferencesUpdate) =>
+      settingsMutation.mutate({ ...update, directoryPath }),
     desktopSkillsAvailable,
     globalSkillCount,
     handleInstall,

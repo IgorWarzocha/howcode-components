@@ -12,6 +12,7 @@ import {
   type DictationAvailability,
   type DictationSettings,
 } from './contracts.js'
+import { getLocalRuntimeOptions } from './local-runtime-options.js'
 
 const SettingsSchema = Schema.Struct({
   preferredEngine: Schema.optional(Schema.Literals(DICTATION_ENGINES)),
@@ -78,6 +79,7 @@ function create(host: PluginServiceHost) {
       }
     })
   const component = createDictationService({
+    ...getLocalRuntimeOptions(),
     modelDirectory: path.join(host.agent.dataDirectory, 'models', 'whisper'),
     getSelectedModelId: () => settings.modelId,
     onDownloadLog: (event) => host.publishEvent(event),

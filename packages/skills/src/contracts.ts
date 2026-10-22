@@ -1,4 +1,23 @@
-import type { PiConfiguredSkillSchema, PiSkillMutationResultSchema } from './schema.js'
+import type {
+  PiConfiguredSkillSchema,
+  PiSkillMutationResultSchema,
+  SkillsPreferencesSchema,
+  SkillsPreferencesUpdateSchema,
+} from './schema.js'
+
+export type SkillsPreferences = typeof SkillsPreferencesSchema.Type
+export type SkillsPreferencesUpdate = typeof SkillsPreferencesUpdateSchema.Type
+export type SkillsScanSource = {
+  id: string
+  label: string
+  scope: 'user' | 'directory'
+  path: string | null
+  projectRelativePath: string | null
+}
+export type SkillsSettings = {
+  preferences: SkillsPreferences
+  sources: readonly SkillsScanSource[]
+}
 
 export type PiSkillCatalogItem = {
   id: string
@@ -23,6 +42,14 @@ export type PiConfiguredSkill = typeof PiConfiguredSkillSchema.Type
 export type PiSkillMutationResult = typeof PiSkillMutationResultSchema.Type
 
 export type PiSkillsService = {
+  getSkillsSettings: (request?: {
+    directoryPath?: string | null | undefined
+  }) => Promise<SkillsSettings>
+  updateSkillsSettings: (
+    request: SkillsPreferencesUpdate & {
+      directoryPath?: string | null | undefined
+    },
+  ) => Promise<SkillsSettings>
   searchPiSkills: (request?: {
     query?: string | null | undefined
     limit?: number | null | undefined

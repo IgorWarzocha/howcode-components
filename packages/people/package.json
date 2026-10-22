@@ -1,0 +1,31 @@
+{
+  "name": "@howaboua/howcode-people",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "@earendil-works/pi-durable": "1.4.0",
+    "@tanstack/react-query": "5.103.1",
+    "effect": "4.0.1"
+  },
+  "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*"
+  },
+  "howcode": {
+    "renderer": "./renderer",
+    "service": "./service"
+  }
+}

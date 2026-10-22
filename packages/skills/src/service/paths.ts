@@ -1,6 +1,10 @@
 import { stat } from 'node:fs/promises'
-import os from 'node:os'
 import path from 'node:path'
+import type { SkillsPathsHost } from '@howaboua/howcode-sdk/skills-host'
+import type { SkillsScanSource } from '../contracts.js'
+import { createSkillsPreferences } from './preferences.js'
+
+export type { SkillsPathsHost } from '@howaboua/howcode-sdk/skills-host'
 
 export async function pathExists(targetPath: string) {
   try {
@@ -17,64 +21,57 @@ export async function pathExists(targetPath: string) {
   }
 }
 
-export type SkillsPathsHost = {
-  agentDirectory: () => string
-  agentsSkillsPathsEnabled: () => boolean
-}
 export type SkillsPaths = ReturnType<typeof createSkillsPaths>
+
+function resolveSourcePath(
+  source: ReturnType<SkillsPathsHost['sources']>[number],
+  directoryPath?: string | null,
+): SkillsScanSource {
+  if (source.scope === 'user') {
+    if (!path.isAbsolute(source.path))
+      throw new Error(`Skill user root must be absolute: ${source.id}`)
+    return { ...source, path: path.resolve(source.path), projectRelativePath: null }
+  }
+  if (path.isAbsolute(source.path) || !source.path.trim())
+    throw new Error(`Skill directory root must be relative: ${source.id}`)
+  if (!directoryPath?.trim()) return { ...source, path: null, projectRelativePath: source.path }
+  const root = path.resolve(directoryPath)
+  const resolved = path.resolve(root, source.path)
+  if (!isPathWithinRootDescendant(resolved, root))
+    throw new Error(`Skill directory root must stay inside its folder: ${source.id}`)
+  return { ...source, path: resolved, projectRelativePath: source.path }
+}
+
 export function createSkillsPaths(host: SkillsPathsHost) {
-  function getGlobalNativeSkillsDir() {
-    return path.join(host.agentDirectory(), 'skills')
+  const preferences = createSkillsPreferences(host)
+
+  function sources(directoryPath?: string | null): SkillsScanSource[] {
+    const ids = new Set<string>()
+    return host.sources().map((source) => {
+      if (ids.has(source.id)) throw new Error(`Duplicate skill source: ${source.id}`)
+      ids.add(source.id)
+      return resolveSourcePath(source, directoryPath)
+    })
   }
 
-  function getGlobalInteropSkillsDir() {
-    return path.join(os.homedir(), '.agents', 'skills')
+  function getScanRoots(directoryPath?: string | null) {
+    const selected = new Set(preferences.read().scanSourceIds)
+    return sources(directoryPath).filter(
+      (source): source is SkillsScanSource & { path: string } =>
+        selected.has(source.id) && source.path !== null,
+    )
   }
 
-  function getDirectoryNativeSkillsDir(directoryPath?: string | undefined | null | undefined) {
-    if (!directoryPath?.trim()) {
-      return null
-    }
-
-    return path.join(path.resolve(directoryPath), '.pi', 'skills')
-  }
-
-  function getDirectoryInteropSkillsDir(directoryPath?: string | undefined | null | undefined) {
-    if (!directoryPath?.trim()) {
-      return null
-    }
-
-    return path.join(path.resolve(directoryPath), '.agents', 'skills')
-  }
-
-  function getGlobalSkillsDirs() {
-    return [getGlobalNativeSkillsDir(), getGlobalInteropSkillsDir()]
-  }
-
-  function getDirectorySkillsDirs(directoryPath?: string | undefined | null | undefined) {
-    return [
-      getDirectoryNativeSkillsDir(directoryPath),
-      getDirectoryInteropSkillsDir(directoryPath),
-    ].filter((skillsDirPath): skillsDirPath is string => Boolean(skillsDirPath))
-  }
-
-  function getActiveGlobalSkillsRoot() {
-    return host.agentsSkillsPathsEnabled()
-      ? getGlobalInteropSkillsDir()
-      : getGlobalNativeSkillsDir()
-  }
-
-  function getActiveDirectorySkillsRoot(directoryPath?: string | undefined | null | undefined) {
-    return host.agentsSkillsPathsEnabled()
-      ? getDirectoryInteropSkillsDir(directoryPath)
-      : getDirectoryNativeSkillsDir(directoryPath)
+  function getInstallRoot(scope: 'user' | 'directory', directoryPath?: string | null) {
+    const id = preferences.read().installSourceIds[scope]
+    return sources(directoryPath).find((source) => source.id === id)?.path ?? null
   }
 
   return {
-    getGlobalSkillsDirs,
-    getDirectorySkillsDirs,
-    getActiveGlobalSkillsRoot,
-    getActiveDirectorySkillsRoot,
+    preferences,
+    sources,
+    getScanRoots,
+    getInstallRoot,
   }
 }
 

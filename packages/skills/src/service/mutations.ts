@@ -54,9 +54,7 @@ export function createSkillMutations(paths: SkillsPaths) {
     local?: boolean | undefined
     directoryPath?: string | undefined | null | undefined
   }) {
-    return request.local
-      ? paths.getActiveDirectorySkillsRoot(request.directoryPath)
-      : paths.getActiveGlobalSkillsRoot()
+    return paths.getInstallRoot(request.local ? 'directory' : 'user', request.directoryPath)
   }
 
   async function replaceSkillDirectoryWithDownload(
@@ -133,23 +131,10 @@ export function createSkillMutations(paths: SkillsPaths) {
     installedPath: string
     directoryPath?: string | undefined | null | undefined
   }): Promise<PiSkillMutationResult> {
-    const globalRootPaths = paths.getGlobalSkillsDirs()
-    const directoryRootPaths = paths.getDirectorySkillsDirs(request.directoryPath)
-    const installedPath = resolveRemovableSkillPath(request.installedPath, [
-      ...globalRootPaths,
-      ...directoryRootPaths,
-    ])
-
-    const isGlobalSkill = globalRootPaths.some((rootPath) =>
-      isPathWithinRootDescendant(installedPath, rootPath),
-    )
-    const isDirectorySkill = directoryRootPaths.some((rootPath) =>
-      isPathWithinRootDescendant(installedPath, rootPath),
-    )
-
-    if (!(isGlobalSkill || isDirectorySkill)) {
-      throw new Error('That skill cannot be removed from here.')
-    }
+    const allowedRoots = paths
+      .sources(request.directoryPath)
+      .flatMap((source) => (source.path === null ? [] : [source.path]))
+    const installedPath = resolveRemovableSkillPath(request.installedPath, allowedRoots)
 
     await rm(installedPath, { recursive: true, force: true })
 

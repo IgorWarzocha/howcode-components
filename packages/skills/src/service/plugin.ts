@@ -1,9 +1,14 @@
 import type { PluginServiceContribution } from '@howaboua/howcode-sdk/plugins'
 import * as Schema from 'effect/Schema'
+import { SkillsPreferencesUpdateSchema } from '../schema.js'
 import { createSkillsService } from '../service.js'
 
 const directoryPath = Schema.optionalKey(Schema.NullOr(Schema.String))
 const configuredRequest = Schema.Struct({ directoryPath })
+const settingsUpdateRequest = Schema.Struct({
+  ...SkillsPreferencesUpdateSchema.fields,
+  directoryPath,
+})
 const searchRequest = Schema.Struct({
   query: Schema.optionalKey(Schema.NullOr(Schema.String)),
   limit: Schema.optionalKey(Schema.NullOr(Schema.Number)),
@@ -21,6 +26,14 @@ export const skillsServiceContribution = {
     const instance = createSkillsService(host.skillsPaths)
     return {
       requests: {
+        getSkillsSettings: async (payload: unknown) =>
+          instance.service.getSkillsSettings(
+            await Schema.decodeUnknownPromise(configuredRequest)(payload ?? {}),
+          ),
+        updateSkillsSettings: async (payload: unknown) =>
+          instance.service.updateSkillsSettings(
+            await Schema.decodeUnknownPromise(settingsUpdateRequest)(payload),
+          ),
         searchPiSkills: async (payload: unknown) =>
           instance.service.searchPiSkills(
             await Schema.decodeUnknownPromise(searchRequest)(payload ?? {}),

@@ -11,6 +11,16 @@ export function createSkillsService(host: SkillsPathsHost) {
   const catalog = createSkillsCatalog()
   const mutations = createSkillMutations(paths)
   const service: PiSkillsService = {
+    getSkillsSettings: (request) =>
+      work.run(async () => ({
+        preferences: paths.preferences.read(),
+        sources: paths.sources(request?.directoryPath),
+      })),
+    updateSkillsSettings: (request) =>
+      work.run(async () => ({
+        preferences: paths.preferences.update(request),
+        sources: paths.sources(request.directoryPath),
+      })),
     searchPiSkills: (request) => work.run(() => catalog.searchPiSkills(request)),
     listConfiguredPiSkills: (request) => work.run(() => listConfiguredPiSkills(paths, request)),
     installPiSkill: (request) => work.run(() => mutations.installPiSkill(request)),

@@ -79,20 +79,14 @@ export async function listConfiguredPiSkills(
     directoryPath?: string | undefined | null | undefined
   } = {},
 ): Promise<PiConfiguredSkill[]> {
-  const globalSkills = (
+  const skills = (
     await Promise.all(
       paths
-        .getGlobalSkillsDirs()
-        .map((skillsDirPath) => listSkillsInDirectory(skillsDirPath, 'user')),
-    )
-  ).flat()
-  const directorySkills = (
-    await Promise.all(
-      paths
-        .getDirectorySkillsDirs(request.directoryPath)
-        .map((skillsDirPath) => listSkillsInDirectory(skillsDirPath, 'directory')),
+        .getScanRoots(request.directoryPath)
+        .map((source) => listSkillsInDirectory(source.path, source.scope)),
     )
   ).flat()
 
-  return sortConfiguredSkills([...globalSkills, ...directorySkills])
+  const unique = new Map(skills.map((skill) => [skill.skillFilePath, skill]))
+  return sortConfiguredSkills([...unique.values()])
 }

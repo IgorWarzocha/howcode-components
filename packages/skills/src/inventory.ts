@@ -4,7 +4,7 @@ import { createSkillsPaths, type SkillsPathsHost } from './service/paths.js'
 export { parseSkillFrontmatter } from './service/frontmatter.js'
 export type { SkillsPathsHost } from './service/paths.js'
 
-/** Read-only inventory, independent of management service admission and UI selection. */
+/** Read-only inventory, independent of management service admission and visibility. */
 export function configuredSkills(
   host: SkillsPathsHost,
   request: {

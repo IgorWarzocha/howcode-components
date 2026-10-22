@@ -26,9 +26,11 @@ import type {
 } from './input-delivery.js'
 import type { NavigationProps } from './navigation.js'
 import type { OutputPreviewProps, OutputProducer, OutputProducers } from './outputs.js'
+import type { PeopleInput, PeopleRenderer, PeopleStorage } from './people.js'
 import type { PluginSetupHost } from './setup-host.js'
 import type { SidebarServiceHost } from './sidebar-host.js'
 import type { SidebarBranchSwitcherProps, SidebarHistoryProps } from './sidebar-worktrees.js'
+import type { SkillsPathsHost } from './skills-host.js'
 import type { SkillsRendererPort } from './skills-renderer.js'
 import type {
   TerminalComposerControlProps,
@@ -52,6 +54,7 @@ export type PluginRendererHost = {
   subscribeCommand: (command: string, listener: (event: Event) => void) => () => void
 }
 export type PluginRendererContribution = {
+  people?: PeopleRenderer
   composer?: ComposerRendererApi
   draftInput?: DraftInputApi
   ChatRenderer?: ComponentType<ChatRendererProps>
@@ -206,6 +209,7 @@ export type PluginConversations = {
   }) => Promise<SettledSubmissionRecord>
 }
 export type PluginServiceHost = {
+  peopleStorage?: PeopleStorage
   setup?: PluginSetupHost
   fixedInitiative?: FixedInitiative
   initiativeConfiguration?: PluginInitiativeConfiguration
@@ -223,16 +227,14 @@ export type PluginServiceHost = {
     withDirectoryActivity: <T>(directoryId: string, operation: () => Promise<T>) => Promise<T>
     send: (message: unknown) => void
   }
-  skillsPaths?: {
-    agentDirectory: () => string
-    agentsSkillsPathsEnabled: () => boolean
-  }
+  skillsPaths?: SkillsPathsHost
   conversations?: PluginConversations
   outputs?: OutputProducers
   publishEvent: (event: unknown) => void
   agent?: { dataDirectory: string; theme: (conversationId: string) => Promise<PluginTheme> }
 }
 export type PluginServiceInstance = {
+  people?: PeopleInput
   toolPresentationHistory?: ToolPresentationHistory
   /** Enrol a new ordinary conversation before input/presentation; never reparent native ownership. */
   conversationCreated?: (conversation: PluginConversation) => Promise<void>

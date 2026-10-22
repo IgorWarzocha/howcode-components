@@ -1,0 +1,2 @@
+- Keep author snapshots in Durable input-entry data, never resolve historical authors through the mutable directory. The SDK's `howcode.person-input` contract remains readable without this component. Preserve the separate model attribution block and declared `modelContextBlocks` so stock compaction sees speakers without exposing background text in chat or queues.
+- Keep the existing host persistence key and browser speaker-selection key across lifecycle changes. Retirement/uninstallation removes capability, not People data or stored conversation extension selections.

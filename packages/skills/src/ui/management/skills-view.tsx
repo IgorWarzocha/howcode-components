@@ -13,6 +13,7 @@ import { PiResourceScopeSwitcher } from '../scope/pi-resource-scope-switcher'
 import { skillsViewShellClass } from '../screen-classes'
 import { BrowseSkillsSection } from './components/browse-skills-section'
 import { InstalledSkillsSection } from './components/installed-skills-section'
+import { ScanSourcesSection } from './components/scan-sources-section.js'
 import { useSkillsController } from './hooks/useSkillsController'
 import type { SkillsViewProps } from './types'
 
@@ -62,8 +63,6 @@ function DesktopRequiredState({ onClose }: { onClose: () => void }) {
 }
 
 export function SkillsView({
-  useAgentsSkillsPaths,
-  onUseAgentsSkillsPathsChange,
   directoryPath,
   onDirectoryTargetSelected,
   onSetDirectoryScopeActive,
@@ -113,6 +112,26 @@ export function SkillsView({
         </div>
       ) : null}
 
+      {controller.settingsQuery.data ? (
+        <ScanSourcesSection
+          settings={controller.settingsQuery.data}
+          scope={controller.installScope === 'directory' ? 'directory' : 'user'}
+          pending={controller.settingsMutation.isPending || controller.hasPendingInstall}
+          onChange={controller.saveSettings}
+        />
+      ) : controller.settingsQuery.isError ? (
+        <div className={`grid gap-2 px-2 ${appTypeGroupTextClass}`}>
+          <p>Could not load skill scan folders.</p>
+          <button type="button" onClick={() => void controller.settingsQuery.refetch()}>
+            Retry
+          </button>
+        </div>
+      ) : (
+        <p className={`px-2 ${appTypeGroupTextClass} ${appToneMutedClass}`}>
+          Loading scan folders…
+        </p>
+      )}
+
       <DisclosureSection
         title="Installed"
         open={controller.installedOpen}
@@ -130,9 +149,7 @@ export function SkillsView({
       </DisclosureSection>
 
       <BrowseSkillsSection
-        useAgentsSkillsPaths={useAgentsSkillsPaths}
         installedSkillSlugs={controller.installedSkillSlugs}
-        onUseAgentsSkillsPathsChange={onUseAgentsSkillsPathsChange}
         onInstall={controller.handleInstall}
         isPendingInstall={controller.isPendingInstall}
         hasPendingInstall={controller.hasPendingInstall}

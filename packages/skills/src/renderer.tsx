@@ -6,6 +6,8 @@ function Content({ host }: { host: PluginRendererHost; onOpenWorkspace: () => vo
   const port = host.skills
   if (!(port && host.enabled)) return null
   const service: PiSkillsService = {
+    getSkillsSettings: (request) => host.request('getSkillsSettings', request ?? {}),
+    updateSkillsSettings: (request) => host.request('updateSkillsSettings', request),
     searchPiSkills: (request) => host.request('searchPiSkills', request ?? {}),
     listConfiguredPiSkills: (request) => host.request('listConfiguredPiSkills', request ?? {}),
     installPiSkill: (request) => host.request('installPiSkill', request),
