@@ -6,6 +6,7 @@ export type ChatViewProps = {
   messages: Message[]
   previousMessageCount: number
   isStreaming: boolean
+  hostObservedAtMs?: number | undefined
   isCompacting: boolean
   composerLayoutVersion: number
   composerOverlayHeight?: number
@@ -19,6 +20,7 @@ export function ChatView({
   messages,
   previousMessageCount,
   isStreaming,
+  hostObservedAtMs,
   isCompacting,
   composerLayoutVersion,
   composerOverlayHeight = 0,
@@ -40,6 +42,7 @@ export function ChatView({
       messages={messages}
       previousMessageCount={previousMessageCount}
       isStreaming={isStreaming}
+      hostObservedAtMs={hostObservedAtMs}
       isCompacting={isCompacting}
       composerLayoutVersion={composerLayoutVersion}
       composerOverlayHeight={composerOverlayHeight}

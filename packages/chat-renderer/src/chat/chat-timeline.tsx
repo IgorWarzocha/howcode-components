@@ -10,18 +10,20 @@ import { buildTimelineRows } from './buildTimelineRows.js'
 import { ChatFindBar } from './chat-find-bar.js'
 import { chatScrollableAreaClass } from './chat-layout.js'
 import { getTimelineRowMessageIds } from './chat-message-ids.js'
+import { useChatPresentationSettings } from './chat-presentation-settings.js'
 import { ChatTimelineRow } from './chat-timeline-row.js'
 import { buildChatTimelineState } from './chat-timeline-state.js'
 import { reconcileCollapsedRowIds } from './reconcileCollapsedRowIds.js'
 import type { TimelineRow } from './timeline-row.js'
-import { useToolDensity } from './tool-density.js'
 import { useChatFindNavigation } from './useChatFindNavigation.js'
 import { useChatTimelineScroll } from './useChatTimelineScroll.js'
+import { useWorkObservedTime } from './work-elapsed.js'
 
 type ChatTimelineProps = {
   messages: Message[]
   previousMessageCount: number
   isStreaming: boolean
+  hostObservedAtMs?: number | undefined
   isCompacting: boolean
   composerLayoutVersion: number
   composerOverlayHeight?: number
@@ -37,6 +39,7 @@ export function ChatTimeline({
   messages,
   previousMessageCount,
   isStreaming,
+  hostObservedAtMs,
   isCompacting,
   composerLayoutVersion,
   composerOverlayHeight = 0,
@@ -44,7 +47,8 @@ export function ChatTimeline({
   onLoadEarlierMessages,
   onLoadAroundMessage,
 }: ChatTimelineProps) {
-  const { density } = useToolDensity()
+  const { density, describeToolActivity } = useChatPresentationSettings()
+  const workObservedNowMs = useWorkObservedTime(messages, hostObservedAtMs)
   const [collapsedRowIds, setCollapsedRowIds] = useState<Record<string, boolean>>({})
   const [expandedWorkSegmentIds, setExpandedWorkSegmentIds] = useState<Record<string, boolean>>({})
   const containerRef = useRef<HTMLDivElement>(null)
@@ -197,6 +201,8 @@ export function ChatTimeline({
           activeFindMessageId={activeFindMessageId}
           findQuery={findQuery}
           density={density}
+          describeToolActivity={describeToolActivity}
+          workObservedNowMs={workObservedNowMs}
           streamingWorkSegmentId={streamingWorkSegmentId}
           expandedWorkSegmentIds={expandedWorkSegmentIds}
           onToggleRowCollapse={handleToggleRowCollapse}
@@ -209,6 +215,8 @@ export function ChatTimeline({
     [
       conversationId,
       density,
+      describeToolActivity,
+      workObservedNowMs,
       activeFindMessageId,
       effectiveCollapsedRowIds,
       expandedWorkSegmentIds,

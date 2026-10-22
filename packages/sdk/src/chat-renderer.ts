@@ -89,6 +89,8 @@ export type SummaryChatMessage = {
 }
 
 export type ChatMessageContext = {
+  /** Native request-to-result span for work presentation, not a tool-duration sum or turn clock. */
+  workTiming?: { startedAtMs: number; finishedAtMs?: number }
   /** Present only on an input with host-validated, persisted provenance. */
   input?: { origin: InputOrigin; semantics?: InputSemantics }
   /** Exact native receipt relations only; absence does not imply unrelated work. */
@@ -145,6 +147,8 @@ export type ChatRendererProps = {
   messages: Message[]
   previousMessageCount: number
   isStreaming: boolean
+  /** Host wall clock at projection, for locally advancing unfinished work without client clock skew. */
+  hostObservedAtMs?: number
   isCompacting: boolean
   composerLayoutVersion: number
   composerOverlayHeight?: number

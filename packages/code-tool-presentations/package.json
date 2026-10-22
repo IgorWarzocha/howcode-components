@@ -15,6 +15,9 @@
     "@howaboua/howcode-sdk": "0.1.0",
     "react": "19.3.0"
   },
+  "dependencies": {
+    "shell-quote": "1.9.0"
+  },
   "devDependencies": {
     "@earendil-works/pi-durable": "1.4.0",
     "@howaboua/howcode-sdk": "workspace:*"

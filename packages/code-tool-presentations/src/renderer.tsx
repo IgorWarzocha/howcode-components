@@ -11,6 +11,7 @@ import type {
   ToolPresentationProps,
 } from '@howaboua/howcode-sdk/tool-renderer'
 import './style.css'
+import { describeShellActivity } from './shell-activity'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -45,12 +46,12 @@ function Output({ message }: { message: ToolResultMessage }) {
   ) : null
 }
 
-function ShellResult({ message, mode }: ToolPresentationProps) {
+function ShellResult({ message, mode, labelStyle }: ToolPresentationProps) {
   const input = commandInput(message)
   if (!input) return null
   return (
     <div className="code-tool-result">
-      {mode === 'detail' || input.command.includes('\n') ? (
+      {mode === 'detail' || labelStyle === 'activity' || input.command.includes('\n') ? (
         <pre className="code-tool-command">
           <span aria-hidden="true">$ </span>
           {input.command}
@@ -115,7 +116,12 @@ const toolPresentations = {
   bash: {
     summarize(message) {
       const input = commandInput(message)
-      return input ? { title: input.command.trim().split('\n', 1)[0] || 'Shell command' } : null
+      return input
+        ? {
+            title: input.command.trim().split('\n', 1)[0] || 'Shell command',
+            activityTitle: describeShellActivity(input.command),
+          }
+        : null
     },
     Content: ShellResult,
   },

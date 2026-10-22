@@ -1,4 +1,8 @@
 import type { Message } from '@howaboua/howcode-sdk/chat-renderer'
+import type {
+  ToolPresentationProps,
+  ToolPresentationResolution,
+} from '@howaboua/howcode-sdk/tool-renderer'
 import { getToolCallPreview, getToolCallTitle } from '../utils/chat-previews.js'
 import { isToolCallMessage } from './timeline-row.js'
 import { getToolDiffs } from './tool-diff.js'
@@ -48,6 +52,21 @@ export function getWorkActionTitle(message: Message) {
   return 'Summary'
 }
 
+export function getWorkActionLabel(
+  message: Message,
+  presentation: ToolPresentationResolution | null,
+  describeToolActivity: boolean,
+): {
+  title: string
+  labelStyle: NonNullable<ToolPresentationProps['labelStyle']>
+} {
+  const summary = presentation?.status === 'ready' ? presentation.summary : undefined
+  if (describeToolActivity && summary?.activityTitle) {
+    return { title: summary.activityTitle, labelStyle: 'activity' }
+  }
+  return { title: summary?.title ?? getWorkActionTitle(message), labelStyle: 'literal' }
+}
+
 export function getWorkActionPreview(message: Message) {
   if (message.role === 'toolResult') {
     const diagnostic =
@@ -63,7 +82,6 @@ export function getWorkActionPreview(message: Message) {
 export function getWorkStatus(messages: Message[]) {
   const errors = messages.filter((message) => getWorkAttention(message) === 'error')
   const warnings = messages.filter((message) => getWorkAttention(message) === 'warn')
-  const attentionMessages = messages.filter((message) => getWorkAttention(message) !== null)
   const runningCount = messages.filter(
     (message) => message.role === 'toolResult' && message.running,
   ).length
@@ -83,5 +101,5 @@ export function getWorkStatus(messages: Message[]) {
   ]
     .filter(Boolean)
     .join(' · ')
-  return { errors, attentionMessages, runningCount, attentionStatus, status }
+  return { errors, runningCount, attentionStatus, status }
 }

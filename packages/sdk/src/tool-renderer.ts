@@ -2,10 +2,15 @@ import type { ComponentType } from 'react'
 import type { ToolResultMessage } from './chat-renderer.js'
 import type { PluginRendererHost } from './plugins.js'
 
-export type ToolPresentationSummary = { title: string; description?: string }
+export type ToolPresentationSummary = {
+  title: string
+  activityTitle?: string
+  description?: string
+}
 export type ToolPresentationProps = {
   message: ToolResultMessage
   mode: 'preview' | 'detail'
+  labelStyle?: 'literal' | 'activity'
   conversationId?: string | null
 }
 

@@ -5,6 +5,7 @@ import {
 import { cn } from '@howaboua/howcode-sdk/utils/cn'
 import { ChatMessage } from '../common/chat-message.js'
 import { TurnAttachments } from '../renderer-host.js'
+import type { ToolDensity } from './chat-presentation-settings.js'
 import { getCollapsedTurnPreview } from './chat-timeline-previews.js'
 import {
   FoldedTimelineRow,
@@ -12,7 +13,6 @@ import {
   TimelineRowShell,
 } from './chat-timeline-row-chrome.js'
 import { isTurnRowCollapsible, type TimelineRow, type TimelineTurnItem } from './timeline-row.js'
-import type { ToolDensity } from './tool-density.js'
 import { WorkSegment } from './work-segment.js'
 
 type ChatTimelineRowProps = {
@@ -22,6 +22,8 @@ type ChatTimelineRowProps = {
   activeFindMessageId: string | null
   findQuery: string
   density: ToolDensity
+  describeToolActivity: boolean
+  workObservedNowMs: number | undefined
   streamingWorkSegmentId: string | null
   expandedWorkSegmentIds: Record<string, boolean>
   onToggleRowCollapse: (rowId: string) => void
@@ -183,6 +185,8 @@ export function ChatTimelineRow({
   activeFindMessageId,
   findQuery,
   density,
+  describeToolActivity,
+  workObservedNowMs,
   streamingWorkSegmentId,
   expandedWorkSegmentIds,
   onToggleRowCollapse,
@@ -199,6 +203,8 @@ export function ChatTimelineRow({
           conversationId={conversationId}
           messages={item.messages}
           density={density}
+          describeToolActivity={describeToolActivity}
+          workObservedNowMs={workObservedNowMs}
           activeFindMessageId={activeFindMessageId}
           findQuery={findQuery}
           running={item.id === streamingWorkSegmentId}

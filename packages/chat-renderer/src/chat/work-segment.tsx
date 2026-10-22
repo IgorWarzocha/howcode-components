@@ -5,21 +5,24 @@ import { useState } from 'react'
 import { ExpandablePanel } from '../common/expandable-panel.js'
 import { useRendererHost } from '../renderer-host.js'
 import { chatDisclosureRowClass } from '../ui/classes.js'
+import type { ToolDensity } from './chat-presentation-settings.js'
 import { getWorkDisclosureId } from './timeline-row.js'
-import type { ToolDensity } from './tool-density.js'
 import { type BodyDisclosure, WorkAction } from './work-action.js'
 import {
+  getWorkActionLabel,
   getWorkActionPreview,
-  getWorkActionTitle,
   getWorkAttention,
   getWorkStatus,
 } from './work-activity.js'
+import { WorkElapsed } from './work-elapsed.js'
 
 type WorkSegmentProps = {
   id: string
   conversationId: string | null | undefined
   messages: Message[]
   density: ToolDensity
+  describeToolActivity: boolean
+  workObservedNowMs: number | undefined
   expanded: boolean
   running: boolean
   activeFindMessageId: string | null
@@ -33,6 +36,8 @@ export function WorkSegment({
   conversationId,
   messages,
   density,
+  describeToolActivity,
+  workObservedNowMs,
   expanded,
   running,
   activeFindMessageId,
@@ -43,14 +48,14 @@ export function WorkSegment({
   const { conversationRenderer } = useRendererHost()
   const [disclosures, setDisclosures] = useState<Record<string, BodyDisclosure>>({})
   const findWithin = messages.some((message) => message.id === activeFindMessageId)
-  const { errors, attentionMessages, runningCount, attentionStatus, status } =
-    getWorkStatus(messages)
+  const { errors, runningCount, attentionStatus, status } = getWorkStatus(messages)
   const actions = messages.map((message) => ({
     message,
     disclosureId: getWorkDisclosureId(message),
     presentation:
       message.role === 'toolResult' ? (conversationRenderer.describeTool?.(message) ?? null) : null,
   }))
+  const attentionActions = actions.filter(({ message }) => getWorkAttention(message) !== null)
   const inputLabel = messages.find((message) => message.role === 'user')?.input?.semantics?.label
   const groupExpanded = expanded || findWithin
   const compact = density === 'compact'
@@ -68,7 +73,10 @@ export function WorkSegment({
         showChevron={!compact}
         header={
           <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[color:var(--muted)]">
-            <span>{running || runningCount > 0 ? 'Working' : 'Worked'}</span>
+            <span className="inline-flex items-baseline gap-1">
+              <span>{running || runningCount > 0 ? 'Working' : 'Worked'}</span>
+              <WorkElapsed messages={messages} observedNowMs={workObservedNowMs} />
+            </span>
             {compact ? (
               <span aria-hidden="true">
                 {groupExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
@@ -101,6 +109,7 @@ export function WorkSegment({
                 presentation={presentation}
                 conversationId={conversationId}
                 density={density}
+                describeToolActivity={describeToolActivity}
                 disclosure={disclosure}
                 findActive={message.id === activeFindMessageId}
                 findQuery={findQuery}
@@ -124,7 +133,7 @@ export function WorkSegment({
       </ExpandablePanel>
       {groupExpanded
         ? null
-        : attentionMessages.map((message) => (
+        : attentionActions.map(({ message, presentation }) => (
             <button
               key={getWorkDisclosureId(message)}
               type="button"
@@ -144,9 +153,9 @@ export function WorkSegment({
                 }))
               }}
             >
-              <span className="shrink-0">
+              <span className="min-w-0 truncate">
                 {getWorkAttention(message) === 'error' ? 'Error' : 'Warning'} ·{' '}
-                {getWorkActionTitle(message)}
+                {getWorkActionLabel(message, presentation, describeToolActivity).title}
               </span>
               <span className="truncate">{getWorkActionPreview(message)}</span>
             </button>

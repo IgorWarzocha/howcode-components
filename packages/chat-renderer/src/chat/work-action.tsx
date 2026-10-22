@@ -6,13 +6,13 @@ import { useRef } from 'react'
 import { ExpandablePanel } from '../common/expandable-panel.js'
 import { useChatFindHighlight } from '../common/useChatFindHighlight.js'
 import { chatDisclosureRowClass } from '../ui/classes.js'
+import type { ToolDensity } from './chat-presentation-settings.js'
 import { getWorkDisclosureId, isToolCallMessage } from './timeline-row.js'
 import { ToolCallBadges, ToolDiagnostics } from './tool-call-body.js'
-import type { ToolDensity } from './tool-density.js'
 import { WorkActionBody } from './work-action-body.js'
 import {
+  getWorkActionLabel,
   getWorkActionPreview,
-  getWorkActionTitle,
   getWorkAttention,
   hasWorkActionBody,
 } from './work-activity.js'
@@ -84,6 +84,7 @@ export function WorkAction({
   presentation,
   conversationId,
   density,
+  describeToolActivity,
   disclosure,
   onToggle,
   onInteract,
@@ -94,6 +95,7 @@ export function WorkAction({
   presentation: ToolPresentationResolution | null
   conversationId: string | null | undefined
   density: ToolDensity
+  describeToolActivity: boolean
   disclosure: BodyDisclosure
   onToggle: () => void
   onInteract: () => void
@@ -111,8 +113,7 @@ export function WorkAction({
   const bounded = density === 'balanced' && !findActive
   const hasBody = presentation?.status === 'ready' || hasWorkActionBody(message)
   const bodyVisible = hasBody && (findActive || disclosure !== 'collapsed')
-  const title =
-    presentation?.status === 'ready' ? presentation.summary.title : getWorkActionTitle(message)
+  const { title, labelStyle } = getWorkActionLabel(message, presentation, describeToolActivity)
   const preview =
     presentation?.status === 'ready'
       ? presentation.summary.description
@@ -163,6 +164,7 @@ export function WorkAction({
           <WorkActionBody
             message={message}
             presentation={presentation}
+            labelStyle={labelStyle}
             conversationId={conversationId}
             previewing={previewing}
             findActive={findActive}

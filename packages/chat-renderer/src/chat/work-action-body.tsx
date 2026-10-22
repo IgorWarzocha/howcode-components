@@ -1,5 +1,8 @@
 import type { Message } from '@howaboua/howcode-sdk/chat-renderer'
-import type { ToolPresentationResolution } from '@howaboua/howcode-sdk/tool-renderer'
+import type {
+  ToolPresentationProps,
+  ToolPresentationResolution,
+} from '@howaboua/howcode-sdk/tool-renderer'
 import { ChatMessage } from '../common/chat-message.js'
 import { useRendererHost } from '../renderer-host.js'
 import { isToolCallMessage } from './timeline-row.js'
@@ -8,6 +11,7 @@ import { ToolCallBody } from './tool-call-body.js'
 export function WorkActionBody({
   message,
   presentation,
+  labelStyle,
   conversationId,
   previewing,
   findActive,
@@ -16,6 +20,7 @@ export function WorkActionBody({
 }: {
   message: Message
   presentation: ToolPresentationResolution | null
+  labelStyle: NonNullable<ToolPresentationProps['labelStyle']>
   conversationId: string | null | undefined
   previewing: boolean
   findActive: boolean
@@ -52,6 +57,7 @@ export function WorkActionBody({
         owner={presentation.owner}
         message={message}
         mode={previewing ? 'preview' : 'detail'}
+        labelStyle={labelStyle}
         {...(conversationId === undefined ? {} : { conversationId })}
       />
       {previewing ? null : (
