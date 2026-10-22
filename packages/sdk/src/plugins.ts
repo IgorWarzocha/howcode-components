@@ -25,6 +25,7 @@ import type {
   InputTaskAuthorization,
 } from './input-delivery.js'
 import type { NavigationProps } from './navigation.js'
+import type { NotebookStorageHost, NotebookStoragePolicy } from './notebook-storage.js'
 import type { OutputPreviewProps, OutputProducer, OutputProducers } from './outputs.js'
 import type { PeopleInput, PeopleRenderer, PeopleStorage } from './people.js'
 import type { PluginSetupHost } from './setup-host.js'
@@ -228,12 +229,15 @@ export type PluginServiceHost = {
     send: (message: unknown) => void
   }
   skillsPaths?: SkillsPathsHost
+  notebookStorage?: NotebookStorageHost
   conversations?: PluginConversations
   outputs?: OutputProducers
   publishEvent: (event: unknown) => void
   agent?: { dataDirectory: string; theme: (conversationId: string) => Promise<PluginTheme> }
 }
 export type PluginServiceInstance = {
+  /** Live feature-owned preferences; the host supplies these to installed Notebook factories. */
+  notebookStoragePolicy?: () => NotebookStoragePolicy
   people?: PeopleInput
   toolPresentationHistory?: ToolPresentationHistory
   /** Enrol a new ordinary conversation before input/presentation; never reparent native ownership. */

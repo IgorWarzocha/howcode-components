@@ -28,6 +28,8 @@ function create(host: PluginServiceHost): PluginServiceInstance {
   const conversations = host.conversations
   const board = host.board
   const agents = createAgents({
+    // Howcode's workspace families deliberately share context with their workers.
+    shareContext: true,
     profiles: {
       worker: {
         description: 'General-purpose worker; inherits the parent configuration.',

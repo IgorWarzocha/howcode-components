@@ -111,6 +111,24 @@ function create(host: PluginServiceHost): PluginServiceInstance {
     // Howcode's actual runtime is local Node; this adapter makes that capability explicit.
     readDefinitions: (binding, context) =>
       readDefinitions(new NodeExecutionEnv({ cwd: binding.root }), binding.root, context),
+    resolveToolBinding: async (api) => {
+      const caller = await conversations.get(String(api.conversationId))
+      if (!caller.workspaceId) throw new Error('Pulses requires a workspace association.')
+      return caller.workspaceId
+    },
+    withToolRunAuthorization: (api, request, admitRun, context) => {
+      if (!host.inputDelivery) throw new Error('Shared accepted-work authorization is unavailable.')
+      const signal = context.abortSignal
+      return host.inputDelivery.withTaskAuthorization(
+        {
+          conversationId: String(api.conversationId),
+          taskId: String(api.taskId),
+          ...(signal ? { signal } : {}),
+        },
+        (authorize) =>
+          manualAdmission.run(request, { authorize, ...(signal ? { signal } : {}) }, admitRun),
+      )
+    },
     admit: async (binding, definition, trigger, context) => {
       const manual = manualAdmission.prepare(binding.key, definition.id, trigger)
       // Receipt rejoin precedes this lazy host validation; native reads still precede task creation.

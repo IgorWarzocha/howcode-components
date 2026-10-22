@@ -1,0 +1,32 @@
+{
+  "name": "@howaboua/howcode-notebook",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./renderer": {
+      "types": "./dist/renderer.d.ts",
+      "default": "./dist/renderer.js"
+    },
+    "./service-contribution": {
+      "types": "./dist/service-contribution.d.ts",
+      "default": "./dist/service-contribution.js"
+    }
+  },
+  "dependencies": {
+    "effect": "4.0.1"
+  },
+  "peerDependencies": {
+    "@howaboua/howcode-sdk": "0.1.0",
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@howaboua/howcode-sdk": "workspace:*"
+  },
+  "howcode": {
+    "renderer": "./renderer",
+    "service": "./service-contribution"
+  }
+}
