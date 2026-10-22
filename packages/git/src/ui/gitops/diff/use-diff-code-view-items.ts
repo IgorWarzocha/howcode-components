@@ -136,12 +136,13 @@ export function useDiffCodeViewItems({
     }
 
     const previous = syncStateRef.current
-    // Persist remapped review anchors on every edit, but do not echo them back into
-    // Pierre's active session. It owns its live annotations until editing ends.
+    // Pierre owns the live document and annotations until editing ends. A diff refresh
+    // (including the recovery snapshot while saving) is an external document replacement,
+    // not a render-only update, so keep the active session's input stable.
     const nextItems = items.map((item) => {
       const prior = previous.items.get(item.id)
       if (!(item.edit && prior?.edit)) return item
-      const stable = { ...item, annotations: prior.annotations }
+      const stable = { ...item, fileDiff: prior.fileDiff, annotations: prior.annotations }
       return { ...stable, version: getItemVersion(stable) }
     })
     const next = getItemSyncState(nextItems)

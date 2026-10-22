@@ -5,6 +5,7 @@
 - Keep accepted hunks as a local Pierre `diffAcceptRejectHunk` review transform. Reject opens a required hunk-scoped comment draft; only saved comments transferred to Composer carry rejection feedback. Review controls never write or stage files.
 - Load complete diff files through the typed desktop directory-git contract and Pierre's `loadDiffFiles`; keep parsed `fileDiff` identities stable so hydration survives rendering.
 - Keep editor loading/state in `edit/`. Writes cross the grouped `GitOpsFileActions` host adapter, require the read revision, and finish through the atomic `git.write-file` action; never write from the renderer. A save completion or conflict discard may clear only its captured draft, never newer edits or a replacement session.
+- Keep an active Pierre editor's input `fileDiff` stable until editing ends: replacing it updates the live document and emits `onItemEditChange`, even during save-driven refreshes.
 - The edit revision check only prevents clobbering concurrent agent changes. Do not grow it into synchronization machinery; merge UI, staging workbenches, and multiplayer review are out of scope.
 - Compose GitOps UI through grouped directory, diff, review, and file-tree contracts. Message and commit-option lifecycles belong in their owned hooks; popover effects belong with their controls, not in the surface entrypoint.
 - Git workspace contributions belong to `../component.ts`; disabling presentation never changes persisted conversation tools.

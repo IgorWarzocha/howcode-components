@@ -1,4 +1,4 @@
-import type { FileContents } from '@pierre/diffs'
+import { type FileContents, getFiletypeFromFileName } from '@pierre/diffs'
 import type {
   EditorFactory,
   EditorInitialState,
@@ -34,7 +34,7 @@ export function createDiffEditingInitialState(
     document: new TextDocumentConstructor(
       `howcode-diff-edit:${session.editStateKey}`,
       file.contents,
-      file.lang,
+      file.lang ?? getFiletypeFromFileName(file.name),
     ),
     fileInfo: {
       name: file.name,
