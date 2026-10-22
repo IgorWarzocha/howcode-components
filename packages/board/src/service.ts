@@ -16,7 +16,8 @@ function conversationId(value: string): ConversationId {
 }
 
 function create(): PluginServiceInstance {
-  const board = createBoard()
+  // Preserve Howcode's existing close-thread summaries now that portable Board is opt-in.
+  const board = createBoard({ summary: {} })
   let runtime: Harness | undefined
   let release: (() => void) | undefined
   function requireHarness() {

@@ -9,7 +9,7 @@ async function create(host: PluginServiceHost): Promise<PluginServiceInstance> {
   if (!host.models) throw new Error('Context requires host model access.')
   const context = createContextManagement({
     models: await host.models(),
-    automaticIdleRollover: false,
+    idleRolloverMinutes: 0,
   })
   let release: (() => void) | undefined
   return {

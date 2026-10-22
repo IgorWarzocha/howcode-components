@@ -8,13 +8,19 @@ const completed = { status: 'terminal', outcome: { status: 'completed', result: 
 export function createReminderTask(
   check: (tx: Tx, reminder: ReminderRecord) => Promise<InputAdmissionDecision>,
 ) {
-  return defineTask<{ id: string; dueAt: number }, { phase: 'wait'; after: number }, null>({
+  return defineTask<
+    { id: string; dueAt: number },
+    { phase: 'wait'; after: number } | { phase: 'deliver' },
+    null
+  >({
     name: 'howcode.reminders.deadline',
     version: 1,
     initial: (input) => ({ phase: 'wait', after: input.dueAt }),
     phases: {
       wait: async (task, runtime, context) => {
-        await runtime.sleep(task.state.checkpoint.after, context)
+        await runtime.sleepUntil(task.state.checkpoint.after, { phase: 'deliver' }, context)
+      },
+      deliver: async (task, runtime, context) => {
         await runtime.commit(async (tx) => {
           const reminder = (await tx.doc(Reminders)).records[task.input.id]
           if (reminder?.delivery.status !== 'scheduled') return completed

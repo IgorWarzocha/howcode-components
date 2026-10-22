@@ -8,6 +8,7 @@ import type {
 } from '@howaboua/howcode-sdk/plugins'
 import { type InitiativeView, object } from './contracts.js'
 import { createControls } from './controls.js'
+import { PolicyDeadline } from './deadline.js'
 import { createOperations } from './operations.js'
 import { inputPolicy } from './policy.js'
 import { createRestrictionDeadline } from './restriction-deadline.js'
@@ -144,7 +145,10 @@ function create(host: PluginServiceHost): PluginServiceInstance {
   }
   return {
     extensions: [
-      defineExtension({ name: 'howcode.initiative', tasks: [Wake, RestrictionDeadline] }),
+      defineExtension({
+        name: 'howcode.initiative',
+        tasks: [Wake, RestrictionDeadline, PolicyDeadline],
+      }),
     ],
     inputPolicy,
     initiativeConfiguration,

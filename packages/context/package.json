@@ -12,7 +12,7 @@
     }
   },
   "dependencies": {
-    "@howaboua/pi-durable-context": "0.5.0"
+    "@howaboua/pi-durable-context": "0.7.1"
   },
   "peerDependencies": {
     "@howaboua/howcode-sdk": "0.1.0"

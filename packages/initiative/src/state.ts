@@ -26,6 +26,7 @@ export const Initiative = defineDoc<InitiativeState>({
   kind: 'howcode.initiative.policy',
   version: 1,
   scope: 'session',
+  checkpointWhen: (_value, _ops, { deltasSinceBase }) => deltasSinceBase >= 64,
   initial: () => ({
     timing: { ...defaultTimingPreferences },
     appSnoozedUntil: null,

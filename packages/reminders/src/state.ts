@@ -24,6 +24,7 @@ export const Reminders = defineDoc<{ records: Record<string, ReminderRecord> }>(
   kind: 'howcode.reminders.records',
   version: 1,
   scope: 'session',
+  checkpointWhen: (_value, _ops, { deltasSinceBase }) => deltasSinceBase >= 64,
   initial: () => ({ records: {} }),
 })
 
