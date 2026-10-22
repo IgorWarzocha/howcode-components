@@ -6,16 +6,23 @@
     "dist"
   ],
   "exports": {
+    "./service": {
+      "types": "./dist/service.d.ts",
+      "default": "./dist/service.js"
+    },
     "./renderer": {
       "types": "./dist/renderer.d.ts",
       "default": "./dist/renderer.js"
     }
   },
   "peerDependencies": {
+    "@earendil-works/chord": "1.4.0",
+    "@earendil-works/pi-durable": "1.4.0",
     "@howaboua/howcode-sdk": "0.1.0",
     "react": "19.3.0"
   },
   "dependencies": {
+    "@howaboua/pi-durable-notebook": "0.7.1",
     "shell-quote": "1.9.0"
   },
   "devDependencies": {
@@ -23,6 +30,7 @@
     "@howaboua/howcode-sdk": "workspace:*"
   },
   "howcode": {
-    "renderer": "./renderer"
+    "renderer": "./renderer",
+    "service": "./service"
   }
 }

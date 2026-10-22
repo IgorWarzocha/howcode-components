@@ -15,6 +15,7 @@ import {
   getWorkActionPreview,
   getWorkAttention,
   hasWorkActionBody,
+  isWorkRunning,
 } from './work-activity.js'
 
 export type BodyDisclosure = 'collapsed' | 'preview' | 'expanded'
@@ -62,7 +63,7 @@ function WorkActionHeader({
       <ToolCallBadges
         message={message.role === 'toolResult' ? message : null}
         isError={getWorkAttention(message) === 'error'}
-        isRunning={message.role === 'toolResult' && Boolean(message.running)}
+        isRunning={isWorkRunning(message)}
       />
       {hasBody ? (
         <span
@@ -81,6 +82,7 @@ function WorkActionHeader({
 
 export function WorkAction({
   message,
+  nativeMessageId,
   presentation,
   conversationId,
   density,
@@ -92,6 +94,7 @@ export function WorkAction({
   findQuery,
 }: {
   message: Message
+  nativeMessageId: string | null
   presentation: ToolPresentationResolution | null
   conversationId: string | null | undefined
   density: ToolDensity
@@ -124,7 +127,7 @@ export function WorkAction({
   return (
     <div
       ref={rootRef}
-      data-message-id={message.id}
+      data-message-id={nativeMessageId ?? undefined}
       className={cn(
         'thread-work-action min-w-0',
         bodyVisible && isToolCallMessage(message) && 'thread-work-action--surface',

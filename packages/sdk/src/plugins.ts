@@ -36,7 +36,7 @@ import type {
   TerminalPanelProps,
   TerminalRendererPort,
 } from './terminal-renderer.js'
-import type { ToolPresentationContributions } from './tool-renderer.js'
+import type { ToolPresentationContributions, ToolPresentationHistory } from './tool-renderer.js'
 import type { PluginWorkspaceHost } from './workspace-host.js'
 import type { PluginWorkspaceLayout } from './workspace-layout-host.js'
 
@@ -233,6 +233,7 @@ export type PluginServiceHost = {
   agent?: { dataDirectory: string; theme: (conversationId: string) => Promise<PluginTheme> }
 }
 export type PluginServiceInstance = {
+  toolPresentationHistory?: ToolPresentationHistory
   /** Enrol a new ordinary conversation before input/presentation; never reparent native ownership. */
   conversationCreated?: (conversation: PluginConversation) => Promise<void>
   fixedInitiative?: FixedInitiative

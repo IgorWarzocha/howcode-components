@@ -45,8 +45,18 @@ export type ToolResultMessage = {
   args?: string | undefined
   rawArgs?: unknown | undefined
   details?: unknown | undefined
+  /** A display-only component failure; never changes the native tool outcome. */
+  presentationError?: string | undefined
   diagnostics?: readonly ToolDiagnostic[] | undefined
   running?: boolean | undefined
+  executionStatus?:
+    | 'pending'
+    | 'running'
+    | 'completed'
+    | 'failed'
+    | 'aborted'
+    | 'interrupted'
+    | undefined
 }
 
 export type ToolResultImage = {

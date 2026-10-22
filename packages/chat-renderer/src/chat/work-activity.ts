@@ -31,7 +31,8 @@ export function isFailedWork(message: Message) {
   }
   return (
     ('isError' in message && Boolean(message.isError)) ||
-    (message.role === 'assistant' && message.stopReason === 'error')
+    (message.role === 'assistant' && message.stopReason === 'error') ||
+    (message.role === 'toolResult' && message.executionStatus === 'failed')
   )
 }
 
@@ -39,8 +40,17 @@ export function getWorkAttention(message: Message) {
   if (isFailedWork(message)) return 'error'
   if (message.role !== 'toolResult') return null
   if (message.diagnostics?.some((diagnostic) => diagnostic.severity === 'error')) return 'error'
+  if (message.executionStatus === 'aborted' || message.executionStatus === 'interrupted')
+    return 'warn'
   if (message.diagnostics?.some((diagnostic) => diagnostic.severity === 'warn')) return 'warn'
   return null
+}
+
+export function isWorkRunning(message: Message) {
+  if (message.role !== 'toolResult') return false
+  return message.executionStatus === undefined
+    ? Boolean(message.running)
+    : message.executionStatus === 'running'
 }
 
 export function getWorkActionTitle(message: Message) {
@@ -82,8 +92,9 @@ export function getWorkActionPreview(message: Message) {
 export function getWorkStatus(messages: Message[]) {
   const errors = messages.filter((message) => getWorkAttention(message) === 'error')
   const warnings = messages.filter((message) => getWorkAttention(message) === 'warn')
-  const runningCount = messages.filter(
-    (message) => message.role === 'toolResult' && message.running,
+  const runningCount = messages.filter(isWorkRunning).length
+  const pendingCount = messages.filter(
+    (message) => message.role === 'toolResult' && message.executionStatus === 'pending',
   ).length
   const toolCount = messages.filter(isToolCallMessage).length
   const entryCount = messages.length - toolCount
@@ -98,6 +109,7 @@ export function getWorkStatus(messages: Message[]) {
     entryCount > 0 ? `${entryCount} ${entryCount === 1 ? 'entry' : 'entries'}` : '',
     attentionStatus,
     runningCount > 0 ? `${runningCount} running` : '',
+    pendingCount > 0 ? `${pendingCount} pending` : '',
   ]
     .filter(Boolean)
     .join(' · ')

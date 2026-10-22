@@ -13,6 +13,8 @@ import {
   TimelineRowShell,
 } from './chat-timeline-row-chrome.js'
 import { isTurnRowCollapsible, type TimelineRow, type TimelineTurnItem } from './timeline-row.js'
+import type { BodyDisclosure } from './work-action.js'
+import type { WorkProjection } from './work-action-projection.js'
 import { WorkSegment } from './work-segment.js'
 
 type ChatTimelineRowProps = {
@@ -26,6 +28,9 @@ type ChatTimelineRowProps = {
   workObservedNowMs: number | undefined
   streamingWorkSegmentId: string | null
   expandedWorkSegmentIds: Record<string, boolean>
+  workProjections: Map<string, WorkProjection>
+  actionDisclosures: Record<string, BodyDisclosure>
+  onSetActionDisclosure: (id: string, disclosure: BodyDisclosure) => void
   onToggleRowCollapse: (rowId: string) => void
   onDisclosureChange: () => void
   onToggleWorkSegmentExpansion: (workspaceId: string) => void
@@ -189,6 +194,9 @@ export function ChatTimelineRow({
   workObservedNowMs,
   streamingWorkSegmentId,
   expandedWorkSegmentIds,
+  workProjections,
+  actionDisclosures,
+  onSetActionDisclosure,
   onToggleRowCollapse,
   onDisclosureChange,
   onToggleWorkSegmentExpansion,
@@ -196,12 +204,17 @@ export function ChatTimelineRow({
 }: ChatTimelineRowProps) {
   const renderTurnItem = (item: TimelineTurnItem) => {
     if (item.kind === 'work-group') {
+      const projection = workProjections.get(item.id)
+      if (!projection) throw new Error(`Work projection missing for ${item.id}`)
       return (
         <WorkSegment
           key={item.id}
           id={item.id}
           conversationId={conversationId}
           messages={item.messages}
+          projection={projection}
+          disclosures={actionDisclosures}
+          onSetDisclosure={onSetActionDisclosure}
           density={density}
           describeToolActivity={describeToolActivity}
           workObservedNowMs={workObservedNowMs}

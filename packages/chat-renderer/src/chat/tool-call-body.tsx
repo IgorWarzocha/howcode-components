@@ -158,6 +158,15 @@ export function ToolCallBadges({
 }) {
   const warningCount =
     message?.diagnostics?.filter((diagnostic) => diagnostic.severity === 'warn').length ?? 0
+  const status = message?.executionStatus
+  const executionLabel =
+    status === 'pending'
+      ? 'Pending'
+      : status === 'aborted'
+        ? 'Aborted'
+        : status === 'interrupted'
+          ? 'Interrupted'
+          : null
   return (
     <>
       {isError ? (
@@ -169,6 +178,11 @@ export function ToolCallBadges({
         </span>
       ) : null}
       {message ? <ToolDiffSummary message={message} /> : null}
+      {executionLabel ? (
+        <span className="thread-meta-text shrink-0 text-[color:var(--muted)]">
+          {executionLabel}
+        </span>
+      ) : null}
       {isRunning ? (
         <span className="thread-meta-text shrink-0 text-[color:var(--accent)]">Running</span>
       ) : null}

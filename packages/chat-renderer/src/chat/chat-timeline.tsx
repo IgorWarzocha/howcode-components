@@ -4,7 +4,10 @@ import { appTypeSmallClass } from '@howaboua/howcode-sdk/ui/typography-scale'
 import { cn } from '@howaboua/howcode-sdk/utils/cn'
 import { ArrowDownToLine, ListCollapse } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ConversationContent as InstalledConversationContent } from '../renderer-host.js'
+import {
+  ConversationContent as InstalledConversationContent,
+  useRendererHost,
+} from '../renderer-host.js'
 import { WORKSPACE_RAIL_GRID_CLASS, WORKSPACE_RAIL_ROOT_CLASS } from '../ui/layout.js'
 import { buildTimelineRows } from './buildTimelineRows.js'
 import { ChatFindBar } from './chat-find-bar.js'
@@ -17,6 +20,8 @@ import { reconcileCollapsedRowIds } from './reconcileCollapsedRowIds.js'
 import type { TimelineRow } from './timeline-row.js'
 import { useChatFindNavigation } from './useChatFindNavigation.js'
 import { useChatTimelineScroll } from './useChatTimelineScroll.js'
+import type { BodyDisclosure } from './work-action.js'
+import { projectTimelineWork } from './work-action-projection.js'
 import { useWorkObservedTime } from './work-elapsed.js'
 
 type ChatTimelineProps = {
@@ -48,9 +53,11 @@ export function ChatTimeline({
   onLoadAroundMessage,
 }: ChatTimelineProps) {
   const { density, describeToolActivity } = useChatPresentationSettings()
+  const { conversationRenderer } = useRendererHost()
   const workObservedNowMs = useWorkObservedTime(messages, hostObservedAtMs)
   const [collapsedRowIds, setCollapsedRowIds] = useState<Record<string, boolean>>({})
   const [expandedWorkSegmentIds, setExpandedWorkSegmentIds] = useState<Record<string, boolean>>({})
+  const [actionDisclosures, setActionDisclosures] = useState<Record<string, BodyDisclosure>>({})
   const containerRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const programmaticScrollFrameRef = useRef<number | null>(null)
@@ -67,6 +74,10 @@ export function ChatTimeline({
   const rows = useMemo<TimelineRow[]>(
     () => buildTimelineRows({ messages, previousMessageCount }),
     [messages, previousMessageCount],
+  )
+  const workProjections = useMemo(
+    () => projectTimelineWork(rows, conversationRenderer.describeTool),
+    [rows, conversationRenderer.describeTool],
   )
 
   const findRowStructureSignature = useMemo(
@@ -142,6 +153,7 @@ export function ChatTimeline({
   const handleFoldEverything = useCallback(() => {
     shouldStickToBottomRef.current = true
     setExpandedWorkSegmentIds({})
+    setActionDisclosures({})
     setCollapsedRowIds(
       foldableRows.reduce<Record<string, boolean>>((nextCollapsedRowIds, row) => {
         nextCollapsedRowIds[row.id] = true
@@ -169,6 +181,14 @@ export function ChatTimeline({
   )
 
   const handleDisclosureChange = stopFollowingBottom
+
+  const handleSetActionDisclosure = useCallback(
+    (id: string, disclosure: BodyDisclosure) => {
+      stopFollowingBottom()
+      setActionDisclosures((current) => ({ ...current, [id]: disclosure }))
+    },
+    [stopFollowingBottom],
+  )
 
   const handleToggleWorkSegmentExpansion = useCallback(
     (workspaceId: string) => {
@@ -205,6 +225,9 @@ export function ChatTimeline({
           workObservedNowMs={workObservedNowMs}
           streamingWorkSegmentId={streamingWorkSegmentId}
           expandedWorkSegmentIds={expandedWorkSegmentIds}
+          workProjections={workProjections}
+          actionDisclosures={actionDisclosures}
+          onSetActionDisclosure={handleSetActionDisclosure}
           onToggleRowCollapse={handleToggleRowCollapse}
           onDisclosureChange={handleDisclosureChange}
           onToggleWorkSegmentExpansion={handleToggleWorkSegmentExpansion}
@@ -220,6 +243,9 @@ export function ChatTimeline({
       activeFindMessageId,
       effectiveCollapsedRowIds,
       expandedWorkSegmentIds,
+      workProjections,
+      actionDisclosures,
+      handleSetActionDisclosure,
       findQuery,
       handleJumpToEarlierMessages,
       handleToggleRowCollapse,

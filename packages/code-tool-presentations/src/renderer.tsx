@@ -7,10 +7,12 @@ import type {
 import type { ToolResultMessage } from '@howaboua/howcode-sdk/chat-renderer'
 import type { PluginRendererContribution } from '@howaboua/howcode-sdk/plugins'
 import type {
+  ToolPresentationContribution,
   ToolPresentationContributions,
   ToolPresentationProps,
 } from '@howaboua/howcode-sdk/tool-renderer'
 import './style.css'
+import { forwardExecutionCalls } from './forwarded-calls'
 import { describeShellActivity } from './shell-activity'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -19,7 +21,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function commandInput(message: ToolResultMessage): Pick<BashToolInput, 'command'> | null {
   const input = message.rawArgs
-  return isRecord(input) && typeof input.command === 'string' ? { command: input.command } : null
+  if (!isRecord(input)) return null
+  const command = message.toolName === 'exec_command' ? input.cmd : input.command
+  return typeof command === 'string' ? { command } : null
 }
 
 function fileInput(message: ToolResultMessage): Pick<ReadToolInput, 'path'> | null {
@@ -38,6 +42,34 @@ function editDiff(message: ToolResultMessage): Pick<EditToolDetails, 'diff'> | n
   return isRecord(message.details) && typeof message.details.diff === 'string'
     ? { diff: message.details.diff }
     : null
+}
+
+function codeInput(message: ToolResultMessage): string | null {
+  const input = message.rawArgs
+  if (typeof input === 'string') return input
+  return isRecord(input) && typeof input.code === 'string' ? input.code : null
+}
+
+function CodeResult({ message }: ToolPresentationProps) {
+  const code = codeInput(message)
+  return (
+    <div className="code-tool-result">
+      {code === null ? null : <pre className="code-tool-source">{code}</pre>}
+      <Output message={message} />
+    </div>
+  )
+}
+
+function ShellSessionResult({ message }: ToolPresentationProps) {
+  const input = message.rawArgs
+  return (
+    <div className="code-tool-result">
+      {isRecord(input) && typeof input.chars === 'string' && input.chars ? (
+        <pre className="code-tool-source">{input.chars}</pre>
+      ) : null}
+      <Output message={message} />
+    </div>
+  )
 }
 
 function Output({ message }: { message: ToolResultMessage }) {
@@ -112,18 +144,51 @@ function EditResult({ message }: ToolPresentationProps) {
   )
 }
 
+const shellPresentation = {
+  summarize(message) {
+    const input = commandInput(message)
+    return input
+      ? {
+          title: input.command.trim().split('\n', 1)[0] || 'Shell command',
+          activityTitle: describeShellActivity(input.command),
+        }
+      : null
+  },
+  Content: ShellResult,
+} satisfies ToolPresentationContribution
+
 const toolPresentations = {
-  bash: {
+  bash: shellPresentation,
+  exec_command: shellPresentation,
+  write_stdin: {
     summarize(message) {
-      const input = commandInput(message)
-      return input
-        ? {
-            title: input.command.trim().split('\n', 1)[0] || 'Shell command',
-            activityTitle: describeShellActivity(input.command),
-          }
+      const input = message.rawArgs
+      if (!isRecord(input) || typeof input.session_id !== 'number') return null
+      return {
+        title: `${input.chars ? 'Send input to' : 'Poll'} shell session ${input.session_id}`,
+      }
+    },
+    Content: ShellSessionResult,
+  },
+  exec: {
+    summarize(message) {
+      return codeInput(message) !== null ||
+        (isRecord(message.details) && 'forwardedToolCalls' in message.details)
+        ? { title: 'Code', activityTitle: 'Ran code' }
         : null
     },
-    Content: ShellResult,
+    forwardCalls: forwardExecutionCalls,
+    Content: CodeResult,
+  },
+  wait: {
+    summarize(message) {
+      const input = message.rawArgs
+      return isRecord(input) && typeof input.cell_id === 'string'
+        ? { title: `${input.terminate ? 'Stop' : 'Wait for'} code cell ${input.cell_id}` }
+        : null
+    },
+    forwardCalls: forwardExecutionCalls,
+    Content: CodeResult,
   },
   read: {
     summarize(message) {
