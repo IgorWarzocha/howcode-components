@@ -43,7 +43,7 @@ function WorkActionHeader({
   previewing: boolean
   density: ToolDensity
 }) {
-  const quiet = density === 'compact' && !bodyVisible
+  const quiet = density === 'compact'
   return (
     <>
       <span className="grid min-w-0 flex-1 gap-0.5">
@@ -130,7 +130,7 @@ export function WorkAction({
       data-message-id={nativeMessageId ?? undefined}
       className={cn(
         'thread-work-action min-w-0',
-        bodyVisible && isToolCallMessage(message) && 'thread-work-action--surface',
+        isToolCallMessage(message) && 'thread-work-action--tool',
       )}
     >
       <ExpandablePanel
