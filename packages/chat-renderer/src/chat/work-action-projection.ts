@@ -7,6 +7,7 @@ import type { TimelineRow, TimelineTurnItem } from './timeline-row.js'
 import { getWorkAttention } from './work-activity.js'
 
 export type ProjectedWorkAction = {
+  kind: 'action'
   message: Message
   presentation: ToolPresentationResolution | null
   nativeMessageId: string | null
@@ -14,6 +15,7 @@ export type ProjectedWorkAction = {
 }
 
 export type WorkExecution = {
+  kind: 'execution'
   message: Extract<Message, { role: 'toolResult' }>
   presentation: ToolPresentationResolution
   omittedCalls: number
@@ -32,6 +34,7 @@ function appendForwardedCalls(
 ) {
   for (const child of calls) {
     const action: ProjectedWorkAction = {
+      kind: 'action',
       message: child,
       presentation: describeTool?.(child) ?? null,
       nativeMessageId: null,
@@ -65,9 +68,15 @@ function projectWorkGroup(
       forwarding.calls.length > 0
     ) {
       appendForwardedCalls(forwarding.calls, actions, positions, describeTool)
-      executions.push({ message, presentation, omittedCalls: forwarding.omittedCalls })
+      executions.push({
+        kind: 'execution',
+        message,
+        presentation,
+        omittedCalls: forwarding.omittedCalls,
+      })
     } else {
       actions.push({
+        kind: 'action',
         message,
         presentation,
         nativeMessageId: message.id,

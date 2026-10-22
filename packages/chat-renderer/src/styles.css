@@ -130,6 +130,69 @@
   padding-block-start: 0.25rem;
 }
 
+.thread-execution-surface {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--code-block-bg);
+  color: var(--code-block-text);
+}
+
+.thread-execution-viewport {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.thread-execution-trace {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.thread-execution-trace + .thread-execution-trace {
+  border-block-start: 1px solid var(--border-strong);
+}
+
+.thread-execution-trace-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--code-block-header-bg);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.thread-execution-part,
+.thread-execution-notices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.5rem;
+  border-block-start: 1px solid var(--border);
+  padding: 0.625rem 0.75rem;
+}
+
+.thread-execution-input {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: pre;
+}
+
+.thread-execution-output {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+  gap: 0.5rem;
+}
+
 .thread-tool-body--preview {
   max-height: 12rem;
   overflow: hidden;
@@ -167,4 +230,12 @@
   font-family: var(--font-mono, monospace);
   font-size: 13px;
   line-height: 1.6;
+}
+
+.thread-execution-output .thread-code {
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }

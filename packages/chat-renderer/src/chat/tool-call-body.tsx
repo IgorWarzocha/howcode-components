@@ -67,6 +67,37 @@ export function ToolDiagnostics({
   )
 }
 
+export function ToolResultOutput({
+  message,
+}: {
+  message: Extract<Message, { role: 'toolResult' }>
+}) {
+  return (
+    <>
+      {getParagraphRenderItems(message.content).map(({ key, paragraph }) => (
+        <p
+          key={key}
+          className="thread-code m-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
+        >
+          {paragraph}
+        </p>
+      ))}
+      {message.images && message.images.length > 0 ? (
+        <div className="grid min-w-0 gap-2">
+          {message.images.map((image) => (
+            <img
+              key={image.src}
+              src={image.src}
+              alt={image.alt}
+              className="max-h-[420px] max-w-full rounded-lg border border-[rgba(169,178,215,0.12)] bg-[rgba(255,255,255,0.03)] object-contain"
+            />
+          ))}
+        </div>
+      ) : null}
+    </>
+  )
+}
+
 export function ToolCallBody({
   message,
   previewing = false,
@@ -90,26 +121,7 @@ export function ToolCallBody({
         }
       >
         <ToolDiffBlock message={message} />
-        {getParagraphRenderItems(message.content).map(({ key, paragraph }) => (
-          <p
-            key={key}
-            className="thread-code m-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
-          >
-            {paragraph}
-          </p>
-        ))}
-        {message.images && message.images.length > 0 ? (
-          <div className="grid min-w-0 gap-2">
-            {message.images.map((image) => (
-              <img
-                key={image.src}
-                src={image.src}
-                alt={image.alt}
-                className="max-h-[420px] max-w-full rounded-lg border border-[rgba(169,178,215,0.12)] bg-[rgba(255,255,255,0.03)] object-contain"
-              />
-            ))}
-          </div>
-        ) : null}
+        <ToolResultOutput message={message} />
         {message.args && !previewing ? (
           <ToolArguments
             args={message.args}

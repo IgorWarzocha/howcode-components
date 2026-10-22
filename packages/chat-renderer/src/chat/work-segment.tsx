@@ -100,6 +100,8 @@ export function WorkSegment({
   const { actions, executions, attentionActions, statusMessages, hasOmissions } = projection
   const groupExpanded = expanded || findWithin
   const compact = density === 'compact'
+  const detailsDisclosureId = `work-details:${id}`
+  const detailsExpanded = disclosures[detailsDisclosureId] === 'expanded'
 
   return (
     <div className="thread-work-segment min-w-0" data-work-segment-id={id}>
@@ -150,23 +152,18 @@ export function WorkSegment({
               </Fragment>
             )
           })}
-          {executions.map((execution) => {
-            const disclosureId = getWorkDisclosureId(execution.message)
-            const executionExpanded = disclosures[disclosureId] === 'expanded'
-            return (
-              <WorkExecutionDetails
-                key={disclosureId}
-                execution={execution}
-                density={density}
-                expanded={executionExpanded}
-                findActive={execution.message.id === activeFindMessageId}
-                findQuery={findQuery}
-                onToggle={() => {
-                  onSetDisclosure(disclosureId, executionExpanded ? 'collapsed' : 'expanded')
-                }}
-              />
-            )
-          })}
+          {executions.length > 0 ? (
+            <WorkExecutionDetails
+              id={id}
+              executions={executions}
+              expanded={detailsExpanded}
+              activeFindMessageId={activeFindMessageId}
+              findQuery={findQuery}
+              onToggle={() =>
+                onSetDisclosure(detailsDisclosureId, detailsExpanded ? 'collapsed' : 'expanded')
+              }
+            />
+          ) : null}
         </div>
       </ExpandablePanel>
       {!groupExpanded && hasOmissions ? (
@@ -176,7 +173,7 @@ export function WorkSegment({
       ) : null}
       {groupExpanded
         ? null
-        : attentionActions.map(({ message, presentation }) => (
+        : attentionActions.map(({ message, presentation, kind }) => (
             <button
               key={getWorkDisclosureId(message)}
               type="button"
@@ -190,7 +187,10 @@ export function WorkSegment({
               )}
               onClick={() => {
                 onToggleGroupExpanded()
-                onSetDisclosure(getWorkDisclosureId(message), 'expanded')
+                onSetDisclosure(
+                  kind === 'execution' ? detailsDisclosureId : getWorkDisclosureId(message),
+                  'expanded',
+                )
               }}
             >
               <span className="min-w-0 truncate">
