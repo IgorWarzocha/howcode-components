@@ -1,5 +1,5 @@
 import type { CodeViewItem, CodeViewLineSelection, SelectedLineRange } from '@pierre/diffs'
-import type { DiffLineAnnotation } from '@pierre/diffs/react'
+import type { CodeViewAnnotationArgs } from '@pierre/diffs/react'
 import { useCallback, useMemo } from 'react'
 import { ChangeReviewAction } from './change-review-action.js'
 import { type ChangeReviewTarget, getChangeRejectionTarget } from './change-review-model.js'
@@ -51,13 +51,10 @@ export function usePierreReviewCodeView({
   )
 
   const renderAnnotation = useCallback(
-    (
-      annotation: DiffLineAnnotation<GitOpsAnnotationMetadata>,
-      item: CodeViewItem<GitOpsAnnotationMetadata>,
-    ) => {
+    (...[annotation, _file, item]: CodeViewAnnotationArgs<GitOpsAnnotationMetadata>) => {
+      if (item.type !== 'diff' || !('side' in annotation)) return null
       const metadata = annotation.metadata.gitOps
       if (metadata.kind === 'change-action') {
-        if (item.type !== 'diff') return null
         const target = { fileKey: metadata.fileKey, hunkIndex: metadata.hunkIndex }
         const identity = fileIdentityByKey.get(item.id)
         if (!identity) return null

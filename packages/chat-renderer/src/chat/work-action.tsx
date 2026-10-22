@@ -32,6 +32,7 @@ function WorkActionHeader({
   hasBody,
   bodyVisible,
   previewing,
+  density,
 }: {
   message: Message
   title: string
@@ -39,14 +40,22 @@ function WorkActionHeader({
   hasBody: boolean
   bodyVisible: boolean
   previewing: boolean
+  density: ToolDensity
 }) {
+  const quiet = density === 'compact' && !bodyVisible
   return (
     <>
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <span title={title} className="truncate text-[color:var(--text)]">
+        <span
+          title={title}
+          className={cn(
+            'truncate',
+            quiet ? 'thread-meta-text text-[color:var(--muted)]' : 'text-[color:var(--text)]',
+          )}
+        >
           {title}
         </span>
-        {preview && preview !== title ? (
+        {!quiet && preview && preview !== title ? (
           <span className="thread-meta-text truncate text-[color:var(--muted)]">{preview}</span>
         ) : null}
       </span>
@@ -141,6 +150,7 @@ export function WorkAction({
             hasBody={hasBody}
             bodyVisible={bodyVisible}
             previewing={previewing}
+            density={density}
           />
         }
       >

@@ -60,14 +60,6 @@ export function getWorkActionPreview(message: Message) {
   return message.content[0] ?? ''
 }
 
-export function getActivitySummary(titles: string[]) {
-  const counts = new Map<string, number>()
-  for (const title of titles) {
-    counts.set(title, (counts.get(title) ?? 0) + 1)
-  }
-  return [...counts].map(([title, count]) => `${title} × ${count}`).join(' · ')
-}
-
 export function getWorkStatus(messages: Message[]) {
   const errors = messages.filter((message) => getWorkAttention(message) === 'error')
   const warnings = messages.filter((message) => getWorkAttention(message) === 'warn')
@@ -77,14 +69,19 @@ export function getWorkStatus(messages: Message[]) {
   ).length
   const toolCount = messages.filter(isToolCallMessage).length
   const entryCount = messages.length - toolCount
+  const attentionStatus = [
+    errors.length > 0 ? `${errors.length} with errors` : '',
+    warnings.length > 0 ? `${warnings.length} with warnings` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const status = [
     toolCount > 0 ? `${toolCount} ${toolCount === 1 ? 'action' : 'actions'}` : '',
     entryCount > 0 ? `${entryCount} ${entryCount === 1 ? 'entry' : 'entries'}` : '',
-    errors.length > 0 ? `${errors.length} with errors` : '',
-    warnings.length > 0 ? `${warnings.length} with warnings` : '',
+    attentionStatus,
     runningCount > 0 ? `${runningCount} running` : '',
   ]
     .filter(Boolean)
     .join(' · ')
-  return { errors, attentionMessages, runningCount, status }
+  return { errors, attentionMessages, runningCount, attentionStatus, status }
 }

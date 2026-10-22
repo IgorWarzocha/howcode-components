@@ -26,7 +26,7 @@
   "dependencies": {
     "@howaboua/pi-durable-git": "0.1.0",
     "@howaboua/pi-durable-ui": "0.1.0",
-    "@pierre/diffs": "1.4.3",
+    "@pierre/diffs": "1.6.1",
     "@pierre/trees": "1.0.0-beta.6",
     "@tanstack/react-query": "5.103.1",
     "lucide-react": "1.47.0",

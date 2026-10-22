@@ -14,7 +14,7 @@ import { ChatTimelineRow } from './chat-timeline-row.js'
 import { buildChatTimelineState } from './chat-timeline-state.js'
 import { reconcileCollapsedRowIds } from './reconcileCollapsedRowIds.js'
 import type { TimelineRow } from './timeline-row.js'
-import { ToolDensityControl, useToolDensity } from './tool-density.js'
+import { useToolDensity } from './tool-density.js'
 import { useChatFindNavigation } from './useChatFindNavigation.js'
 import { useChatTimelineScroll } from './useChatTimelineScroll.js'
 
@@ -44,7 +44,7 @@ export function ChatTimeline({
   onLoadEarlierMessages,
   onLoadAroundMessage,
 }: ChatTimelineProps) {
-  const { density, changeDensity, storageError } = useToolDensity()
+  const { density } = useToolDensity()
   const [collapsedRowIds, setCollapsedRowIds] = useState<Record<string, boolean>>({})
   const [expandedWorkSegmentIds, setExpandedWorkSegmentIds] = useState<Record<string, boolean>>({})
   const containerRef = useRef<HTMLDivElement>(null)
@@ -258,11 +258,6 @@ export function ChatTimeline({
                 : undefined
             }
           >
-            <ToolDensityControl
-              density={density}
-              onChange={changeDensity}
-              storageError={storageError}
-            />
             <div className="grid min-w-0 gap-3">{rows.map(renderRow)}</div>
             {conversationId ? (
               <InstalledConversationContent conversationId={conversationId} />
