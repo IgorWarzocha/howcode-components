@@ -15,6 +15,8 @@ import './style.css'
 import { forwardExecutionCalls } from './forwarded-calls'
 import { describeShellActivity } from './shell-activity'
 
+const pathSeparator = /[\\/]/
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -193,7 +195,13 @@ const toolPresentations = {
   read: {
     summarize(message) {
       const input = fileInput(message)
-      return input ? { title: `Read ${input.path}` } : null
+      if (!input) return null
+      const parts = input.path.split(pathSeparator)
+      const skillName = parts.at(-1) === 'SKILL.md' ? parts.at(-2) : undefined
+      return {
+        title: `Read ${input.path}`,
+        ...(skillName ? { activityTitle: `Read a skill · ${skillName}` } : {}),
+      }
     },
     Content: ReadResult,
   },

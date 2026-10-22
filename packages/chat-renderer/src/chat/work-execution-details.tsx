@@ -47,7 +47,7 @@ export function WorkExecutionDetails({
         bodyClassName="min-w-0 max-w-full py-2"
         header={
           <>
-            <span className="min-w-0 flex-1 truncate">Execution details · {message.toolName}</span>
+            <span className="min-w-0 flex-1 truncate">Details</span>
             <ToolCallBadges
               message={message}
               isError={getWorkAttention(message) === 'error'}
