@@ -17,6 +17,30 @@ export function ForwardedCallOmissions({ count }: { count: number }) {
   )
 }
 
+export function WorkExecutionStatus({ execution }: { execution: WorkExecution }) {
+  const { message, omittedCalls } = execution
+  const attention = getWorkAttention(message)
+  const running = isWorkRunning(message)
+  const visible =
+    attention !== null ||
+    running ||
+    message.executionStatus === 'pending' ||
+    (message.diagnostics?.length ?? 0) > 0 ||
+    omittedCalls > 0
+  return (
+    <div data-message-id={message.id} className={visible ? 'grid min-w-0 gap-1 py-1' : 'min-w-0'}>
+      {visible ? (
+        <div className="thread-meta-text flex min-w-0 items-center gap-2 text-[color:var(--muted)]">
+          <span>{message.toolName}</span>
+          <ToolCallBadges message={message} isError={attention === 'error'} isRunning={running} />
+        </div>
+      ) : null}
+      <ToolDiagnostics message={message} />
+      <ForwardedCallOmissions count={omittedCalls} />
+    </div>
+  )
+}
+
 function ExecutionTrace({
   execution,
   index,

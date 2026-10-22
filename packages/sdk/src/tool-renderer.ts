@@ -2,9 +2,18 @@ import type { ComponentType } from 'react'
 import type { ToolResultMessage } from './chat-renderer.js'
 import type { PluginRendererHost } from './plugins.js'
 
+/** A provider-owned unit count for grouping adjacent activities, never a guessed file count. */
+export type ToolActivityGroup = {
+  key: string
+  verb: string
+  pluralNoun: string
+  count: number
+}
+
 export type ToolPresentationSummary = {
   title: string
   activityTitle?: string
+  activityGroup?: ToolActivityGroup
   description?: string
 }
 export type ToolPresentationProps = {
@@ -61,6 +70,25 @@ const executionStatuses: readonly NonNullable<ToolResultMessage['executionStatus
   'aborted',
   'interrupted',
 ]
+
+export function isToolActivityGroup(value: unknown): value is ToolActivityGroup {
+  if (!value || typeof value !== 'object') return false
+  return (
+    'key' in value &&
+    typeof value.key === 'string' &&
+    Boolean(value.key.trim()) &&
+    'verb' in value &&
+    typeof value.verb === 'string' &&
+    Boolean(value.verb.trim()) &&
+    'pluralNoun' in value &&
+    typeof value.pluralNoun === 'string' &&
+    Boolean(value.pluralNoun.trim()) &&
+    'count' in value &&
+    typeof value.count === 'number' &&
+    Number.isSafeInteger(value.count) &&
+    value.count > 0
+  )
+}
 
 function isForwardedMessage(value: unknown): value is ForwardedToolMessage {
   if (!value || typeof value !== 'object') return false

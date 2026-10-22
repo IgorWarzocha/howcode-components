@@ -7,15 +7,21 @@ import { chatDisclosureRowClass } from '../ui/classes.js'
 import type { ToolDensity } from './chat-presentation-settings.js'
 import { getWorkDisclosureId } from './timeline-row.js'
 import { type BodyDisclosure, WorkAction } from './work-action.js'
-import type { WorkProjection } from './work-action-projection.js'
+import type { ProjectedWorkAction, WorkProjection } from './work-action-projection.js'
 import {
   getWorkActionLabel,
   getWorkActionPreview,
   getWorkAttention,
   getWorkStatus,
 } from './work-activity.js'
+import { WorkActivityGroup } from './work-activity-group.js'
+import { activityRunForCall, groupWorkActivities } from './work-activity-groups.js'
 import { WorkElapsed } from './work-elapsed.js'
-import { ForwardedCallOmissions, WorkExecutionDetails } from './work-execution-details.js'
+import {
+  ForwardedCallOmissions,
+  WorkExecutionDetails,
+  WorkExecutionStatus,
+} from './work-execution-details.js'
 
 type WorkSegmentProps = {
   id: string
@@ -102,6 +108,49 @@ export function WorkSegment({
   const compact = density === 'compact'
   const detailsDisclosureId = `work-details:${id}`
   const detailsExpanded = disclosures[detailsDisclosureId] === 'expanded'
+  const activityRows = groupWorkActivities(actions, density, describeToolActivity, hasOmissions)
+  const renderAction = ({
+    message,
+    nativeMessageId,
+    presentation,
+    omittedCalls,
+  }: ProjectedWorkAction) => {
+    const disclosureId = getWorkDisclosureId(message)
+    const disclosure =
+      disclosures[disclosureId] ?? (density === 'detailed' ? 'preview' : 'collapsed')
+    return (
+      <Fragment key={disclosureId}>
+        <WorkAction
+          message={message}
+          nativeMessageId={nativeMessageId}
+          presentation={presentation}
+          conversationId={conversationId}
+          density={density}
+          describeToolActivity={describeToolActivity}
+          disclosure={disclosure}
+          findActive={activeFindMessageId !== null && nativeMessageId === activeFindMessageId}
+          findQuery={findQuery}
+          onInteract={onDisclosureChange}
+          onToggle={() => onSetDisclosure(disclosureId, nextDisclosure(disclosure, density))}
+        />
+        <ForwardedCallOmissions count={omittedCalls} />
+      </Fragment>
+    )
+  }
+  const openAttention = (
+    message: Message,
+    kind: WorkProjection['attentionActions'][number]['kind'],
+  ) => {
+    onToggleGroupExpanded()
+    if (kind === 'action') {
+      const actionId = getWorkDisclosureId(message)
+      const owningGroup = activityRunForCall(activityRows, actionId)
+      if (owningGroup) onSetDisclosure(owningGroup.id, 'expanded')
+      onSetDisclosure(actionId, 'expanded')
+    } else if (!compact) {
+      onSetDisclosure(detailsDisclosureId, 'expanded')
+    }
+  }
 
   return (
     <div className="thread-work-segment min-w-0" data-work-segment-id={id}>
@@ -125,34 +174,28 @@ export function WorkSegment({
         }
       >
         <div className={cn('thread-work-actions', compact && 'thread-work-actions--compact')}>
-          {actions.map(({ message, nativeMessageId, presentation, omittedCalls }) => {
-            const disclosureId = getWorkDisclosureId(message)
-            const disclosure =
-              disclosures[disclosureId] ?? (density === 'detailed' ? 'preview' : 'collapsed')
-            return (
-              <Fragment key={disclosureId}>
-                <WorkAction
-                  message={message}
-                  nativeMessageId={nativeMessageId}
-                  presentation={presentation}
-                  conversationId={conversationId}
-                  density={density}
-                  describeToolActivity={describeToolActivity}
-                  disclosure={disclosure}
-                  findActive={
-                    activeFindMessageId !== null && nativeMessageId === activeFindMessageId
-                  }
-                  findQuery={findQuery}
-                  onInteract={onDisclosureChange}
-                  onToggle={() => {
-                    onSetDisclosure(disclosureId, nextDisclosure(disclosure, density))
-                  }}
-                />
-                <ForwardedCallOmissions count={omittedCalls} />
-              </Fragment>
-            )
-          })}
-          {executions.length > 0 ? (
+          {activityRows.map((row) =>
+            row.kind === 'activity-group' ? (
+              <WorkActivityGroup
+                key={row.id}
+                group={row}
+                disclosures={disclosures}
+                activeFindMessageId={activeFindMessageId}
+                onSetDisclosure={onSetDisclosure}
+                renderAction={renderAction}
+              />
+            ) : (
+              renderAction(row)
+            ),
+          )}
+          {compact ? (
+            executions.map((execution) => (
+              <WorkExecutionStatus
+                key={getWorkDisclosureId(execution.message)}
+                execution={execution}
+              />
+            ))
+          ) : executions.length > 0 ? (
             <WorkExecutionDetails
               id={id}
               executions={executions}
@@ -185,13 +228,7 @@ export function WorkSegment({
                   ? 'text-[color:var(--danger)]'
                   : 'text-[color:var(--warning)]',
               )}
-              onClick={() => {
-                onToggleGroupExpanded()
-                onSetDisclosure(
-                  kind === 'execution' ? detailsDisclosureId : getWorkDisclosureId(message),
-                  'expanded',
-                )
-              }}
+              onClick={() => openAttention(message, kind)}
             >
               <span className="min-w-0 truncate">
                 {getWorkAttention(message) === 'error' ? 'Error' : 'Warning'} ·{' '}

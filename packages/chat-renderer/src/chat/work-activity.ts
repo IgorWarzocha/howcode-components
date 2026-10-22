@@ -113,5 +113,5 @@ export function getWorkStatus(messages: Message[]) {
   ]
     .filter(Boolean)
     .join(' · ')
-  return { errors, runningCount, attentionStatus, status }
+  return { errors, runningCount, pendingCount, attentionStatus, status }
 }

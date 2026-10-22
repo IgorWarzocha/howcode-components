@@ -13,9 +13,8 @@ import type {
 } from '@howaboua/howcode-sdk/tool-renderer'
 import './style.css'
 import { forwardExecutionCalls } from './forwarded-calls'
+import { describeReadTargets } from './read-activity'
 import { describeShellActivity } from './shell-activity'
-
-const pathSeparator = /[\\/]/
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -152,7 +151,7 @@ const shellPresentation = {
     return input
       ? {
           title: input.command.trim().split('\n', 1)[0] || 'Shell command',
-          activityTitle: describeShellActivity(input.command),
+          ...describeShellActivity(input.command),
         }
       : null
   },
@@ -196,11 +195,9 @@ const toolPresentations = {
     summarize(message) {
       const input = fileInput(message)
       if (!input) return null
-      const parts = input.path.split(pathSeparator)
-      const skillName = parts.at(-1) === 'SKILL.md' ? parts.at(-2) : undefined
       return {
         title: `Read ${input.path}`,
-        ...(skillName ? { activityTitle: `Read a skill · ${skillName}` } : {}),
+        ...describeReadTargets([input.path]),
       }
     },
     Content: ReadResult,
