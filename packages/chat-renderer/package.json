@@ -23,5 +23,15 @@
   },
   "howcode": {
     "renderer": "./renderer"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IgorWarzocha/howcode-components.git",
+    "directory": "packages/chat-renderer"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   }
 }

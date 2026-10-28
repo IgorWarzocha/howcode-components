@@ -5,24 +5,26 @@
     "packages/*"
   ],
   "overrides": {
-    "@howaboua/pi-durable-context": "file:../pi-durable-components/dist/howaboua-pi-durable-context-0.7.1-93a446a0.tgz",
-    "@howaboua/pi-durable-gippity-voice": "file:../pi-durable-components/dist/parity-closure/howaboua-pi-durable-gippity-voice-0.5.0-6a94b242.tgz",
-    "@howaboua/pi-durable-grok-voice": "file:../pi-durable-components/dist/howaboua-pi-durable-grok-voice-0.5.0-6044790e.tgz",
-    "@howaboua/pi-durable-agents": "file:../pi-durable-components/dist/howaboua-pi-durable-agents-0.7.0-adc9be6c.tgz",
-    "@howaboua/pi-durable-board": "file:../pi-durable-components/dist/parity-final-candidates/howaboua-pi-durable-board-0.2.1-7103c730.tgz",
-    "@howaboua/pi-durable-pulses": "file:../pi-durable-components/dist/howaboua-pi-durable-pulses-0.1.0-d7950d99.tgz",
-    "@howaboua/pi-durable-ui": "file:../pi-durable-components/dist/pierre-ui-upgrade/howaboua-pi-durable-ui-0.1.0-839dbfaf.tgz",
-    "@howaboua/pi-durable-git": "file:../pi-durable-components/dist/howaboua-pi-durable-git-0.1.0-820d78f6.tgz",
-    "@howaboua/pi-durable-dictation": "file:../pi-durable-components/dist/dictation-config/howaboua-pi-durable-dictation-0.1.0-49e24ca7.tgz",
-    "@howaboua/pi-durable-notebook": "file:../pi-durable-components/dist/notebook-retention/howaboua-pi-durable-notebook-0.7.1-a3e2a68f.tgz"
+    "@howaboua/pi-durable-context": "https://github.com/IgorWarzocha/pi-durable-components/releases/download/v0.9.0/howaboua-pi-durable-context-0.9.0.tgz",
+    "@howaboua/pi-durable-gippity-voice": "https://github.com/IgorWarzocha/pi-durable-components/releases/download/v0.9.0/howaboua-pi-durable-gippity-voice-0.9.0.tgz",
+    "@howaboua/pi-durable-grok-voice": "https://github.com/IgorWarzocha/pi-durable-components/releases/download/v0.9.0/howaboua-pi-durable-grok-voice-0.9.0.tgz",
+    "@howaboua/pi-durable-agents": "https://github.com/IgorWarzocha/pi-durable-components/releases/download/v0.9.0/howaboua-pi-durable-agents-0.9.0.tgz",
+    "@howaboua/pi-durable-board": "https://github.com/IgorWarzocha/pi-durable-components/releases/download/v0.9.0/howaboua-pi-durable-board-0.9.0.tgz",
+    "@howaboua/pi-durable-pulses": "https://github.com/IgorWarzocha/pi-durable-components/releases/download/v0.9.0/howaboua-pi-durable-pulses-0.9.0.tgz",
+    "@howaboua/pi-durable-ui": "https://github.com/IgorWarzocha/pi-durable-components/releases/download/v0.9.0/howaboua-pi-durable-ui-0.9.0.tgz",
+    "@howaboua/pi-durable-git": "https://github.com/IgorWarzocha/pi-durable-components/releases/download/v0.9.0/howaboua-pi-durable-git-0.9.0.tgz",
+    "@howaboua/pi-durable-dictation": "https://github.com/IgorWarzocha/pi-durable-components/releases/download/v0.9.0/howaboua-pi-durable-dictation-0.9.0.tgz",
+    "@howaboua/pi-durable-notebook": "https://github.com/IgorWarzocha/pi-durable-components/releases/download/v0.9.0/howaboua-pi-durable-notebook-0.9.0.tgz"
   },
   "scripts": {
     "build": "bun scripts/build.ts",
-    "check": "tsc --build && tsc --noEmit -p dev/git/tsconfig.json",
+    "check": "tsc --build && tsc --noEmit -p dev/git/tsconfig.json && tsc -p scripts/tsconfig.json",
     "pack": "bun run build && bun scripts/pack.ts",
     "lint": "biome check --error-on-warnings .",
     "dev:git": "bun dev/git/start.ts",
-    "build:git-harness": "bun run check && vite build --config dev/git/vite.config.mts"
+    "build:git-harness": "bun run check && vite build --config dev/git/vite.config.mts",
+    "release:check": "bun scripts/release.ts preflight",
+    "release:dry-run": "bun scripts/release.ts dry-run"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.14",
@@ -41,5 +43,6 @@
     "typescript": "^7.0.2",
     "vite": "8.3.4"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "packageManager": "bun@1.4.4"
 }

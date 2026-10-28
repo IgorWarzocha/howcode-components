@@ -32,5 +32,14 @@
   "howcode": {
     "renderer": "./renderer",
     "service": "./service"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IgorWarzocha/howcode-components.git",
+    "directory": "packages/context-inspector"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   }
 }

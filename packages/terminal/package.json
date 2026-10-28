@@ -58,5 +58,15 @@
   "howcode": {
     "renderer": "./renderer",
     "service": "./service/plugin"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IgorWarzocha/howcode-components.git",
+    "directory": "packages/terminal"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   }
 }

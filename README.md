@@ -10,6 +10,8 @@ bun run pack
 
 Packages ship JavaScript and declarations, not aliases to Howcode source. Service contributions run under stock Node; renderer contributions use the consuming app's React instance and stylesheet tokens.
 
+For release preparation, bootstrap requirements and the manual GitHub Actions workflow, see [Publishing components](PUBLISHING.md).
+
 ## Plugin registration
 
 A plugin declares public contribution exports in its `package.json`:
@@ -31,7 +33,7 @@ Install ordinary components with `howcode install <package-source>`. Their publi
 
 Linked Durable dependencies resolve and load from that same installed package tree. There is no second package installation or global Pi settings change. Actual Extension exports join the app registry; SDK libraries load without inventing extensions. Persisted agent-tool choices remain separate from UI presentation.
 
-The current development packages use local, unpublished Durable tarballs. After packing, copy each tarball to a filename suffixed with its first eight SHA-256 characters and update Howcode's dependency and override references before `bun install`. The new filenames prevent Bun from reusing stale same-version contents; these local references are not release dependencies.
+Development overrides resolve Portable `0.9.0` from its verified GitHub release tarballs. Packed components declare ordinary registry dependencies. Until those dependencies and the components are published on npm, use the content-hashed tarballs from `dist/artifacts.json` in Howcode's dependency and override references before `bun install`. The filenames prevent Bun from reusing stale same-version contents. These local references are not release dependencies.
 
 ## Installation assistant
 

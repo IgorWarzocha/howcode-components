@@ -25,6 +25,7 @@ const compiler = Bun.spawn(['bun', 'x', 'tsc', '--build', '--force'], {
 })
 if ((await compiler.exited) !== 0) throw new Error('Package compilation failed.')
 for (const directory of packages) {
+  await cp('LICENSE', join(directory, 'dist', 'LICENSE'))
   const root = join(directory, 'src')
   for (const file of await cssAssets(root)) {
     const output = join(directory, 'dist', relative(root, file))

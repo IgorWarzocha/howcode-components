@@ -12,7 +12,7 @@
     }
   },
   "dependencies": {
-    "@howaboua/pi-durable-context": "0.7.1"
+    "@howaboua/pi-durable-context": "0.9.0"
   },
   "peerDependencies": {
     "@howaboua/howcode-sdk": "0.1.0"
@@ -25,5 +25,15 @@
     "durable": [
       "@howaboua/pi-durable-context"
     ]
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IgorWarzocha/howcode-components.git",
+    "directory": "packages/context"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   }
 }

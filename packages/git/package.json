@@ -24,8 +24,8 @@
     }
   },
   "dependencies": {
-    "@howaboua/pi-durable-git": "0.1.0",
-    "@howaboua/pi-durable-ui": "0.1.0",
+    "@howaboua/pi-durable-git": "0.9.0",
+    "@howaboua/pi-durable-ui": "0.9.0",
     "@pierre/diffs": "1.6.1",
     "@pierre/trees": "1.0.0-beta.6",
     "@tanstack/react-query": "5.103.1",
@@ -48,5 +48,15 @@
       "@howaboua/pi-durable-git",
       "@howaboua/pi-durable-ui"
     ]
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IgorWarzocha/howcode-components.git",
+    "directory": "packages/git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   }
 }

@@ -15,7 +15,7 @@
     "effect": "4.0.1",
     "@earendil-works/chord": "1.4.0",
     "@earendil-works/pi-durable": "1.4.0",
-    "@howaboua/pi-durable-pulses": "0.1.0"
+    "@howaboua/pi-durable-pulses": "0.9.0"
   },
   "peerDependencies": {
     "@howaboua/howcode-sdk": "0.1.0",
@@ -31,5 +31,15 @@
     "durable": [
       "@howaboua/pi-durable-pulses"
     ]
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IgorWarzocha/howcode-components.git",
+    "directory": "packages/pulses"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   }
 }
