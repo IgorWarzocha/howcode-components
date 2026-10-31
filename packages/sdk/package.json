@@ -14,12 +14,16 @@
     "./ui/navigation-rows.css": "./dist/ui/navigation-rows.css"
   },
   "peerDependencies": {
+    "@howaboua/pi-durable-components": "0.10.0",
     "@earendil-works/pi-ai": "1.4.0",
     "@earendil-works/pi-durable": "1.4.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "peerDependenciesMeta": {
+    "@howaboua/pi-durable-components": {
+      "optional": true
+    },
     "@earendil-works/pi-ai": {
       "optional": true
     },
@@ -28,6 +32,7 @@
     }
   },
   "devDependencies": {
+    "@howaboua/pi-durable-components": "0.10.0",
     "@earendil-works/pi-ai": "1.4.0",
     "@earendil-works/pi-durable": "1.4.0"
   },

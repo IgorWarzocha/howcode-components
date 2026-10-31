@@ -24,6 +24,7 @@ import type {
   InputDeliverySource,
   InputTaskAuthorization,
 } from './input-delivery.js'
+import type { MarketplaceHost } from './marketplace-host.js'
 import type { NavigationProps } from './navigation.js'
 import type { NotebookStorageHost, NotebookStoragePolicy } from './notebook-storage.js'
 import type { OutputPreviewProps, OutputProducer, OutputProducers } from './outputs.js'
@@ -230,6 +231,7 @@ export type PluginServiceHost = {
   }
   skillsPaths?: SkillsPathsHost
   notebookStorage?: NotebookStorageHost
+  marketplace?: MarketplaceHost
   conversations?: PluginConversations
   outputs?: OutputProducers
   publishEvent: (event: unknown) => void

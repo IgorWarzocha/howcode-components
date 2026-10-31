@@ -68,6 +68,9 @@
       "path": "packages/notebook"
     },
     {
+      "path": "packages/marketplace"
+    },
+    {
       "path": "packages/composer"
     },
     {

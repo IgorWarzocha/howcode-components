@@ -1,0 +1,1 @@
+- Marketplace must work on the host's plain-HTTP LAN address. Keep mutation request IDs cryptographically random without requiring secure-context-only browser APIs; reuse the same ID and approval token after an uncertain reply.
